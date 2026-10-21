@@ -1,25 +1,50 @@
 """Цикл AutoResearch.
 
 По сути это и есть «агент-исследователь» из кейса, только с жёсткой страховкой:
-лучший результат всегда определяется честной проверкой на отложенной выборке,
+лучший результат всегда определяется честной проверкой на отложенных фолдах,
 а не словами модели. Поэтому агент физически не может сделать хуже стартового
 ядра — только лучше. Это же наш ответ на риск «агент подгоняется под метрику»:
-решение о принятии гипотезы принимает код, а не LLM.
+решение о принятии гипотезы принимает код, а не LLM, и принимает только
+улучшение, которое заметно больше шума между фолдами.
 """
 
 from __future__ import annotations
 
 import copy
+import json
 import logging
-import time
 from dataclasses import dataclass, field
 
-import numpy as np
 import pandas as pd
 
-from pipeline.model import EvalResult, HoldoutEvaluator, default_configs
+from pipeline.model import EvalResult, HoldoutEvaluator, default_configs, is_better
 
 log = logging.getLogger("agent.research")
+
+# Подсказка для модели: какие ключи конфига существуют и что они значат.
+# Без неё модель придумывает свои ключи, и итерации тратятся впустую.
+_CONFIG_SPACE = """Пространство конфигов (менять можно только эти ключи):
+features:
+  numeric_impute: median | mean | zero
+  missing_indicators: true | false — флаги пропусков
+  cat_encoding: ordinal | target | count | onehot
+  rare_threshold: 0..0.1 — доля, ниже которой категории схлопываются
+  log_skew: true | false — log1p для скошенных неотрицательных признаков
+  clip_quantile: 0..0.05 — обрезка выбросов по квантилю (0 = выкл)
+  onehot_max_card: целое — максимум уникальных значений для one-hot
+  target_smoothing: число >= 0 — сглаживание target-кодирования
+model:
+  backend: lgbm | histgb
+  n_estimators: целое (есть ранняя остановка)
+  learning_rate: 0.005..0.3
+  num_leaves: 7..255
+  subsample, colsample_bytree: 0.3..1.0
+  min_child_samples: целое
+  reg_lambda: число >= 0"""
+
+_CLASS_WEIGHT_HINT = "\n  class_weight: null | balanced"
+_REGRESSION_HINT = ("\n  objective: regression | l1 | huber — функция потерь"
+                    "\n  target_transform: none | log1p — учиться на log1p(y) (для скошенного таргета)")
 
 
 @dataclass
@@ -59,18 +84,30 @@ def _data_summary(task) -> str:
     return "\n".join(lines)
 
 
-def _merge_config(base: dict, diff: dict | None) -> dict:
+def _merge_config(base: dict, diff, name: str) -> dict:
+    """Применить дифф, отбросив ключи, которых в конфиге нет."""
     out = copy.deepcopy(base)
-    if diff:
-        out.update(diff)
+    if not isinstance(diff, dict):
+        return out
+    for k, v in diff.items():
+        if k in base:
+            out[k] = v
+        else:
+            log.info("Неизвестный ключ %s.%s в гипотезе, игнорирую", name, k)
     return out
 
 
 def _apply_hypothesis(hyp: dict, feat: dict, model: dict) -> tuple[dict, dict]:
     changes = hyp.get("changes", {}) if isinstance(hyp, dict) else {}
-    new_feat = _merge_config(feat, changes.get("features"))
-    new_model = _merge_config(model, changes.get("model"))
+    if not isinstance(changes, dict):
+        changes = {}
+    new_feat = _merge_config(feat, changes.get("features"), "features")
+    new_model = _merge_config(model, changes.get("model"), "model")
     return new_feat, new_model
+
+
+def _config_key(feat: dict, model: dict) -> str:
+    return json.dumps({"f": feat, "m": model}, sort_keys=True, default=str)
 
 
 def _history_text(history: list[dict]) -> str:
@@ -84,34 +121,46 @@ def _history_text(history: list[dict]) -> str:
 
 
 class AutoResearch:
-    def __init__(self, task, llm, seconds_left, max_iters: int = 30):
+    def __init__(self, task, llm, seconds_left, evaluator: HoldoutEvaluator | None = None,
+                 base_eval: EvalResult | None = None, max_iters: int = 100):
         self.task = task
         self.llm = llm
         self.seconds_left = seconds_left        # функция: сколько секунд ещё можно работать
         self.max_iters = max_iters
-        self.evaluator = HoldoutEvaluator(task)
+        self.evaluator = evaluator or HoldoutEvaluator(task)
+        self.base_eval = base_eval              # ядро уже оценено в solution.py — не считаем заново
 
     def run(self) -> ResearchState:
-        feat0, model0 = default_configs(self.task.task_type)
+        feat0, model0 = default_configs(self.task.task_type, self.task.eval_metric)
 
-        log.info("Оцениваю стартовое ядро на холдауте...")
-        base_eval = self.evaluator.evaluate(feat0, model0)
-        log.info("Ядро: %s = %.4f", base_eval.metric_name, base_eval.metric_value)
+        base_eval = self.base_eval
+        if base_eval is None:
+            log.info("Оцениваю стартовое ядро...")
+            base_eval = self.evaluator.evaluate(feat0, model0)
+            log.info("Ядро: %s = %.4f", base_eval.metric_name, base_eval.metric_value)
 
         state = ResearchState(
             best_score=base_eval.score, best_feat=feat0, best_model=model0, best_eval=base_eval,
         )
+        seen = {_config_key(feat0, model0)}
+        space = _CONFIG_SPACE + (_CLASS_WEIGHT_HINT if self.task.task_type == "multiclass"
+                                 else _REGRESSION_HINT)
+        last_seconds = base_eval.seconds
 
         it = 0
         while it < self.max_iters:
-            if self.seconds_left() <= 0:
-                log.info("Время на исследование вышло, останавливаю цикл")
+            # Не начинаем итерацию, которая не успеет закончиться до дедлайна.
+            if self.seconds_left() <= last_seconds * 1.3:
+                log.info("Времени на ещё одну проверку не хватит, останавливаю цикл")
                 break
 
             context = (
                 _data_summary(self.task)
-                + f"\n\nТекущий лучший результат: {base_eval.metric_name}="
-                + f"{-state.best_score if base_eval.metric_name == 'rmse' else state.best_score:.4f}.\n"
+                + "\n\n" + space
+                + "\n\nТекущий лучший конфиг: "
+                + json.dumps({"features": state.best_feat, "model": state.best_model}, default=str)
+                + f"\nТекущий лучший результат: {state.best_eval.metric_name}="
+                + f"{state.best_eval.metric_value:.4f}.\n"
                 + _history_text(state.history)
                 + "\n\nПредложи одну следующую гипотезу (только JSON)."
             )
@@ -123,17 +172,29 @@ class AutoResearch:
 
             it += 1
             new_feat, new_model = _apply_hypothesis(hyp, state.best_feat, state.best_model)
-            rationale = hyp.get("rationale", "без пояснения")
+            rationale = str(hyp.get("rationale", "без пояснения"))
+
+            key = _config_key(new_feat, new_model)
+            if key in seen:
+                log.info("Гипотеза #%d не даёт нового конфига (уже проверяли), пропускаю — %s",
+                         it, rationale[:60])
+                state.history.append({"rationale": rationale + " [повтор, не проверялась]",
+                                      "accepted": False, "metric_name": base_eval.metric_name,
+                                      "metric_value": state.best_eval.metric_value})
+                continue
+            seen.add(key)
 
             try:
                 ev = self.evaluator.evaluate(new_feat, new_model)
             except Exception as e:
                 log.warning("Гипотеза #%d упала при проверке (%s), пропускаю", it, e)
-                state.history.append({"rationale": rationale, "accepted": False,
-                                      "metric_name": base_eval.metric_name, "metric_value": float("nan")})
+                state.history.append({"rationale": rationale + f" [ошибка: {str(e)[:60]}]",
+                                      "accepted": False, "metric_name": base_eval.metric_name,
+                                      "metric_value": float("nan")})
                 continue
+            last_seconds = max(last_seconds, ev.seconds)
 
-            improved = ev.score > state.best_score + 1e-9
+            improved = is_better(ev, state.best_eval)
             if improved:
                 log.info("Гипотеза #%d ПРИНЯТА: %s %.4f → %.4f (%s)",
                          it, ev.metric_name, state.best_eval.metric_value, ev.metric_value, rationale[:60])

@@ -1,0 +1,19 @@
+# Ключ Qwen — никогда в репозиторий
+.env
+
+# Данные и задачи — только локально
+data/
+tasks/
+submission*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+AutogluonModels/
+
+# macOS / IDE
+.DS_Store
+.vscode/
+.idea/

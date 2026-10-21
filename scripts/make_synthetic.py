@@ -23,7 +23,9 @@ def make(kind: str, out_dir: Path, n_train=4000, n_test=1500, n_num=12, n_cat=4)
     n = n_train + n_test
 
     num = {f"num_{i}": rng.normal(size=n) for i in range(n_num)}
-    cat = {f"cat_{i}": rng.integers(0, rng.integers(3, 25), size=n).astype(str) for i in range(n_cat)}
+    # Префикс обязателен: иначе pandas прочитает "3" как число и категорий в задаче не будет.
+    cat = {f"cat_{i}": np.char.add("c", rng.integers(0, rng.integers(3, 25), size=n).astype(str))
+           for i in range(n_cat)}
     X = pd.DataFrame({**num, **cat})
 
     # Немного пропусков, как в реальных данных

@@ -22,6 +22,7 @@ DEFAULT_FEATURE_CONFIG: dict = {
     "log_skew": False,              # log1p для сильно скошенных положительных признаков
     "clip_quantile": 0.0,           # обрезка выбросов по квантилю (0 = выключено)
     "onehot_max_card": 15,          # до скольки уникальных значений разрешаем one-hot
+    "target_smoothing": 20.0,       # сглаживание target-кодирования к общему среднему (в «примерах»)
 }
 
 
@@ -66,9 +67,9 @@ class FeaturePipeline:
         st["enc"] = {}
         st["encoding"] = cfg["cat_encoding"]
 
-        y_num = self._target_as_number(y) if cfg["cat_encoding"] == "target" else None
-        global_mean = float(np.mean(y_num)) if y_num is not None else 0.0
-        st["target_global_mean"] = global_mean
+        y_mat = self._target_matrix(y) if cfg["cat_encoding"] == "target" else None
+        prior = y_mat.mean(axis=0) if y_mat is not None else None
+        st["target_prior"] = prior
 
         for c in self.cat_cols:
             s = X[c].astype("string").fillna("__nan__")
@@ -84,9 +85,17 @@ class FeaturePipeline:
             if method == "onehot" and card > cfg["onehot_max_card"]:
                 method = "ordinal"  # слишком много колонок — откатываемся на порядковое
 
-            if method == "target" and y_num is not None:
-                means = pd.DataFrame({"c": s.values, "y": y_num}).groupby("c")["y"].mean()
-                st["enc"][c] = ("target", means.to_dict())
+            if method == "target" and y_mat is not None:
+                # Сглаженное среднее: у редких категорий оно тянется к общему, иначе бустинг
+                # переобучается на категориях из пары строк.
+                m = float(cfg["target_smoothing"])
+                k = y_mat.shape[1]
+                df = pd.DataFrame(y_mat, columns=range(k))
+                df["c"] = s.values
+                grouped = df.groupby("c")
+                sums, cnt = grouped[list(range(k))].sum(), grouped.size()
+                smoothed = (sums + m * prior).div(cnt + m, axis=0)
+                st["enc"][c] = ("target", {j: smoothed[j].to_dict() for j in range(k)})
             elif method == "count":
                 st["enc"][c] = ("count", s.value_counts().to_dict())
             elif method == "onehot":
@@ -123,8 +132,10 @@ class FeaturePipeline:
                 out[f"{c}__isna"] = X[c].isna().astype("int8")
 
             if kind == "target":
-                mapped = s.map(table).astype("float32")
-                out[c] = mapped.fillna(st["target_global_mean"]).astype("float32")
+                prior = st["target_prior"]
+                for j, mapping in table.items():
+                    name = c if len(table) == 1 else f"{c}__te{j}"
+                    out[name] = s.map(mapping).astype("float32").fillna(prior[j]).astype("float32")
             elif kind == "count":
                 out[c] = s.map(table).fillna(0).astype("float32")
             elif kind == "onehot":
@@ -138,9 +149,14 @@ class FeaturePipeline:
     def fit_transform(self, X: pd.DataFrame, y: pd.Series) -> pd.DataFrame:
         return self.fit(X, y).transform(X)
 
-    @staticmethod
-    def _target_as_number(y: pd.Series) -> np.ndarray:
-        """Для target-кодирования нужен числовой таргет. В классификации берём коды классов."""
-        if pd.api.types.is_numeric_dtype(y):
-            return y.to_numpy(dtype="float64")
-        return pd.Categorical(y).codes.astype("float64")
+    def _target_matrix(self, y: pd.Series) -> np.ndarray:
+        """Таргет для target-кодирования, матрица (строки × столбцы).
+
+        Регрессия — один столбец со значением. Классификация — индикатор каждого класса:
+        у классов нет порядка, поэтому усреднять их номера бессмысленно, а доля каждого
+        класса в категории — осмысленный признак. Для двух классов хватает одного столбца.
+        """
+        if self.task_type == "regression":
+            return pd.to_numeric(y, errors="coerce").fillna(y.median()).to_numpy("float64")[:, None]
+        onehot = pd.get_dummies(y.astype("string")).to_numpy("float64")
+        return onehot[:, 1:] if onehot.shape[1] == 2 else onehot

@@ -16,8 +16,14 @@ import json
 import logging
 import os
 import re
+import time
 
 log = logging.getLogger("agent.llm")
+
+# Сколько раз повторяем один запрос к модели и после скольких неудачных запросов подряд
+# перестаём ходить в сеть до конца прогона.
+_RETRIES_PER_CALL = 2
+_MAX_CONSECUTIVE_FAILURES = 3
 
 
 class TokenBudget:
@@ -44,7 +50,8 @@ class TokenBudget:
 
 
 # Набор осмысленных гипотез для мок-режима. Каждая — это дифф к текущему конфигу.
-# В live-режиме ровно такие же по форме диффы будет присылать Qwen.
+# В live-режиме ровно такие же по форме диффы будет присылать Qwen. Этот же список —
+# запасной: если модель недоступна или бюджет кончился, берём гипотезы отсюда.
 _MOCK_HYPOTHESES = [
     {"rationale": "Target-кодирование категорий обычно сильнее порядкового на табличных данных",
      "changes": {"features": {"cat_encoding": "target"}}},
@@ -62,6 +69,16 @@ _MOCK_HYPOTHESES = [
      "changes": {"features": {"cat_encoding": "count"}}},
     {"rationale": "Сильнее регуляризация, чтобы не переобучаться на холдаут",
      "changes": {"model": {"reg_lambda": 5.0, "min_child_samples": 50}}},
+    {"rationale": "Балансировка классов обычно поднимает Macro F1 на редких классах",
+     "changes": {"model": {"class_weight": "balanced"}}},
+    {"rationale": "Меньше признаков на дерево — больше разнообразия деревьев",
+     "changes": {"model": {"colsample_bytree": 0.6}}},
+    {"rationale": "Меньше листьев — проще модель, если данных немного",
+     "changes": {"model": {"num_leaves": 31}}},
+    {"rationale": "Обучение на log1p(y) помогает при скошенном положительном таргете",
+     "changes": {"model": {"target_transform": "log1p"}}},
+    {"rationale": "Huber-потери устойчивее к выбросам в таргете",
+     "changes": {"model": {"objective": "huber"}}},
 ]
 
 
@@ -71,7 +88,9 @@ SYSTEM_PROMPT = (
     "Твоя задача — предложить РОВНО ОДНУ следующую гипотезу, которая может улучшить метрику. "
     "Отвечай только JSON-объектом вида "
     '{\"rationale\": \"...\", \"changes\": {\"features\": {...}, \"model\": {...}}}. '
-    "Меняй только те ключи, которые реально хочешь поменять. Не повторяй уже отклонённые гипотезы."
+    "Меняй только те ключи, которые реально хочешь поменять, и только из перечисленных в "
+    "описании пространства конфигов — остальные будут проигнорированы. "
+    "Не повторяй уже проверенные гипотезы."
 )
 
 
@@ -82,10 +101,12 @@ class LLMClient:
         self._mock_i = 0
         self._client = None
         self._model = os.environ.get("OPENAI_MODEL", "")
+        self._failures = 0
 
         if not self.mode:
-            # Автоопределение: есть ключ и библиотека — работаем вживую, иначе мок.
-            self.mode = "live" if os.environ.get("OPENAI_API_KEY") else "mock"
+            # Автоопределение: есть ключ и имя модели — работаем вживую, иначе мок.
+            live = os.environ.get("OPENAI_API_KEY") and os.environ.get("OPENAI_MODEL")
+            self.mode = "live" if live else "mock"
 
         if self.mode == "live":
             try:
@@ -93,6 +114,7 @@ class LLMClient:
                 self._client = OpenAI(
                     api_key=os.environ["OPENAI_API_KEY"],
                     base_url=os.environ.get("OPENAI_BASE_URL") or None,
+                    timeout=60, max_retries=1,  # свои повторы ниже, SDK-шные не множим
                 )
             except Exception as e:
                 log.warning("Не удалось поднять OpenAI-клиент (%s), перехожу в мок-режим", e)
@@ -101,40 +123,61 @@ class LLMClient:
         log.info("LLM режим: %s, лимит токенов: %d", self.mode, self.budget.max_tokens)
 
     def propose(self, context: str) -> dict | None:
-        """Вернуть одну гипотезу как dict, либо None, если бюджет кончился."""
-        if self.budget.exhausted:
-            return None
-        if self.mode == "mock":
-            return self._propose_mock()
-        return self._propose_live(context)
+        """Вернуть одну гипотезу как dict, либо None, если гипотез больше нет совсем.
+
+        Сбой одного запроса не останавливает исследование: на этой итерации берём
+        запасную гипотезу, а после нескольких сбоев подряд перестаём ходить в сеть.
+        """
+        if self.mode == "live" and not self.budget.exhausted:
+            hyp = self._propose_live(context)
+            if hyp is not None:
+                self._failures = 0
+                return hyp
+            self._failures += 1
+            if self._failures >= _MAX_CONSECUTIVE_FAILURES:
+                log.warning("Модель не ответила %d раз подряд, дальше только запасные гипотезы",
+                            self._failures)
+                self.mode = "fallback"
+        elif self.mode == "live":
+            log.info("Бюджет токенов исчерпан, дальше только запасные гипотезы")
+            self.mode = "fallback"
+        return self._propose_mock()
 
     def _propose_mock(self) -> dict | None:
         if self._mock_i >= len(_MOCK_HYPOTHESES):
             return None
         h = _MOCK_HYPOTHESES[self._mock_i]
         self._mock_i += 1
-        # Условно считаем расход, чтобы вести себя как live и упираться в лимит в тестах.
-        self.budget.add(300, 80)
+        if self.mode == "mock":
+            # Условно считаем расход, чтобы вести себя как live и упираться в лимит в тестах.
+            self.budget.add(300, 80)
         return h
 
     def _propose_live(self, context: str) -> dict | None:
-        try:
-            resp = self._client.chat.completions.create(
-                model=self._model,
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": context},
-                ],
-                temperature=0.4,
-            )
-            usage = resp.usage
-            if usage:
-                self.budget.add(usage.prompt_tokens, usage.completion_tokens)
-            content = resp.choices[0].message.content or ""
-            return _extract_json(content)
-        except Exception as e:
-            log.warning("Запрос к модели не удался (%s), гипотезу пропускаю", e)
-            return None
+        for attempt in range(1, _RETRIES_PER_CALL + 1):
+            if self.budget.exhausted:
+                return None
+            try:
+                resp = self._client.chat.completions.create(
+                    model=self._model,
+                    messages=[
+                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "user", "content": context},
+                    ],
+                    temperature=0.4,
+                )
+                usage = resp.usage
+                if usage:
+                    self.budget.add(usage.prompt_tokens, usage.completion_tokens)
+                content = resp.choices[0].message.content or ""
+                hyp = _extract_json(content)
+                if hyp is not None:
+                    return hyp
+                log.warning("Ответ модели не разобрался как JSON (попытка %d): %.200s", attempt, content)
+            except Exception as e:
+                log.warning("Запрос к модели не удался (попытка %d): %s", attempt, e)
+                time.sleep(2 ** attempt)
+        return None
 
 
 def _extract_json(text: str) -> dict | None:

@@ -30,6 +30,14 @@ logging.basicConfig(
 )
 log = logging.getLogger("solution")
 
+# Локально ключ лежит в .env рядом с solution.py. На платформе переменные уже заданы
+# окружением — override=False гарантирует, что их ничто не перебьёт.
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+except Exception:
+    pass
+
 # Общий лимит времени на задачу. На платформе — 3 часа; оставляем буфер на финальную запись.
 TIME_BUDGET_SECONDS = int(os.environ.get("TIME_BUDGET_SECONDS", 3 * 3600))
 TIME_BUFFER_SECONDS = int(os.environ.get("TIME_BUFFER_SECONDS", 300))
@@ -54,11 +62,13 @@ def main(task_arg: str) -> int:
     from pipeline.model import HoldoutEvaluator, default_configs
 
     core_eval = None
+    evaluator = None
     try:
         evaluator = HoldoutEvaluator(task)
-        feat0, model0 = default_configs(task.task_type)
+        feat0, model0 = default_configs(task.task_type, task.eval_metric)
         core_eval = evaluator.evaluate(feat0, model0)
-        log.info("Ядро на холдауте: %s = %.4f", core_eval.metric_name, core_eval.metric_value)
+        log.info("Ядро на CV (%d фолдов, %.0f c): %s = %.4f", len(core_eval.fold_scores),
+                 core_eval.seconds, core_eval.metric_name, core_eval.metric_value)
         preds = core_eval.predict_test(task.test)
         write_submission(preds, task)
         log.info("Этап 1 готов, валидный сабмит от ядра записан")
@@ -77,13 +87,14 @@ def main(task_arg: str) -> int:
         budget = TokenBudget(LLM_TOKEN_BUDGET)
         llm = LLMClient(budget)
 
-        # deadline уже с буфером на финальное дообучение best-конфига, так что
-        # цикл может работать прямо до него.
-        research = AutoResearch(task, llm, seconds_left=seconds_left)
+        # Предсказание test делают уже обученные фолдовые модели, дообучать ничего не надо,
+        # так что цикл может работать прямо до deadline (в нём уже есть буфер на запись).
+        research = AutoResearch(task, llm, seconds_left=seconds_left,
+                                evaluator=evaluator, base_eval=core_eval)
         state = research.run()
 
         core_value = core_eval.metric_value if core_eval else None
-        if state.best_eval is not None and (core_eval is None or state.best_score >= core_eval.score):
+        if state.best_eval is not None and state.best_eval is not core_eval:
             preds = state.best_eval.predict_test(task.test)
             write_submission(preds, task)
             msg = f"{state.best_eval.metric_name} = {state.best_eval.metric_value:.4f}"
