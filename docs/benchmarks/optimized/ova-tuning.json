@@ -1,0 +1,346 @@
+{
+  "models": [
+    {
+      "name": "ova_unbalanced",
+      "score": 0.5827435003112618,
+      "fold_scores": [
+        0.5725261772347372,
+        0.5996429636825559,
+        0.5971556291895794
+      ],
+      "seconds": 54.769442834018264,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 900,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 5.0,
+        "class_weight": null,
+        "classification_objective": "multiclassova",
+        "is_unbalance": true,
+        "class_weight_power": 0
+      }
+    },
+    {
+      "name": "ova_power05",
+      "score": 0.6388739151213162,
+      "fold_scores": [
+        0.6395835438929606,
+        0.6347968879537325,
+        0.6431231862520461
+      ],
+      "seconds": 77.37999387498712,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 900,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 5.0,
+        "class_weight": null,
+        "classification_objective": "multiclassova",
+        "is_unbalance": false,
+        "class_weight_power": 0.5
+      }
+    },
+    {
+      "name": "ova_none",
+      "score": 0.5851713982857386,
+      "fold_scores": [
+        0.5962376181224157,
+        0.5676331584259098,
+        0.601273909399609
+      ],
+      "seconds": 79.1927291250322,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 900,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 5.0,
+        "class_weight": null,
+        "classification_objective": "multiclassova",
+        "is_unbalance": false,
+        "class_weight_power": 0
+      }
+    }
+  ],
+  "reference": 0.63375697826336,
+  "blends": [
+    {
+      "left": "ova_unbalanced",
+      "right": "reference_native_balanced",
+      "weight": 0.25,
+      "score": 0.6168711483860527,
+      "fold_scores": [
+        0.6172197517225746,
+        0.6111319014260171,
+        0.6227395884619044
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_unbalanced",
+      "right": "reference_native_balanced",
+      "weight": 0.5,
+      "score": 0.6172192354727167,
+      "fold_scores": [
+        0.6210040423694031,
+        0.6098078893928557,
+        0.6227891009020412
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_unbalanced",
+      "right": "reference_native_balanced",
+      "weight": 0.75,
+      "score": 0.6060837838776507,
+      "fold_scores": [
+        0.5971651770328442,
+        0.6025570520043084,
+        0.6156344649938165
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_unbalanced",
+      "right": "reference_count_none",
+      "weight": 0.25,
+      "score": 0.6023328297782466,
+      "fold_scores": [
+        0.612880642321234,
+        0.5891105696047354,
+        0.6112465088785022
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_unbalanced",
+      "right": "reference_count_none",
+      "weight": 0.5,
+      "score": 0.6043242471834409,
+      "fold_scores": [
+        0.6085436058887111,
+        0.591799064081916,
+        0.6172270718512869
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_unbalanced",
+      "right": "reference_count_none",
+      "weight": 0.75,
+      "score": 0.6181831680774242,
+      "fold_scores": [
+        0.615178113764383,
+        0.6107373223017658,
+        0.6303968022542242
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_power05",
+      "right": "reference_native_balanced",
+      "weight": 0.25,
+      "score": 0.6204626662731659,
+      "fold_scores": [
+        0.6188550450326795,
+        0.6148187919344213,
+        0.6277567661526873
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_power05",
+      "right": "reference_native_balanced",
+      "weight": 0.5,
+      "score": 0.6268099853444086,
+      "fold_scores": [
+        0.6292353027662422,
+        0.6202173930077849,
+        0.6322333093541121
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_power05",
+      "right": "reference_native_balanced",
+      "weight": 0.75,
+      "score": 0.6348248644706451,
+      "fold_scores": [
+        0.6379668473968255,
+        0.6281754686622499,
+        0.6404132360336947
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_power05",
+      "right": "reference_count_none",
+      "weight": 0.25,
+      "score": 0.6143285820207351,
+      "fold_scores": [
+        0.6270820103148844,
+        0.5998533729107344,
+        0.62269968467727
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_power05",
+      "right": "reference_count_none",
+      "weight": 0.5,
+      "score": 0.6325037505567173,
+      "fold_scores": [
+        0.6340840108247691,
+        0.6258158159258513,
+        0.6402120111972225
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_power05",
+      "right": "reference_count_none",
+      "weight": 0.75,
+      "score": 0.6398909938933375,
+      "fold_scores": [
+        0.6400738343604462,
+        0.6366290204292435,
+        0.6451179051218059
+      ],
+      "passes_paired_vs_reference": true
+    },
+    {
+      "left": "ova_none",
+      "right": "reference_native_balanced",
+      "weight": 0.25,
+      "score": 0.6234542667311297,
+      "fold_scores": [
+        0.623938925578096,
+        0.6159845469509596,
+        0.6324404809478981
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_none",
+      "right": "reference_native_balanced",
+      "weight": 0.5,
+      "score": 0.6336622188561731,
+      "fold_scores": [
+        0.6368581229289311,
+        0.6238154381076273,
+        0.6442776930909615
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_none",
+      "right": "reference_native_balanced",
+      "weight": 0.75,
+      "score": 0.6242077446549648,
+      "fold_scores": [
+        0.6350825717384231,
+        0.6116892299526075,
+        0.6336422046112892
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_none",
+      "right": "reference_count_none",
+      "weight": 0.25,
+      "score": 0.5974762221384807,
+      "fold_scores": [
+        0.6080003425931687,
+        0.5864486565724992,
+        0.6042235550674074
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_none",
+      "right": "reference_count_none",
+      "weight": 0.5,
+      "score": 0.596302354043962,
+      "fold_scores": [
+        0.6091031879507127,
+        0.5835165042769767,
+        0.6044822458226617
+      ],
+      "passes_paired_vs_reference": false
+    },
+    {
+      "left": "ova_none",
+      "right": "reference_count_none",
+      "weight": 0.75,
+      "score": 0.5899764805500125,
+      "fold_scores": [
+        0.5953976354326354,
+        0.580905368454619,
+        0.5994732676419934
+      ],
+      "passes_paired_vs_reference": false
+    }
+  ],
+  "elapsed_seconds": 237.89961829199456,
+  "selection_note": "Same grouped CV; this is hyperparameter/model selection, not independent test evidence.",
+  "protocol": {
+    "fold_seed": 42,
+    "model_seed": 42,
+    "cv_folds": 3,
+    "full_refit": false,
+    "threads": 4,
+    "experimental_backend": "LightGBM multiclassova, local tuning harness only; not shipped",
+    "script_sha256": "55fddab28c2705605788318c8a2126af4ef35c86c564ff0e7aca08a11c4b130c"
+  },
+  "conclusion": "Not added to runtime: no improvement over selected softmax blend 0.6402634532388072"
+}

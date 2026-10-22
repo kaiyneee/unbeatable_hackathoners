@@ -1,0 +1,588 @@
+{
+  "schema_version": 2,
+  "status": "verified_with_corrected_prior_normalization",
+  "scope": "Public multiclass task; offline tuning on provided data only, without LLM calls",
+  "metric": "macro_f1",
+  "higher_is_better": true,
+  "dataset": {
+    "train_rows": 87670,
+    "test_rows": 41166,
+    "features": 42,
+    "input_sha256": {
+      "train.csv": "171a8915070b7575b729a32f70a45d1ad7b6f43c65b4ce12a0a68af30d5cb4e0",
+      "test.csv": "b825449603931b5f05a8855e3d92b57775221c93ed4730ac6b4c75b9ea608862",
+      "task.md": "eebb55ebb8deb8257a2c012330ecc015e8d3a0bc3619c40da6c2a6ab200709bf",
+      "sample_submission.csv": "4d23642fcff01e49b0ef5a9f018b2381c12fad97282fa586285ad49b01e9623e",
+      "data_dictionary.csv": "13d2651c5fe02b7fc30f0e7290af45606aad5de76c2f7b69217abc270dbbcef4"
+    }
+  },
+  "validation": {
+    "strategy": "grouped_duplicates",
+    "groups": 54228,
+    "folds": 3,
+    "model_random_seed": 42,
+    "full_refit": false,
+    "cpu_threads": 4,
+    "note": "Different split seeds reuse the same dataset. This checks split robustness, not an independent hidden test."
+  },
+  "frozen_configurations": {
+    "old_native_balanced": {
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": true,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 3.0,
+        "class_weight": "balanced",
+        "decision_prior_beta": 0.0
+      }
+    },
+    "old_count_none": {
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "count",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 800,
+        "learning_rate": 0.04,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.75,
+        "min_child_samples": 20,
+        "reg_lambda": 8.0,
+        "class_weight": null,
+        "decision_prior_beta": 0.0
+      }
+    },
+    "new_native_power03": {
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": true,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 900,
+        "learning_rate": 0.04,
+        "depth": 6,
+        "num_leaves": 127,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "class_weight": null,
+        "class_weight_power": 0.3,
+        "decision_prior_beta": 0.1
+      }
+    },
+    "new_count_prior02": {
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "count",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 800,
+        "learning_rate": 0.04,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.75,
+        "min_child_samples": 20,
+        "reg_lambda": 8.0,
+        "class_weight": null,
+        "decision_prior_beta": 0.2
+      }
+    }
+  },
+  "frozen_ensembles": {
+    "old": {
+      "weight": 0.5,
+      "components": [
+        "old_native_balanced",
+        "old_count_none"
+      ]
+    },
+    "new": {
+      "weight": 0.75,
+      "components": [
+        "new_native_power03",
+        "new_count_prior02"
+      ]
+    }
+  },
+  "coefficients": {
+    "class_weight_power": "For every fit, class weight = (n_training_rows / (K_present * class_count_training_rows)) ** power. No further mean normalization.",
+    "decision_prior_beta": "For each fold, weighted = probability * max(training_fold_prior,1e-12) ** (-beta); output = weighted / weighted.sum(axis=1). No upper clipping before normalization.",
+    "label_scope": "Both counts and priors come only from that fold's training rows. Validation labels only score the predeclared candidate.",
+    "audit": "A runtime upper-clipping error was found and fixed. The first local runner already used correct row normalization; all 25 seed42 cached variants matched the corrected helper. The seed2026 new model was retrained with beta0 and then reweighted using the corrected helper; results from the superseded clipping path are not reported as valid evidence."
+  },
+  "seed42_exploration": {
+    "split_seed": 42,
+    "model_seed": 42,
+    "fold_sha256": "71e327562495f691457d40b3e18044f0aac2e44aebfde023ad3cc5b7a81a8d79",
+    "old_vs_frozen_new": {
+      "old_macro_f1": 0.63375697826336,
+      "new_macro_f1": 0.6402634532388072,
+      "delta_macro_f1": 0.006506474975447207,
+      "old_fold_macro_f1": [
+        0.6374128603994869,
+        0.6238912645814457,
+        0.6446947293479524
+      ],
+      "new_fold_macro_f1": [
+        0.6411545284053332,
+        0.6345694740498956,
+        0.6475091807037512
+      ],
+      "fold_differences": [
+        0.003741668005846299,
+        0.010678209468449884,
+        0.0028144513557988304
+      ],
+      "mean_fold_difference": 0.005744776276698338,
+      "paired_fold_standard_error": 0.0024811962821817894,
+      "existing_paired_se_gate_passes": true,
+      "all_fold_differences_positive": true
+    },
+    "training_deadline_seconds": 595,
+    "wall_seconds_including_cached_analysis": 618.516,
+    "timing_note": "The training cutoff was 595 seconds. Cached blends and serialization continued afterwards.",
+    "completed_models": [
+      {
+        "name": "reference_native_balanced",
+        "metric_value": 0.6153165427319023,
+        "fold_scores": [
+          0.6131689085278665,
+          0.6100380124318336,
+          0.6227059618457431
+        ],
+        "seconds": 116.09,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "native",
+          "rare_threshold": 0.0,
+          "log_skew": true,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 20,
+          "reg_lambda": 3.0,
+          "class_weight": "balanced",
+          "class_weight_power": 1.0
+        },
+        "best_iterations": [
+          567,
+          528,
+          534
+        ]
+      },
+      {
+        "name": "reference_count_none",
+        "metric_value": 0.600104110637891,
+        "fold_scores": [
+          0.6155461488702793,
+          0.5862353185711245,
+          0.6054448786146658
+        ],
+        "seconds": 70.177,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "count",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 800,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 63,
+          "subsample": 0.9,
+          "colsample_bytree": 0.75,
+          "min_child_samples": 20,
+          "reg_lambda": 8.0,
+          "class_weight": null,
+          "class_weight_power": 0.0
+        },
+        "best_iterations": [
+          219,
+          199,
+          206
+        ]
+      },
+      {
+        "name": "native_power05_leaves63",
+        "metric_value": 0.6380774957614582,
+        "fold_scores": [
+          0.6350871878960114,
+          0.6334203762013548,
+          0.6470678803304798
+        ],
+        "seconds": 71.709,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "native",
+          "rare_threshold": 0.0,
+          "log_skew": true,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 900,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 63,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 20,
+          "reg_lambda": 5.0,
+          "class_weight": null,
+          "class_weight_power": 0.5
+        },
+        "best_iterations": [
+          204,
+          204,
+          204
+        ]
+      },
+      {
+        "name": "native_power03_leaves127",
+        "metric_value": 0.6356001696184632,
+        "fold_scores": [
+          0.6371766562618479,
+          0.6323031954154604,
+          0.6386863323281659
+        ],
+        "seconds": 73.782,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "native",
+          "rare_threshold": 0.0,
+          "log_skew": true,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 900,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 127,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "class_weight": null,
+          "class_weight_power": 0.3
+        },
+        "best_iterations": [
+          150,
+          144,
+          153
+        ]
+      },
+      {
+        "name": "count_power07_leaves63",
+        "metric_value": 0.6311142392494442,
+        "fold_scores": [
+          0.6219090958171007,
+          0.6286018479432609,
+          0.6422873563136496
+        ],
+        "seconds": 137.172,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "count",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 1000,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 63,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 10,
+          "reg_lambda": 5.0,
+          "class_weight": null,
+          "class_weight_power": 0.7
+        },
+        "best_iterations": [
+          279,
+          299,
+          300
+        ]
+      }
+    ],
+    "decision_prior_beta_grid": [
+      -0.2,
+      -0.1,
+      0.1,
+      0.2
+    ],
+    "blend_weight_grid": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "incomplete_models": [
+      {
+        "name": "native_power07_leaves63",
+        "error_type": "TimeoutError"
+      }
+    ],
+    "exploratory_best_macro_f1": 0.6402895625454851,
+    "exploratory_maximum_is_confirmed": false,
+    "frozen_choice_reason": "A nearly equal, cheaper blend with positive improvements on all three first-seed folds was fixed before seed2026; no substitution after confirmation.",
+    "exploration_script_sha256": "fa8e030aa982755a6d6e640766330172c7e7776fec4374904239864d52f0b385",
+    "initial_runtime_source_snapshot_available": false
+  },
+  "seed2026_confirmation": {
+    "split_seed": 2026,
+    "model_seed": 42,
+    "fold_sha256": "6e865ae80eee9b74a8c7ed33c0f2ca42d19e5db9e3e8ceedb94ee0f115b67db7",
+    "old_vs_frozen_new": {
+      "old_macro_f1": 0.6357546371925211,
+      "new_macro_f1": 0.6426060905186752,
+      "delta_macro_f1": 0.006851453326154111,
+      "old_fold_macro_f1": [
+        0.6412955687734622,
+        0.6310708579891573,
+        0.6364306479923685
+      ],
+      "new_fold_macro_f1": [
+        0.6535225871655682,
+        0.6368100093527321,
+        0.6391995104451451
+      ],
+      "fold_differences": [
+        0.012227018392106048,
+        0.005739151363574835,
+        0.0027688624527766326
+      ],
+      "mean_fold_difference": 0.006911677402819172,
+      "paired_fold_standard_error": 0.0027925670047286594,
+      "existing_paired_se_gate_passes": true,
+      "all_fold_differences_positive": true
+    },
+    "coefficients_or_blend_weights_retuned": false,
+    "canonical_runtime_used": true,
+    "reference_base_fits": [
+      {
+        "name": "reference_native_balanced",
+        "metric_value": 0.6129502501771074,
+        "fold_scores": [
+          0.6158784395314305,
+          0.6118499883906792,
+          0.6119459590597343
+        ],
+        "seconds": 102.47,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "native",
+          "rare_threshold": 0.0,
+          "log_skew": true,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 20,
+          "reg_lambda": 3.0,
+          "class_weight": "balanced",
+          "decision_prior_beta": 0.0
+        },
+        "best_iterations": [
+          596,
+          418,
+          374
+        ]
+      },
+      {
+        "name": "reference_count_none",
+        "metric_value": 0.6040503184475894,
+        "fold_scores": [
+          0.6182284271310333,
+          0.6065031250308592,
+          0.5884434886529737
+        ],
+        "seconds": 66.736,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "count",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 800,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 63,
+          "subsample": 0.9,
+          "colsample_bytree": 0.75,
+          "min_child_samples": 20,
+          "reg_lambda": 8.0,
+          "class_weight": null,
+          "decision_prior_beta": 0.0
+        },
+        "best_iterations": [
+          228,
+          202,
+          189
+        ]
+      }
+    ],
+    "reference_fits_prior_beta": 0.0,
+    "reference_runtime_source_sha256": {
+      "pipeline/model.py": "2f8ab02bada4cb5743e548f85ab107e0154013b637621fca3f5167e7b69afd80",
+      "pipeline/features.py": "c81556a48c95d292b6a5c2d00884c4b9434ace074118ecee47c5b2bbf772e3bf",
+      "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec",
+      "pipeline/expressions.py": "9470187c3e0f68d6168e41338bd9315d089bff34755bc6f5265f5ca8237b9a26"
+    },
+    "corrected_new_fit": {
+      "class_weight_power": 0.3,
+      "decision_prior_beta_during_fit": 0.0,
+      "fixed_decision_prior_after_fit": 0.1,
+      "seconds": 117.0444290000014,
+      "best_iterations": [
+        134,
+        144,
+        154
+      ],
+      "metric_after_fixed_prior": 0.6383711363435849
+    },
+    "corrected_verification_wall_seconds": 135.056,
+    "corrected_runtime_source_sha256": {
+      "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+      "pipeline/features.py": "c81556a48c95d292b6a5c2d00884c4b9434ace074118ecee47c5b2bbf772e3bf",
+      "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec",
+      "pipeline/expressions.py": "9470187c3e0f68d6168e41338bd9315d089bff34755bc6f5265f5ca8237b9a26"
+    },
+    "script_sha256": "1a43650e10b8e96e232b42dabec4b1f8562724957ee0aba89e15cf9507a96f01"
+  },
+  "cached_prediction_audit": {
+    "seed42_models_checked": 5,
+    "seed42_variants_checked": 25,
+    "all_match_correct_normalization": true,
+    "maximum_absolute_metric_difference": 0.0,
+    "audit_wall_seconds": 15.699507250043098,
+    "audit_script_sha256": "5a9c0eea5f0d74e4f402f76cf840c8e85531e7d8da27c57c7f8079f619f35e5c"
+  },
+  "reproduction": {
+    "api": "pipeline.model.HoldoutEvaluator, evaluator.evaluate, evaluator.apply_decision_prior, blend_evaluations",
+    "runtime_controls": {
+      "FULL_REFIT": "0",
+      "ML_THREADS": "4",
+      "VALIDATION_MODE": "group"
+    },
+    "procedure": [
+      "Use the unmodified task and create HoldoutEvaluator(task,n_splits=3,seed=42 or 2026); keep model random seed42.",
+      "Evaluate old_native_balanced and old_count_none with their frozen configurations.",
+      "Evaluate new_native_power03 with its frozen power0.3 configuration. Its decision beta0.1 can be applied directly, or fit beta0 then call evaluator.apply_decision_prior(result,0.1).",
+      "Create new_count_prior02 using evaluator.apply_decision_prior(old_count_result,0.2), reusing cached fold predictions and training priors; never fit coefficients on OOF labels.",
+      "Old ensemble is blend_evaluations(old_native,old_count,weight=0.5). New ensemble is blend_evaluations(new_native,new_count_prior02,weight=0.75).",
+      "Compare overall OOF Macro F1 and paired fold differences. Do not reselect beta or weights on seed2026."
+    ]
+  },
+  "limitations": [
+    "Seed42 was used for exploratory model, prior and blend selection, so its selected maximum is optimistic.",
+    "The paired-SE gate is the existing model-selection heuristic, not a formal statistical guarantee after a search.",
+    "Confirmation on another grouped split supports stability; hidden tasks and leaderboard gains remain unknown.",
+    "FULL_REFIT=0 here. Production full refits and their test predictions have no independent hidden-test score.",
+    "This export contains no feature rows, individual labels, OOF arrays, NPZ files, private paths, credentials or API traffic."
+  ]
+}
