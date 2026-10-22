@@ -1,16 +1,18 @@
 """Ограниченный по времени и токенам OpenAI-compatible клиент.
 
 Модель предлагает только JSON-патчи конфигурации. Ответы никогда не исполняются.
-Без ключа работает детерминированный mock; после сетевых ошибок — fallback.
+Без live-конфигурации работает mock; при неполной конфигурации или сбое — fallback.
 Эти источники различаются в журнале, и локальные гипотезы не расходуют токены.
 """
 from __future__ import annotations
 
 import copy
+import ipaddress
 import json
 import logging
 import os
 import time
+from urllib.parse import urlsplit
 
 log = logging.getLogger("agent.llm")
 _RETRIES_PER_CALL = 2
@@ -77,27 +79,72 @@ SYSTEM_PROMPT = (
 )
 
 
+def _valid_endpoint(value: str) -> bool:
+    """Explicit HTTPS endpoint, or HTTP on a literal loopback host for tests.
+
+    No provider default is ever substituted. URL/userinfo values are deliberately
+    excluded from diagnostics because a malformed URL can itself contain a key.
+    """
+    if not value or any(character.isspace() for character in value) or "\\" in value:
+        return False
+    try:
+        endpoint = urlsplit(value)
+        host = endpoint.hostname
+        if (endpoint.scheme not in ("https", "http") or not host
+                or endpoint.username is not None or endpoint.password is not None
+                or endpoint.fragment or endpoint.port == 0):
+            return False
+        # Accessing .port above also rejects malformed/out-of-range port strings.
+        if any(character in host for character in ('%', '"', "'")):
+            return False
+        if endpoint.scheme == "https":
+            return True
+        if host.lower().rstrip(".") == "localhost":
+            return True
+        address = ipaddress.ip_address(host)
+        return address.is_loopback or bool(getattr(address, "ipv4_mapped", None) and address.ipv4_mapped.is_loopback)
+    except (ValueError, TypeError):
+        return False
+
+
 class LLMClient:
     def __init__(self, budget: TokenBudget, mode: str | None = None):
         self.budget = budget
-        requested = mode or os.environ.get("LLM_MODE", "")
+        requested = (mode or os.environ.get("LLM_MODE", "")).strip()
         if requested not in ("", "live", "mock", "fallback"):
             raise ValueError("LLM_MODE: ожидается live, mock или fallback")
-        self.mode = requested or ("live" if os.environ.get("OPENAI_API_KEY") and os.environ.get("OPENAI_MODEL") else "mock")
+        configuration = {name: os.environ.get(name, "").strip() for name in
+                         ("OPENAI_API_KEY", "OPENAI_MODEL", "OPENAI_BASE_URL")}
+        # A partial live configuration is a failed live setup, not mock evidence.
+        self.mode = requested or ("live" if any(configuration.values()) else "mock")
         self._mock_i = 0
         self._client = None
-        self._model = os.environ.get("OPENAI_MODEL", "")
+        self._model = configuration["OPENAI_MODEL"]
         self._failures = 0
         self.last_events: list[dict] = []
         self._startup_failure = None
         if self.mode == "live":
-            try:
-                from openai import OpenAI
-                self._client = OpenAI(api_key=os.environ["OPENAI_API_KEY"], base_url=os.environ.get("OPENAI_BASE_URL") or None, timeout=30, max_retries=0)
-            except Exception as exc:
+            missing = [name for name, value in configuration.items() if not value]
+            if missing:
                 self.mode = "fallback"
-                self._startup_failure = type(exc).__name__
-                log.warning("Live-клиент недоступен (%s), используем fallback", type(exc).__name__)
+                self._startup_failure = {"reason": "missing_configuration", "missing_fields": missing}
+                log.warning("Live config incomplete; missing fields: %s; using fallback", ", ".join(missing))
+            elif not _valid_endpoint(configuration["OPENAI_BASE_URL"]):
+                self.mode = "fallback"
+                self._startup_failure = {"reason": "invalid_endpoint", "invalid_fields": ["OPENAI_BASE_URL"]}
+                log.warning("Live config has invalid OPENAI_BASE_URL; using fallback")
+            else:
+                try:
+                    from openai import OpenAI
+                    # Passing a nonempty, validated base_url is mandatory. Never
+                    # let the SDK route this competition key to its own default.
+                    self._client = OpenAI(api_key=configuration["OPENAI_API_KEY"],
+                                          base_url=configuration["OPENAI_BASE_URL"],
+                                          timeout=30, max_retries=0)
+                except Exception as exc:
+                    self.mode = "fallback"
+                    self._startup_failure = {"error_type": type(exc).__name__}
+                    log.warning("Live-клиент недоступен (%s), используем fallback", type(exc).__name__)
         log.info("LLM режим: %s, лимит: %d токенов", self.mode, budget.max_tokens)
 
     def propose(self, context: str, seconds_left=None) -> dict | None:
@@ -108,7 +155,7 @@ class LLMClient:
         """
         self.last_events = []
         if self._startup_failure:
-            self.last_events.append({"kind": "llm_unavailable", "error_type": self._startup_failure, "source": "fallback"})
+            self.last_events.append({"kind": "llm_unavailable", "source": "fallback", **self._startup_failure})
             self._startup_failure = None
         left = float(seconds_left() if callable(seconds_left) else seconds_left) if seconds_left is not None else 30.0
         expires = time.monotonic() + max(0.0, left)

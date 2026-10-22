@@ -111,6 +111,20 @@ class RunRecorder:
         atomic_text(self.directory / "report.html", render_report(self.report))
 
 
+def source_hashes(module_path: Path | None = None) -> dict[str, str]:
+    """Fingerprint repo modules or the root-only files copied by the platform."""
+    module_path = Path(module_path or __file__).resolve()
+    if module_path.name == "artifacts.py" and module_path.parent.name == "pipeline":
+        root = module_path.parent.parent
+        sources = [root / "solution.py", *sorted((root / "pipeline").glob("*.py")),
+                   *sorted((root / "agent").glob("*.py"))]
+    else:
+        root = module_path.parent
+        sources = [root / "solution.py", *sorted(root.glob("automl_*.py"))]
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sources}
+
+
 def task_metadata(task) -> dict:
     y = task.train[task.target_col]
     metadata = {"task": task.task_dir.name, "type": task.task_type, "metric": task.eval_metric,
@@ -125,9 +139,7 @@ def task_metadata(task) -> dict:
             metadata["library_versions"][package] = version(package)
         except PackageNotFoundError:
             metadata["library_versions"][package] = None
-    root = Path(__file__).resolve().parents[1]
-    sources = [root / "solution.py", *sorted((root / "pipeline").glob("*.py")), *sorted((root / "agent").glob("*.py"))]
-    metadata["source_sha256"] = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
+    metadata["source_sha256"] = source_hashes()
     metadata["target_distribution"] = (y.describe().to_dict() if task.task_type == "regression"
                                        else y.value_counts().to_dict())
     return clean(metadata)

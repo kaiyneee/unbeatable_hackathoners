@@ -4,9 +4,11 @@ from __future__ import annotations
 import copy
 import json
 import math
+import os
+import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pandas as pd
 
@@ -135,14 +137,20 @@ class LLMTest(unittest.TestCase):
 
     @staticmethod
     def live_client(budget=100000):
-        client = LLMClient(TokenBudget(budget), mode="mock")
-        client.mode = "live"
         calls = []
         def create(**kwargs):
             calls.append(kwargs)
             return SimpleNamespace(usage=SimpleNamespace(prompt_tokens=10, completion_tokens=20),
                                    choices=[SimpleNamespace(message=SimpleNamespace(content='{"rationale":"x", "changes":{"model":{"depth":7}}}'))])
-        client._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+        sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+        factory = Mock(return_value=sdk)
+        environment = {"OPENAI_API_KEY": "unit-test-placeholder", "OPENAI_MODEL": "qwen-test",
+                       "OPENAI_BASE_URL": "https://qwen.test.invalid/v1"}
+        with patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
+            client = LLMClient(TokenBudget(budget), mode="live")
+        factory.assert_called_once()
+        assert factory.call_args.kwargs["base_url"] == environment["OPENAI_BASE_URL"]
+        assert client.mode == "live"
         return client, calls
 
     def test_live_limits_output_input_and_wall_timeout(self):
@@ -174,6 +182,95 @@ class LLMTest(unittest.TestCase):
         self.assertGreater(client.budget.used, 0)
         self.assertTrue(all(e["kind"] == "llm_error" for e in client.last_events))
         self.assertNotIn("not journalled", json.dumps(client.last_events))
+
+    def test_missing_endpoint_never_constructs_sdk_or_uses_default_provider(self):
+        environment = {"OPENAI_API_KEY": "test-secret-marker", "OPENAI_MODEL": "qwen-test"}
+        for requested in (None, "live"):
+            factory = Mock(side_effect=AssertionError("SDK construction is forbidden"))
+            with self.subTest(mode=requested), patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
+                client = LLMClient(TokenBudget(10000), mode=requested)
+                hypothesis = client.propose("context")
+            factory.assert_not_called()
+            self.assertEqual(client.mode, "fallback")
+            self.assertEqual(hypothesis["source"], "fallback")
+            self.assertEqual(client.budget.used, 0)
+            self.assertEqual(client.last_events[0]["missing_fields"], ["OPENAI_BASE_URL"])
+            self.assertNotIn("test-secret-marker", json.dumps(client.last_events))
+            self.assertNotIn("qwen-test", json.dumps(client.last_events))
+
+    def test_auto_without_any_live_configuration_is_honest_mock(self):
+        factory = Mock()
+        with patch.dict(os.environ, {}, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
+            client = LLMClient(TokenBudget(0))
+            hypothesis = client.propose("context")
+        factory.assert_not_called()
+        self.assertEqual(hypothesis["source"], "mock")
+        self.assertEqual(client.last_events, [])
+
+    def test_explicit_live_requires_each_field_before_sdk_construction(self):
+        complete = {"OPENAI_API_KEY": "test-secret-marker", "OPENAI_MODEL": "qwen-test", "OPENAI_BASE_URL": "https://qwen.test.invalid/v1"}
+        for missing in complete:
+            factory = Mock()
+            environment = {**complete, missing: " \t "}
+            with self.subTest(missing=missing), patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
+                client = LLMClient(TokenBudget(10000), mode="live")
+                self.assertEqual(client.propose("context")["source"], "fallback")
+            factory.assert_not_called()
+            self.assertEqual(client.last_events[0]["missing_fields"], [missing])
+
+    def test_invalid_or_cleartext_remote_endpoint_never_constructs_sdk(self):
+        invalid = ["https://", "//qwen.test.invalid/v1", "ftp://qwen.test.invalid/v1",
+                   "http://qwen.test.invalid/v1", "http://127.0.0.1.evil.invalid/v1",
+                   "https://test-secret-marker@qwen.test.invalid/v1", "https://qwen.test.invalid:99999/v1",
+                   "https://qwen.test.invalid:0/v1", "https://qwen.test.invalid/v1#fragment",
+                   "https://qwen.test.invalid/with space", "https://qwen.test.invalid\n/v1",
+                   "https://qwen.test.invalid\\v1"]
+        for endpoint in invalid:
+            factory = Mock()
+            environment = {"OPENAI_API_KEY": "test-secret-marker", "OPENAI_MODEL": "qwen-test", "OPENAI_BASE_URL": endpoint}
+            with self.subTest(endpoint=endpoint), patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
+                with self.assertLogs("agent.llm", level="WARNING") as logged:
+                    client = LLMClient(TokenBudget(10000), mode="live")
+                    hypothesis = client.propose("context")
+            factory.assert_not_called()
+            self.assertEqual(hypothesis["source"], "fallback")
+            self.assertEqual(client.last_events[0]["invalid_fields"], ["OPENAI_BASE_URL"])
+            self.assertNotIn("test-secret-marker", json.dumps(client.last_events) + " ".join(logged.output))
+            self.assertNotIn(endpoint, json.dumps(client.last_events))
+
+    def test_explicit_https_configuration_is_stripped_and_never_defaults_url(self):
+        environment = {"OPENAI_API_KEY": " test-placeholder ", "OPENAI_MODEL": " qwen-test ",
+                       "OPENAI_BASE_URL": " https://qwen.test.invalid/v1 ", "LLM_MODE": " live "}
+        sdk = Mock()
+        factory = Mock(return_value=sdk)
+        with patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
+            client = LLMClient(TokenBudget(10000))
+        self.assertEqual(client.mode, "live")
+        self.assertEqual(client._model, "qwen-test")
+        self.assertIs(client._client, sdk)
+        self.assertEqual(factory.call_args.kwargs["base_url"], "https://qwen.test.invalid/v1")
+        self.assertEqual(factory.call_args.kwargs["api_key"], "test-placeholder")
+        sdk.chat.completions.create.assert_not_called()
+
+    def test_http_is_allowed_only_for_explicit_loopback_test_endpoints(self):
+        for endpoint in ("http://localhost:8000/v1", "http://127.0.0.1:1234/v1", "http://127.0.0.9/v1", "http://[::1]:8080/v1"):
+            factory = Mock()
+            environment = {"OPENAI_API_KEY": "local-test-placeholder", "OPENAI_MODEL": "qwen-test", "OPENAI_BASE_URL": endpoint}
+            with self.subTest(endpoint=endpoint), patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
+                client = LLMClient(TokenBudget(10000), mode="live")
+            self.assertEqual(client.mode, "live")
+            self.assertEqual(factory.call_args.kwargs["base_url"], endpoint)
+
+    def test_constructor_exception_diagnostics_never_include_secret_or_url(self):
+        factory = Mock(side_effect=ValueError("test-secret-marker https://qwen.test.invalid/v1"))
+        environment = {"OPENAI_API_KEY": "test-secret-marker", "OPENAI_MODEL": "qwen-test", "OPENAI_BASE_URL": "https://qwen.test.invalid/v1"}
+        with patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}), self.assertLogs("agent.llm", level="WARNING") as logged:
+            client = LLMClient(TokenBudget(10000), mode="live")
+            self.assertEqual(client.propose("context")["source"], "fallback")
+        diagnostics = json.dumps(client.last_events) + " ".join(logged.output)
+        self.assertNotIn("test-secret-marker", diagnostics)
+        self.assertNotIn(environment["OPENAI_BASE_URL"], diagnostics)
+        self.assertEqual(client.last_events[0]["error_type"], "ValueError")
 
     def test_expired_deadline_never_calls_api(self):
         client, calls = self.live_client()
