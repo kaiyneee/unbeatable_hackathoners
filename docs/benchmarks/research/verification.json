@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "mode": "live",
+  "archive_sha256": "7605aff88476cafee080bb87ba25bb5bf797c77522440749f78f818271703679",
+  "archive_bytes": 48846,
+  "tests_passed": 201,
+  "runs": [
+    {
+      "source": "data/participants/Регрессия/task.md",
+      "archive": "dist/solution.zip",
+      "workspace": "tasks/live-benchmark/run-20261022T214002-242097Z/task-01/platform-task",
+      "mode": "live",
+      "time_budget_seconds": 1800,
+      "max_iters": 8,
+      "token_budget": 32000,
+      "threads": 4,
+      "provider_model": "qwen/qwen3.8-27b",
+      "endpoint_sha256": "d7438c7c9bdaae4aa572e00e6e8a8c3edddd245b1af24c9b98f97dc5063356b6",
+      "explicit_endpoint": true,
+      "live_verified": true,
+      "ok": true,
+      "archive_sha256": "7605aff88476cafee080bb87ba25bb5bf797c77522440749f78f818271703679",
+      "input_sha256": {
+        "task.md": "33f743ead4840336856cb9db8e25867f44512231beebff927326e8580e14d9d0",
+        "train.csv": "096dac951cf44fade5417ddd0465c41beee3009663dbea34e8d464a4d3c7f775",
+        "test.csv": "a7c64db92a07e1a5b1e7f637bdd434da7a5e98a1676c854ec6a645c9e5827095",
+        "sample_submission.csv": "0016b18d58c47bbbe842556b4957ba215b3ad50121c9923260537d936a09eae1",
+        "data_dictionary.csv": "ffd7a8574fa4b203c43915e26a53e4072637c0dce8f1e6e7bcf93374a89a26a3"
+      },
+      "platform_copied_files": [
+        "automl_artifacts.py",
+        "automl_data.py",
+        "automl_expressions.py",
+        "automl_features.py",
+        "automl_llm.py",
+        "automl_model.py",
+        "automl_research.py",
+        "requirements.txt",
+        "solution.py"
+      ],
+      "platform_copy_emulated": true,
+      "command": [
+        ".venv/bin/python",
+        "-s",
+        "solution.py",
+        "task.md"
+      ],
+      "log_path": "tasks/live-benchmark/run-20261022T214002-242097Z/task-01/solution.log",
+      "exit_code": 0,
+      "timed_out": false,
+      "report_path": "tasks/live-benchmark/run-20261022T214002-242097Z/task-01/platform-task/run_artifacts/report.json",
+      "reported_seconds": 74.903,
+      "best_metric": {
+        "name": "rmse",
+        "value": 41.67961874568839
+      },
+      "contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "site_eui"
+        ],
+        "actual_columns": [
+          "id",
+          "site_eui"
+        ],
+        "expected_rows": 22449,
+        "actual_rows": 22449,
+        "id_column": "id"
+      },
+      "wall_seconds": 75.993,
+      "report_status": "completed",
+      "contract_valid": true,
+      "quality_ready": true,
+      "cautions": [],
+      "readiness": "ready",
+      "live_status": "verified",
+      "live_experiments": [
+        {
+          "iteration": 1,
+          "source": "live",
+          "status": "accepted",
+          "accepted": true,
+          "metric_name": "rmse",
+          "metric_value": 47.619381418779305,
+          "seconds": 8.411480082955677
+        }
+      ],
+      "hypothesis_source_counts": {
+        "live": 1,
+        "portfolio": 7
+      },
+      "event_source_counts": {
+        "core": 1,
+        "scheduler": 1,
+        "live": 4,
+        "portfolio": 14,
+        "blend": 19
+      },
+      "tokens_used": 4968,
+      "token_usage": {
+        "reported_total": 4968,
+        "max_observed": 4968,
+        "note": "Runtime accounting can include reserved tokens after uncertain API outcomes"
+      },
+      "checkpoints": [
+        {
+          "stage": "core",
+          "metric_name": "rmse",
+          "metric_value": 51.05428391682752,
+          "elapsed_seconds": 5.8
+        },
+        {
+          "stage": "research",
+          "metric_name": "rmse",
+          "metric_value": 47.619381418779305,
+          "elapsed_seconds": 24.729
+        },
+        {
+          "stage": "research",
+          "metric_name": "rmse",
+          "metric_value": 43.07560357922656,
+          "elapsed_seconds": 31.686
+        },
+        {
+          "stage": "research",
+          "metric_name": "rmse",
+          "metric_value": 42.21585808031397,
+          "elapsed_seconds": 31.784
+        },
+        {
+          "stage": "research",
+          "metric_name": "rmse",
+          "metric_value": 41.90911349698299,
+          "elapsed_seconds": 38.832
+        },
+        {
+          "stage": "research",
+          "metric_name": "rmse",
+          "metric_value": 41.67961874568839,
+          "elapsed_seconds": 48.83
+        }
+      ],
+      "live_run_passed": true,
+      "case": "regression",
+      "independent_contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "site_eui"
+        ],
+        "actual_columns": [
+          "id",
+          "site_eui"
+        ],
+        "expected_rows": 22449,
+        "actual_rows": 22449,
+        "id_column": "id"
+      },
+      "runtime_files_match_archive": true,
+      "runtime_matches_worktree": true,
+      "declared_source_hashes_match_archive": true,
+      "input_hashes_match_original": true,
+      "output_hash_matches_checkpoint": true,
+      "api_responses": [
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 4968,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 4814,
+          "completion_tokens": 154,
+          "total_tokens": 4968,
+          "reasoning_tokens": 0,
+          "request_seconds": 8.186,
+          "content_characters": 553
+        }
+      ],
+      "published_report": "docs/benchmarks/research/regression.json"
+    }
+  ],
+  "both_tasks_verified": false
+}

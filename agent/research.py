@@ -32,6 +32,8 @@ features:
   clip_quantile: число 0..0.05
   onehot_max_card: целое 2..100
   target_smoothing: число 0..10000
+  target_hierarchy: boolean; true только с cat_encoding=target и categorical_combinations
+    Иерархия префиксов сочетания: global -> parent -> child; train-only, cross-fit.
   categorical_combinations: до 4 списков по 2..6 уникальных исходных колонок
     (из доступных feature columns; без target/id). Составные категории подходят
     для повторяющихся объектов, но наличие совпадений не доказывает их идентичность.
@@ -63,6 +65,7 @@ _FEATURE_RULES = {
     "cat_encoding": ("enum", ("native", "ordinal", "target", "count", "onehot")),
     "rare_threshold": ("number", 0.0, 0.1), "clip_quantile": ("number", 0.0, 0.05),
     "onehot_max_card": ("int", 2, 100), "target_smoothing": ("number", 0.0, 10000.0),
+    "target_hierarchy": ("bool",),
     "generated_features": ("expressions",), "categorical_combinations": ("combinations",),
 }
 _MODEL_RULES = {
@@ -180,8 +183,11 @@ def _apply_hypothesis(hyp: dict, feat: dict, model: dict, available_columns=None
     for section in ("features", "model"):
         if section in changes and not isinstance(changes[section], dict):
             raise ValueError(f"changes.{section}: ожидается JSON-объект")
-    return (_merge_config(feat, changes.get("features"), "features", available_columns, combination_columns),
-            _merge_config(model, changes.get("model"), "model", available_columns, combination_columns))
+    features = _merge_config(feat, changes.get("features"), "features", available_columns, combination_columns)
+    parameters = _merge_config(model, changes.get("model"), "model", available_columns, combination_columns)
+    if features.get("target_hierarchy") and (features.get("cat_encoding") != "target" or not features.get("categorical_combinations")):
+        raise ValueError("target_hierarchy требует target encoding и categorical_combinations")
+    return features, parameters
 
 
 def _validate_combinations(groups, available_columns=None) -> None:
@@ -222,7 +228,10 @@ def _config_key(feat: dict, model: dict) -> str:
         elif power == 1 and model.get("backend") in ("lgbm", "histgb"):
             effective_model.pop("class_weight_power")
             effective_model["class_weight"] = "balanced"
-    return json.dumps({"f": feat, "m": effective_model}, sort_keys=True, default=str)
+    effective_features = copy.deepcopy(feat)
+    if not effective_features.get("target_hierarchy"):
+        effective_features.pop("target_hierarchy", None)
+    return json.dumps({"f": effective_features, "m": effective_model}, sort_keys=True, default=str)
 
 
 def _training_key(feat: dict, model: dict) -> str:
@@ -351,6 +360,8 @@ def _portfolio(task, validation=None) -> list[dict]:
     if groups:
         for smoothing in (2.0, 0.1, 10.0):
             fast.append({"rationale": f"Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing={smoothing}, без меток valid/test; " + json.dumps(fingerprint_stats, ensure_ascii=False), "changes": {"features": {"cat_encoding": "target", "categorical_combinations": groups, "target_smoothing": smoothing}, "model": {"backend": "lgbm", "n_estimators": 600, "num_leaves": 31, "min_child_samples": 30, "reg_lambda": 5.0}}})
+            if smoothing == 0.1:
+                fast.append({"rationale": "Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; " + json.dumps(fingerprint_stats, ensure_ascii=False), "changes": {"features": {"cat_encoding": "target", "categorical_combinations": groups, "target_smoothing": 0.1, "target_hierarchy": True}, "model": {"backend": "lgbm", "n_estimators": 600, "num_leaves": 31, "min_child_samples": 30, "reg_lambda": 5.0}}})
         slow.append({"rationale": "Те же временные feature fingerprints как нативные категории CatBoost; идентичность объектов не доказана", "changes": {"features": {"cat_encoding": "native", "categorical_combinations": groups}, "model": {"backend": "catboost", "n_estimators": 400, "depth": 6}}})
     fast.extend([
         {"rationale": "LightGBM с меньшим шагом и умеренной регуляризацией", "changes": {"features": {"cat_encoding": "native"}, "model": {"backend": "lgbm", "n_estimators": 700, "num_leaves": 31, "learning_rate": 0.035, "reg_lambda": 5.0, "min_child_samples": 30}}},
@@ -506,6 +517,9 @@ class AutoResearch:
         space = _CONFIG_SPACE + (_CLASS_WEIGHT_HINT if self.task.task_type == "multiclass" else _REGRESSION_HINT)
         last_seconds = max(0.0, base_eval.seconds)
         blend_attempts = 0
+        # An early diverse LLM patch must not consume the new encoder's slot.
+        # Each extra pair is only three cached comparisons, with no new fits.
+        blend_limit = 3 + int(any(h.get("changes", {}).get("features", {}).get("target_hierarchy") for h in queue))
         llm_before_slow = False
         early_attempts = 0
         early_retry_allowed = True
@@ -659,8 +673,10 @@ class AutoResearch:
                            metric_value=ev.metric_value, accepted=improved)
             # Готовые OOF и test predictions: никакого нового обучения. Проверяем
             # несколько разнообразных пар, признавая дополнительный подбор по CV.
-            diverse = (previous_model.get("backend") != new_model.get("backend") or previous_feat.get("cat_encoding") != new_feat.get("cat_encoding"))
-            if blend_attempts < 3 and diverse and callable(getattr(self.evaluator, "blend", None)) and self.seconds_left() > 1:
+            diverse = (previous_model.get("backend") != new_model.get("backend")
+                       or previous_feat.get("cat_encoding") != new_feat.get("cat_encoding")
+                       or bool(previous_feat.get("target_hierarchy")) != bool(new_feat.get("target_hierarchy")))
+            if blend_attempts < blend_limit and diverse and callable(getattr(self.evaluator, "blend", None)) and self.seconds_left() > 1:
                 blend_attempts += 1
                 self._blend_grid(state, previous_eval, ev, iteration, blend_attempts)
         self._emit(state, "research_finished", reason=stop_reason, experiments=len(state.history),

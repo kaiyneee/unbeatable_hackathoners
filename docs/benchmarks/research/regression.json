@@ -1,0 +1,3771 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "metadata": {
+    "task": "platform-task",
+    "type": "regression",
+    "metric": "rmse",
+    "target": "site_eui",
+    "train_rows": 53308,
+    "test_rows": 22449,
+    "features": 62,
+    "categorical_features": [
+      "State_Factor",
+      "building_class",
+      "facility_type"
+    ],
+    "output_path": "tasks/live-benchmark/run-20261022T214002-242097Z/task-01/platform-task/submission.csv",
+    "seed": 42,
+    "missing_fraction": {
+      "Year_Factor": 0.0,
+      "State_Factor": 0.0,
+      "building_class": 0.0,
+      "facility_type": 0.0,
+      "floor_area": 0.0,
+      "year_built": 0.03239663840324154,
+      "energy_star_rating": 0.41686050874165226,
+      "ELEVATION": 0.0,
+      "january_min_temp_c": 0.0,
+      "january_avg_temp_c": 0.0,
+      "january_max_temp_c": 0.0,
+      "february_min_temp_c": 0.0,
+      "february_avg_temp_c": 0.0,
+      "february_max_temp_c": 0.0,
+      "march_min_temp_c": 0.0,
+      "march_avg_temp_c": 0.0,
+      "march_max_temp_c": 0.0,
+      "april_min_temp_c": 0.0,
+      "april_avg_temp_c": 0.0,
+      "april_max_temp_c": 0.0,
+      "may_min_temp_c": 0.0,
+      "may_avg_temp_c": 0.0,
+      "may_max_temp_c": 0.0,
+      "june_min_temp_c": 0.0,
+      "june_avg_temp_c": 0.0,
+      "june_max_temp_c": 0.0,
+      "july_min_temp_c": 0.0,
+      "july_avg_temp_c": 0.0,
+      "july_max_temp_c": 0.0,
+      "august_min_temp_c": 0.0,
+      "august_avg_temp_c": 0.0,
+      "august_max_temp_c": 0.0,
+      "september_min_temp_c": 0.0,
+      "september_avg_temp_c": 0.0,
+      "september_max_temp_c": 0.0,
+      "october_min_temp_c": 0.0,
+      "october_avg_temp_c": 0.0,
+      "october_max_temp_c": 0.0,
+      "november_min_temp_c": 0.0,
+      "november_avg_temp_c": 0.0,
+      "november_max_temp_c": 0.0,
+      "december_min_temp_c": 0.0,
+      "december_avg_temp_c": 0.0,
+      "december_max_temp_c": 0.0,
+      "cooling_degree_days_c": 0.0,
+      "heating_degree_days_c": 0.0,
+      "precipitation_inches": 0.0,
+      "snowfall_inches": 0.0,
+      "snowdepth_inches": 0.0,
+      "avg_temp_c": 0.0,
+      "days_below_minus1C": 0.0,
+      "days_below_minus7C": 0.0,
+      "days_below_minus12C": 0.0,
+      "days_below_minus18C": 0.0,
+      "days_above_27C": 0.0,
+      "days_above_32C": 0.0,
+      "days_above_38C": 0.0,
+      "days_above_43C": 0.0,
+      "direction_max_wind_speed": 0.4935281758835447,
+      "direction_peak_wind_speed": 0.507203421625272,
+      "max_wind_speed": 0.4935281758835447,
+      "days_with_fog": 0.6176934043670743
+    },
+    "python": "3.12.14",
+    "library_versions": {
+      "numpy": "1.26.4",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.5.2",
+      "lightgbm": "4.6.0",
+      "catboost": "1.2.8",
+      "openai": "1.68.2"
+    },
+    "source_sha256": {
+      "solution.py": "f196534a275d36063610f44b3707c17a960a9985db014e8def35605ffe388829",
+      "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+      "automl_data.py": "c454c3e16dbbeb191f21804258c7421f47a621fc47da15b1a1e0e52b3c8e4935",
+      "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+      "automl_features.py": "d449059f13202aeccb4d757d2365e0ec9d2cde16f6db751aeaffa4e3592cd326",
+      "automl_llm.py": "cfcfa11b92dfc5857c76f643808e20db185b544fc851805d3c7fa95ca660761e",
+      "automl_model.py": "bdac4dbfcdf13615429fed2c5bd093bf5bc657c40f8ef9f12e4e9d0b6eede21e",
+      "automl_research.py": "f3fc21bedc5ac4232e6dd3be93fce2506297e01b9d04814964d29e19803422c3"
+    },
+    "target_distribution": {
+      "count": 53308.0,
+      "mean": 83.96157549617598,
+      "std": 58.71451534143932,
+      "min": 1.001169302,
+      "25%": 56.2503962025,
+      "50%": 76.78808258500001,
+      "75%": 98.8256697175,
+      "max": 993.4282595
+    }
+  },
+  "events": [
+    {
+      "event": "safety_written",
+      "output_path": "tasks/live-benchmark/run-20261022T214002-242097Z/task-01/platform-task/submission.csv",
+      "elapsed_seconds": 0.001
+    },
+    {
+      "event": "safety_validation",
+      "metric_name": "rmse",
+      "metric_value": 58.398308192186356,
+      "score": -58.398308192186356,
+      "elapsed_seconds": 0.782
+    },
+    {
+      "event": "checkpoint",
+      "stage": "core",
+      "metric_name": "rmse",
+      "metric_value": 51.05428391682752,
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 3.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "elapsed_seconds": 5.8
+    },
+    {
+      "event": "baseline",
+      "kind": "baseline",
+      "elapsed_seconds": 6.197,
+      "source": "core",
+      "metric_name": "rmse",
+      "metric_value": 51.05428391682752,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 3.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "top_features": {
+          "floor_area": 0.2276951386253712,
+          "year_built": 0.19941779151081476,
+          "energy_star_rating": 0.1883091499370569,
+          "facility_type": 0.14439589695403648,
+          "ELEVATION": 0.03647338019431043,
+          "energy_star_rating__isna": 0.020336037777898247,
+          "january_min_temp_c": 0.01660854218993754,
+          "november_max_temp_c": 0.015290230871626221,
+          "year_built__isna": 0.01031917264475404,
+          "days_with_fog": 0.009582347024207488,
+          "building_class": 0.009492058329267632,
+          "july_min_temp_c": 0.006925425995193437
+        },
+        "residual": {
+          "bias": -5.913911293400311,
+          "median_abs": 17.14799083144147,
+          "p95_abs": 93.54185425353104
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 167.17189941306745,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 111.29916950435428,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 88.62183197903246,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 70.42317972931173,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 59.585769539152245,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 44.14766450030686,
+            "support": 24834
+          }
+        ],
+        "backend": "lgbm",
+        "full_refit": true,
+        "best_iterations": [
+          22,
+          559,
+          30
+        ],
+        "cpu_threads": 4
+      },
+      "seconds": 4.991887208016124
+    },
+    {
+      "event": "llm_first_proposal",
+      "kind": "llm_first_proposal",
+      "elapsed_seconds": 8.096,
+      "iteration": 1,
+      "source": "scheduler",
+      "attempt": 1
+    },
+    {
+      "event": "llm",
+      "kind": "llm",
+      "elapsed_seconds": 16.284,
+      "iteration": 1,
+      "detail": {
+        "kind": "llm_response",
+        "source": "live",
+        "attempt": 1,
+        "valid_json_object": true,
+        "tokens_used": 4968,
+        "requested_reasoning_effort": "none",
+        "model_returned": "qwen/qwen3.8-27b",
+        "finish_reason": "stop",
+        "prompt_tokens": 4814,
+        "completion_tokens": 154,
+        "total_tokens": 4968,
+        "reasoning_tokens": 0,
+        "request_seconds": 8.186,
+        "content_characters": 553
+      }
+    },
+    {
+      "event": "experiment_started",
+      "kind": "experiment_started",
+      "elapsed_seconds": 16.286,
+      "iteration": 1,
+      "source": "live",
+      "cost_tier": "adaptive",
+      "phase": "early_llm",
+      "rationale": "Целевая переменная имеет сильный правый хвост (skew=4.76, max=993), а текущая модель в линейном пространстве демонстрирует значительный разброс остатков (p95_abs=93.5) и смещение. Применение логарифмического преобразования таргета (log1p) стабилизирует дисперсию, выравнивает масштаб ошибок для зданий с высоким и низким потреблением и часто снижает RMSE в исходном масштабе при обратном преобразовании, особенно для деревьев, которые иначе 'тянут' среднее к выбросам.",
+      "changes": {
+        "features": {},
+        "model": {
+          "target_transform": "log1p"
+        }
+      },
+      "accepted": false,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 3.0,
+        "objective": "regression",
+        "target_transform": "log1p"
+      },
+      "experiment_cap_seconds": null
+    },
+    {
+      "event": "checkpoint",
+      "stage": "research",
+      "metric_name": "rmse",
+      "metric_value": 47.619381418779305,
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 3.0,
+        "objective": "regression",
+        "target_transform": "log1p"
+      },
+      "elapsed_seconds": 24.729
+    },
+    {
+      "event": "checkpoint_saved",
+      "kind": "checkpoint_saved",
+      "elapsed_seconds": 24.731,
+      "iteration": 1,
+      "source": "live",
+      "metric_name": "rmse",
+      "metric_value": 47.619381418779305
+    },
+    {
+      "event": "hypothesis",
+      "kind": "hypothesis",
+      "elapsed_seconds": 24.732,
+      "iteration": 1,
+      "source": "live",
+      "cost_tier": "adaptive",
+      "phase": "early_llm",
+      "rationale": "Целевая переменная имеет сильный правый хвост (skew=4.76, max=993), а текущая модель в линейном пространстве демонстрирует значительный разброс остатков (p95_abs=93.5) и смещение. Применение логарифмического преобразования таргета (log1p) стабилизирует дисперсию, выравнивает масштаб ошибок для зданий с высоким и низким потреблением и часто снижает RMSE в исходном масштабе при обратном преобразовании, особенно для деревьев, которые иначе 'тянут' среднее к выбросам.",
+      "changes": {
+        "features": {},
+        "model": {
+          "target_transform": "log1p"
+        }
+      },
+      "accepted": true,
+      "status": "accepted",
+      "metric_name": "rmse",
+      "metric_value": 47.619381418779305,
+      "score": -47.619381418779305,
+      "fold_scores": [
+        -55.275606018587645,
+        -43.68414517213462,
+        -45.316173205982
+      ],
+      "seconds": 8.411480082955677,
+      "training_seconds": 8.411480082955677,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 3.0,
+        "objective": "regression",
+        "target_transform": "log1p"
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "top_features": {
+          "floor_area": 0.26659795213059817,
+          "year_built": 0.2170273305668495,
+          "facility_type": 0.13113992282377163,
+          "energy_star_rating": 0.12262575403468873,
+          "ELEVATION": 0.052802358644283044,
+          "energy_star_rating__isna": 0.024663693186029952,
+          "days_with_fog": 0.02138149364953489,
+          "january_min_temp_c": 0.011758759250168185,
+          "year_built__isna": 0.009799422926570694,
+          "november_max_temp_c": 0.008239086864516418,
+          "january_max_temp_c": 0.0076575238430908535,
+          "building_class": 0.006815033000600011
+        },
+        "residual": {
+          "bias": 6.58522310450944,
+          "median_abs": 14.988664713210156,
+          "p95_abs": 74.96422906108029
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 190.6851479284878,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 103.27111808714517,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 73.91939669745119,
+            "support": 2543
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 61.592778422366145,
+            "support": 3191
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 56.6868512790579,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 40.109593967011904,
+            "support": 24834
+          }
+        ],
+        "backend": "lgbm",
+        "full_refit": true,
+        "best_iterations": [
+          97,
+          585,
+          126
+        ],
+        "cpu_threads": 4
+      },
+      "postprocess": null
+    },
+    {
+      "event": "llm_first_scored",
+      "kind": "llm_first_scored",
+      "elapsed_seconds": 24.734,
+      "iteration": 1,
+      "source": "live",
+      "metric_name": "rmse",
+      "metric_value": 47.619381418779305,
+      "accepted": true
+    },
+    {
+      "event": "experiment_started",
+      "kind": "experiment_started",
+      "elapsed_seconds": 24.735,
+      "iteration": 2,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=2.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}",
+      "changes": {
+        "features": {
+          "cat_encoding": "target",
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ],
+          "target_smoothing": 2.0
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "num_leaves": 31,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0
+        }
+      },
+      "accepted": false,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 2.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "experiment_cap_seconds": null
+    },
+    {
+      "event": "checkpoint",
+      "stage": "research",
+      "metric_name": "rmse",
+      "metric_value": 43.07560357922656,
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "elapsed_seconds": 31.686
+    },
+    {
+      "event": "checkpoint_saved",
+      "kind": "checkpoint_saved",
+      "elapsed_seconds": 31.688,
+      "iteration": 2,
+      "source": "portfolio",
+      "metric_name": "rmse",
+      "metric_value": 43.07560357922656
+    },
+    {
+      "event": "hypothesis",
+      "kind": "hypothesis",
+      "elapsed_seconds": 31.689,
+      "iteration": 2,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=2.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}",
+      "changes": {
+        "features": {
+          "cat_encoding": "target",
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ],
+          "target_smoothing": 2.0
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "num_leaves": 31,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0
+        }
+      },
+      "accepted": true,
+      "status": "accepted",
+      "metric_name": "rmse",
+      "metric_value": 43.07560357922656,
+      "score": -43.07560357922656,
+      "fold_scores": [
+        -51.160657510850704,
+        -33.84473953793018,
+        -43.64462876771596
+      ],
+      "seconds": 6.923041125002783,
+      "training_seconds": 6.923041125002783,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 2.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "top_features": {
+          "__combo_1__": 0.24364445245437677,
+          "facility_type": 0.1637430413713004,
+          "energy_star_rating": 0.1588997022975156,
+          "floor_area": 0.10108434458728824,
+          "__combo_0__": 0.07870659617926229,
+          "year_built": 0.07229397786588704,
+          "building_class": 0.022705821885805066,
+          "ELEVATION": 0.015681111244609983,
+          "State_Factor": 0.014765976477498766,
+          "energy_star_rating__isna": 0.010345828827746406,
+          "august_avg_temp_c": 0.008204840669096346,
+          "november_max_temp_c": 0.007915148116998411
+        },
+        "residual": {
+          "bias": -5.604122413211581,
+          "median_abs": 12.85503466137476,
+          "p95_abs": 79.93178385795272
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 135.14688801295597,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 103.74581656893277,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 75.05023248619739,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 57.570142896355534,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 51.03828162473779,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 36.516949185943744,
+            "support": 24834
+          }
+        ],
+        "backend": "lgbm",
+        "full_refit": true,
+        "best_iterations": [
+          28,
+          41,
+          29
+        ],
+        "cpu_threads": 4
+      },
+      "postprocess": null
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 31.713,
+      "iteration": 2,
+      "pair": 1,
+      "source": "blend",
+      "weight": 0.25,
+      "metric_name": "rmse",
+      "metric_value": 42.21585808031397,
+      "passes_paired_gate": true,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 31.736,
+      "iteration": 2,
+      "pair": 1,
+      "source": "blend",
+      "weight": 0.5,
+      "metric_name": "rmse",
+      "metric_value": 42.73661974470457,
+      "passes_paired_gate": false,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 31.759,
+      "iteration": 2,
+      "pair": 1,
+      "source": "blend",
+      "weight": 0.75,
+      "metric_name": "rmse",
+      "metric_value": 44.58954591553342,
+      "passes_paired_gate": false,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "checkpoint",
+      "stage": "research",
+      "metric_name": "rmse",
+      "metric_value": 42.21585808031397,
+      "model": {
+        "backend": "blend",
+        "weight": 0.25,
+        "components": [
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "native",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 20.0,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": []
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 20,
+              "reg_lambda": 3.0,
+              "objective": "regression",
+              "target_transform": "log1p"
+            }
+          },
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "target",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 2.0,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ]
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0,
+              "objective": "regression",
+              "target_transform": "none"
+            }
+          }
+        ]
+      },
+      "elapsed_seconds": 31.784
+    },
+    {
+      "event": "checkpoint_saved",
+      "kind": "checkpoint_saved",
+      "elapsed_seconds": 31.786,
+      "iteration": 2,
+      "source": "blend",
+      "metric_name": "rmse",
+      "metric_value": 42.21585808031397
+    },
+    {
+      "event": "blend",
+      "kind": "blend",
+      "elapsed_seconds": 31.788,
+      "iteration": 2,
+      "pair": 1,
+      "source": "blend",
+      "weight": 0.25,
+      "accepted": true,
+      "metric_name": "rmse",
+      "metric_value": 42.21585808031397,
+      "model": {
+        "backend": "blend",
+        "weight": 0.25,
+        "components": [
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "native",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 20.0,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": []
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 20,
+              "reg_lambda": 3.0,
+              "objective": "regression",
+              "target_transform": "log1p"
+            }
+          },
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "target",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 2.0,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ]
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0,
+              "objective": "regression",
+              "target_transform": "none"
+            }
+          }
+        ]
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "residual": {
+          "bias": -2.556786033781326,
+          "median_abs": 12.370848788675467,
+          "p95_abs": 75.5671153138102
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 144.3969767063595,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 98.67974876996392,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 70.48978299046786,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 59.138239941755664,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 49.91047733103443,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 35.89408454606077,
+            "support": 24834
+          }
+        ],
+        "backend": "blend",
+        "components": [
+          {
+            "metric_value": 47.619381418779305,
+            "backend": "lgbm"
+          },
+          {
+            "metric_value": 43.07560357922656,
+            "backend": "lgbm"
+          }
+        ]
+      },
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "experiment_started",
+      "kind": "experiment_started",
+      "elapsed_seconds": 31.79,
+      "iteration": 3,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=0.1, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}",
+      "changes": {
+        "features": {
+          "cat_encoding": "target",
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ],
+          "target_smoothing": 0.1
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "num_leaves": 31,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0
+        }
+      },
+      "accepted": false,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "experiment_cap_seconds": null
+    },
+    {
+      "event": "hypothesis",
+      "kind": "hypothesis",
+      "elapsed_seconds": 38.734,
+      "iteration": 3,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=0.1, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}",
+      "changes": {
+        "features": {
+          "cat_encoding": "target",
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ],
+          "target_smoothing": 0.1
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "num_leaves": 31,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0
+        }
+      },
+      "accepted": false,
+      "status": "rejected",
+      "metric_name": "rmse",
+      "metric_value": 42.27420006162214,
+      "score": -42.27420006162214,
+      "fold_scores": [
+        -51.1834060460436,
+        -33.09069598434278,
+        -42.21077067687534
+      ],
+      "seconds": 6.939513624995016,
+      "training_seconds": 6.939513624995016,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "top_features": {
+          "__combo_1__": 0.23854166666666665,
+          "facility_type": 0.16346320346320348,
+          "energy_star_rating": 0.1482593795093795,
+          "floor_area": 0.10910624098124098,
+          "__combo_0__": 0.09026154401154401,
+          "year_built": 0.07193542568542569,
+          "building_class": 0.02503787878787879,
+          "ELEVATION": 0.017222222222222222,
+          "State_Factor": 0.011537698412698413,
+          "energy_star_rating__isna": 0.0075974025974025975,
+          "august_avg_temp_c": 0.006912878787878787,
+          "april_min_temp_c": 0.006530483405483406
+        },
+        "residual": {
+          "bias": -5.966730370163144,
+          "median_abs": 12.189470093946682,
+          "p95_abs": 78.00809705951404
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 130.83886990803745,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 98.56597530808638,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 71.62835144110038,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 56.07788676398656,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 49.92439167402857,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 35.99695349302843,
+            "support": 24834
+          }
+        ],
+        "backend": "lgbm",
+        "full_refit": true,
+        "best_iterations": [
+          28,
+          55,
+          32
+        ],
+        "cpu_threads": 4
+      },
+      "postprocess": null
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 38.759,
+      "iteration": 3,
+      "pair": 2,
+      "source": "blend",
+      "weight": 0.25,
+      "metric_name": "rmse",
+      "metric_value": 42.00801718676888,
+      "passes_paired_gate": false,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 38.782,
+      "iteration": 3,
+      "pair": 2,
+      "source": "blend",
+      "weight": 0.5,
+      "metric_name": "rmse",
+      "metric_value": 41.90911349698299,
+      "passes_paired_gate": true,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 38.805,
+      "iteration": 3,
+      "pair": 2,
+      "source": "blend",
+      "weight": 0.75,
+      "metric_name": "rmse",
+      "metric_value": 41.97867136138838,
+      "passes_paired_gate": true,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "checkpoint",
+      "stage": "research",
+      "metric_name": "rmse",
+      "metric_value": 41.90911349698299,
+      "model": {
+        "backend": "blend",
+        "weight": 0.5,
+        "components": [
+          {
+            "features": {},
+            "model": {
+              "backend": "blend",
+              "weight": 0.25,
+              "components": [
+                {
+                  "features": {
+                    "numeric_impute": "median",
+                    "missing_indicators": true,
+                    "cat_encoding": "native",
+                    "rare_threshold": 0.0,
+                    "log_skew": false,
+                    "clip_quantile": 0.0,
+                    "onehot_max_card": 15,
+                    "target_smoothing": 20.0,
+                    "target_hierarchy": false,
+                    "generated_features": [],
+                    "categorical_combinations": []
+                  },
+                  "model": {
+                    "backend": "lgbm",
+                    "n_estimators": 600,
+                    "learning_rate": 0.05,
+                    "depth": 6,
+                    "num_leaves": 31,
+                    "subsample": 0.9,
+                    "colsample_bytree": 0.9,
+                    "min_child_samples": 20,
+                    "reg_lambda": 3.0,
+                    "objective": "regression",
+                    "target_transform": "log1p"
+                  }
+                },
+                {
+                  "features": {
+                    "numeric_impute": "median",
+                    "missing_indicators": true,
+                    "cat_encoding": "target",
+                    "rare_threshold": 0.0,
+                    "log_skew": false,
+                    "clip_quantile": 0.0,
+                    "onehot_max_card": 15,
+                    "target_smoothing": 2.0,
+                    "target_hierarchy": false,
+                    "generated_features": [],
+                    "categorical_combinations": [
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area"
+                      ],
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area",
+                        "year_built"
+                      ]
+                    ]
+                  },
+                  "model": {
+                    "backend": "lgbm",
+                    "n_estimators": 600,
+                    "learning_rate": 0.05,
+                    "depth": 6,
+                    "num_leaves": 31,
+                    "subsample": 0.9,
+                    "colsample_bytree": 0.9,
+                    "min_child_samples": 30,
+                    "reg_lambda": 5.0,
+                    "objective": "regression",
+                    "target_transform": "none"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "target",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 0.1,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ]
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0,
+              "objective": "regression",
+              "target_transform": "none"
+            }
+          }
+        ]
+      },
+      "elapsed_seconds": 38.832
+    },
+    {
+      "event": "checkpoint_saved",
+      "kind": "checkpoint_saved",
+      "elapsed_seconds": 38.835,
+      "iteration": 3,
+      "source": "blend",
+      "metric_name": "rmse",
+      "metric_value": 41.90911349698299
+    },
+    {
+      "event": "blend",
+      "kind": "blend",
+      "elapsed_seconds": 38.838,
+      "iteration": 3,
+      "pair": 2,
+      "source": "blend",
+      "weight": 0.5,
+      "accepted": true,
+      "metric_name": "rmse",
+      "metric_value": 41.90911349698299,
+      "model": {
+        "backend": "blend",
+        "weight": 0.5,
+        "components": [
+          {
+            "features": {},
+            "model": {
+              "backend": "blend",
+              "weight": 0.25,
+              "components": [
+                {
+                  "features": {
+                    "numeric_impute": "median",
+                    "missing_indicators": true,
+                    "cat_encoding": "native",
+                    "rare_threshold": 0.0,
+                    "log_skew": false,
+                    "clip_quantile": 0.0,
+                    "onehot_max_card": 15,
+                    "target_smoothing": 20.0,
+                    "target_hierarchy": false,
+                    "generated_features": [],
+                    "categorical_combinations": []
+                  },
+                  "model": {
+                    "backend": "lgbm",
+                    "n_estimators": 600,
+                    "learning_rate": 0.05,
+                    "depth": 6,
+                    "num_leaves": 31,
+                    "subsample": 0.9,
+                    "colsample_bytree": 0.9,
+                    "min_child_samples": 20,
+                    "reg_lambda": 3.0,
+                    "objective": "regression",
+                    "target_transform": "log1p"
+                  }
+                },
+                {
+                  "features": {
+                    "numeric_impute": "median",
+                    "missing_indicators": true,
+                    "cat_encoding": "target",
+                    "rare_threshold": 0.0,
+                    "log_skew": false,
+                    "clip_quantile": 0.0,
+                    "onehot_max_card": 15,
+                    "target_smoothing": 2.0,
+                    "target_hierarchy": false,
+                    "generated_features": [],
+                    "categorical_combinations": [
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area"
+                      ],
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area",
+                        "year_built"
+                      ]
+                    ]
+                  },
+                  "model": {
+                    "backend": "lgbm",
+                    "n_estimators": 600,
+                    "learning_rate": 0.05,
+                    "depth": 6,
+                    "num_leaves": 31,
+                    "subsample": 0.9,
+                    "colsample_bytree": 0.9,
+                    "min_child_samples": 30,
+                    "reg_lambda": 5.0,
+                    "objective": "regression",
+                    "target_transform": "none"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "target",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 0.1,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ]
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0,
+              "objective": "regression",
+              "target_transform": "none"
+            }
+          }
+        ]
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "residual": {
+          "bias": -4.261758201972235,
+          "median_abs": 12.112404432633326,
+          "p95_abs": 76.46859945107721
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 136.2416918064381,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 97.5778439854327,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 70.98296330738525,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 57.0649421796417,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 49.46448721894807,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 35.71383433142894,
+            "support": 24834
+          }
+        ],
+        "backend": "blend",
+        "components": [
+          {
+            "metric_value": 42.21585808031397,
+            "backend": "blend"
+          },
+          {
+            "metric_value": 42.27420006162214,
+            "backend": "lgbm"
+          }
+        ]
+      },
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "experiment_started",
+      "kind": "experiment_started",
+      "elapsed_seconds": 38.841,
+      "iteration": 4,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}",
+      "changes": {
+        "features": {
+          "cat_encoding": "target",
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ],
+          "target_smoothing": 0.1,
+          "target_hierarchy": true
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "num_leaves": 31,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0
+        }
+      },
+      "accepted": false,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "target_hierarchy": true,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "experiment_cap_seconds": null
+    },
+    {
+      "event": "hypothesis",
+      "kind": "hypothesis",
+      "elapsed_seconds": 48.73,
+      "iteration": 4,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}",
+      "changes": {
+        "features": {
+          "cat_encoding": "target",
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ],
+          "target_smoothing": 0.1,
+          "target_hierarchy": true
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "num_leaves": 31,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0
+        }
+      },
+      "accepted": false,
+      "status": "rejected",
+      "metric_name": "rmse",
+      "metric_value": 42.982114480418424,
+      "score": -42.982114480418424,
+      "fold_scores": [
+        -51.56103637572035,
+        -34.642938473984266,
+        -42.699452548233076
+      ],
+      "seconds": 9.883700832957402,
+      "training_seconds": 9.883700832957402,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "target_hierarchy": true,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "top_features": {
+          "__combo_1__": 0.2854479811376363,
+          "energy_star_rating": 0.23825523135867965,
+          "__combo_0__": 0.1013262599469496,
+          "floor_area": 0.0886604774535809,
+          "facility_type": 0.07952402004126141,
+          "year_built": 0.0606174476864132,
+          "State_Factor": 0.017617152961980548,
+          "building_class": 0.01721190686707928,
+          "ELEVATION": 0.01308576480990274,
+          "energy_star_rating__isna": 0.007544945475979959,
+          "april_max_temp_c": 0.0053713527851458895,
+          "november_avg_temp_c": 0.005290303566165635
+        },
+        "residual": {
+          "bias": -4.536637245269272,
+          "median_abs": 12.532208278052906,
+          "p95_abs": 75.00811829136967
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 136.4907903985045,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Grocery_store_or_food_market",
+            "rmse": 112.47699995355461,
+            "support": 257
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 70.62899997126186,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_4",
+            "rmse": 62.423009040480046,
+            "support": 1688
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 51.988893941982134,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 35.37817079632877,
+            "support": 24834
+          }
+        ],
+        "backend": "lgbm",
+        "full_refit": true,
+        "best_iterations": [
+          29,
+          52,
+          29
+        ],
+        "cpu_threads": 4
+      },
+      "postprocess": null
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 48.754,
+      "iteration": 4,
+      "pair": 3,
+      "source": "blend",
+      "weight": 0.25,
+      "metric_name": "rmse",
+      "metric_value": 42.222444319796736,
+      "passes_paired_gate": false,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 48.778,
+      "iteration": 4,
+      "pair": 3,
+      "source": "blend",
+      "weight": 0.5,
+      "metric_name": "rmse",
+      "metric_value": 41.784897058599014,
+      "passes_paired_gate": true,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 48.802,
+      "iteration": 4,
+      "pair": 3,
+      "source": "blend",
+      "weight": 0.75,
+      "metric_name": "rmse",
+      "metric_value": 41.67961874568839,
+      "passes_paired_gate": true,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "checkpoint",
+      "stage": "research",
+      "metric_name": "rmse",
+      "metric_value": 41.67961874568839,
+      "model": {
+        "backend": "blend",
+        "weight": 0.75,
+        "components": [
+          {
+            "features": {},
+            "model": {
+              "backend": "blend",
+              "weight": 0.5,
+              "components": [
+                {
+                  "features": {},
+                  "model": {
+                    "backend": "blend",
+                    "weight": 0.25,
+                    "components": [
+                      {
+                        "features": {
+                          "numeric_impute": "median",
+                          "missing_indicators": true,
+                          "cat_encoding": "native",
+                          "rare_threshold": 0.0,
+                          "log_skew": false,
+                          "clip_quantile": 0.0,
+                          "onehot_max_card": 15,
+                          "target_smoothing": 20.0,
+                          "target_hierarchy": false,
+                          "generated_features": [],
+                          "categorical_combinations": []
+                        },
+                        "model": {
+                          "backend": "lgbm",
+                          "n_estimators": 600,
+                          "learning_rate": 0.05,
+                          "depth": 6,
+                          "num_leaves": 31,
+                          "subsample": 0.9,
+                          "colsample_bytree": 0.9,
+                          "min_child_samples": 20,
+                          "reg_lambda": 3.0,
+                          "objective": "regression",
+                          "target_transform": "log1p"
+                        }
+                      },
+                      {
+                        "features": {
+                          "numeric_impute": "median",
+                          "missing_indicators": true,
+                          "cat_encoding": "target",
+                          "rare_threshold": 0.0,
+                          "log_skew": false,
+                          "clip_quantile": 0.0,
+                          "onehot_max_card": 15,
+                          "target_smoothing": 2.0,
+                          "target_hierarchy": false,
+                          "generated_features": [],
+                          "categorical_combinations": [
+                            [
+                              "building_class",
+                              "State_Factor",
+                              "facility_type",
+                              "floor_area"
+                            ],
+                            [
+                              "building_class",
+                              "State_Factor",
+                              "facility_type",
+                              "floor_area",
+                              "year_built"
+                            ]
+                          ]
+                        },
+                        "model": {
+                          "backend": "lgbm",
+                          "n_estimators": 600,
+                          "learning_rate": 0.05,
+                          "depth": 6,
+                          "num_leaves": 31,
+                          "subsample": 0.9,
+                          "colsample_bytree": 0.9,
+                          "min_child_samples": 30,
+                          "reg_lambda": 5.0,
+                          "objective": "regression",
+                          "target_transform": "none"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "features": {
+                    "numeric_impute": "median",
+                    "missing_indicators": true,
+                    "cat_encoding": "target",
+                    "rare_threshold": 0.0,
+                    "log_skew": false,
+                    "clip_quantile": 0.0,
+                    "onehot_max_card": 15,
+                    "target_smoothing": 0.1,
+                    "target_hierarchy": false,
+                    "generated_features": [],
+                    "categorical_combinations": [
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area"
+                      ],
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area",
+                        "year_built"
+                      ]
+                    ]
+                  },
+                  "model": {
+                    "backend": "lgbm",
+                    "n_estimators": 600,
+                    "learning_rate": 0.05,
+                    "depth": 6,
+                    "num_leaves": 31,
+                    "subsample": 0.9,
+                    "colsample_bytree": 0.9,
+                    "min_child_samples": 30,
+                    "reg_lambda": 5.0,
+                    "objective": "regression",
+                    "target_transform": "none"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "target",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 0.1,
+              "target_hierarchy": true,
+              "generated_features": [],
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ]
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0,
+              "objective": "regression",
+              "target_transform": "none"
+            }
+          }
+        ]
+      },
+      "elapsed_seconds": 48.83
+    },
+    {
+      "event": "checkpoint_saved",
+      "kind": "checkpoint_saved",
+      "elapsed_seconds": 48.833,
+      "iteration": 4,
+      "source": "blend",
+      "metric_name": "rmse",
+      "metric_value": 41.67961874568839
+    },
+    {
+      "event": "blend",
+      "kind": "blend",
+      "elapsed_seconds": 48.836,
+      "iteration": 4,
+      "pair": 3,
+      "source": "blend",
+      "weight": 0.75,
+      "accepted": true,
+      "metric_name": "rmse",
+      "metric_value": 41.67961874568839,
+      "model": {
+        "backend": "blend",
+        "weight": 0.75,
+        "components": [
+          {
+            "features": {},
+            "model": {
+              "backend": "blend",
+              "weight": 0.5,
+              "components": [
+                {
+                  "features": {},
+                  "model": {
+                    "backend": "blend",
+                    "weight": 0.25,
+                    "components": [
+                      {
+                        "features": {
+                          "numeric_impute": "median",
+                          "missing_indicators": true,
+                          "cat_encoding": "native",
+                          "rare_threshold": 0.0,
+                          "log_skew": false,
+                          "clip_quantile": 0.0,
+                          "onehot_max_card": 15,
+                          "target_smoothing": 20.0,
+                          "target_hierarchy": false,
+                          "generated_features": [],
+                          "categorical_combinations": []
+                        },
+                        "model": {
+                          "backend": "lgbm",
+                          "n_estimators": 600,
+                          "learning_rate": 0.05,
+                          "depth": 6,
+                          "num_leaves": 31,
+                          "subsample": 0.9,
+                          "colsample_bytree": 0.9,
+                          "min_child_samples": 20,
+                          "reg_lambda": 3.0,
+                          "objective": "regression",
+                          "target_transform": "log1p"
+                        }
+                      },
+                      {
+                        "features": {
+                          "numeric_impute": "median",
+                          "missing_indicators": true,
+                          "cat_encoding": "target",
+                          "rare_threshold": 0.0,
+                          "log_skew": false,
+                          "clip_quantile": 0.0,
+                          "onehot_max_card": 15,
+                          "target_smoothing": 2.0,
+                          "target_hierarchy": false,
+                          "generated_features": [],
+                          "categorical_combinations": [
+                            [
+                              "building_class",
+                              "State_Factor",
+                              "facility_type",
+                              "floor_area"
+                            ],
+                            [
+                              "building_class",
+                              "State_Factor",
+                              "facility_type",
+                              "floor_area",
+                              "year_built"
+                            ]
+                          ]
+                        },
+                        "model": {
+                          "backend": "lgbm",
+                          "n_estimators": 600,
+                          "learning_rate": 0.05,
+                          "depth": 6,
+                          "num_leaves": 31,
+                          "subsample": 0.9,
+                          "colsample_bytree": 0.9,
+                          "min_child_samples": 30,
+                          "reg_lambda": 5.0,
+                          "objective": "regression",
+                          "target_transform": "none"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "features": {
+                    "numeric_impute": "median",
+                    "missing_indicators": true,
+                    "cat_encoding": "target",
+                    "rare_threshold": 0.0,
+                    "log_skew": false,
+                    "clip_quantile": 0.0,
+                    "onehot_max_card": 15,
+                    "target_smoothing": 0.1,
+                    "target_hierarchy": false,
+                    "generated_features": [],
+                    "categorical_combinations": [
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area"
+                      ],
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area",
+                        "year_built"
+                      ]
+                    ]
+                  },
+                  "model": {
+                    "backend": "lgbm",
+                    "n_estimators": 600,
+                    "learning_rate": 0.05,
+                    "depth": 6,
+                    "num_leaves": 31,
+                    "subsample": 0.9,
+                    "colsample_bytree": 0.9,
+                    "min_child_samples": 30,
+                    "reg_lambda": 5.0,
+                    "objective": "regression",
+                    "target_transform": "none"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "target",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 0.1,
+              "target_hierarchy": true,
+              "generated_features": [],
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ]
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0,
+              "objective": "regression",
+              "target_transform": "none"
+            }
+          }
+        ]
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "residual": {
+          "bias": -4.330477962796494,
+          "median_abs": 12.117190672951963,
+          "p95_abs": 75.08775024279859
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 135.8763178473446,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 96.2587821209802,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 70.4400062209198,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 57.1665654795877,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 49.26029282514933,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 35.453837097862454,
+            "support": 24834
+          }
+        ],
+        "backend": "blend",
+        "components": [
+          {
+            "metric_value": 41.90911349698299,
+            "backend": "blend"
+          },
+          {
+            "metric_value": 42.982114480418424,
+            "backend": "lgbm"
+          }
+        ]
+      },
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "experiment_started",
+      "kind": "experiment_started",
+      "elapsed_seconds": 48.84,
+      "iteration": 5,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}",
+      "changes": {
+        "features": {
+          "cat_encoding": "target",
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ],
+          "target_smoothing": 10.0
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "num_leaves": 31,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0
+        }
+      },
+      "accepted": false,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 10.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "experiment_cap_seconds": null
+    },
+    {
+      "event": "hypothesis",
+      "kind": "hypothesis",
+      "elapsed_seconds": 55.509,
+      "iteration": 5,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}",
+      "changes": {
+        "features": {
+          "cat_encoding": "target",
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ],
+          "target_smoothing": 10.0
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "num_leaves": 31,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0
+        }
+      },
+      "accepted": false,
+      "status": "rejected",
+      "metric_name": "rmse",
+      "metric_value": 43.8725395131319,
+      "score": -43.8725395131319,
+      "fold_scores": [
+        -51.56094971388182,
+        -35.254475650771695,
+        -44.395979526831695
+      ],
+      "seconds": 6.663999958022032,
+      "training_seconds": 6.663999958022032,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 10.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "top_features": {
+          "__combo_1__": 0.233570487483531,
+          "facility_type": 0.18204948031034987,
+          "energy_star_rating": 0.15280925193968672,
+          "floor_area": 0.11003367003367004,
+          "year_built": 0.07084907041428781,
+          "__combo_0__": 0.0687468891816718,
+          "building_class": 0.018670765627287367,
+          "ELEVATION": 0.014412238325281802,
+          "State_Factor": 0.013927682623334797,
+          "energy_star_rating__isna": 0.013241106719367589,
+          "november_max_temp_c": 0.010579710144927536,
+          "april_avg_temp_c": 0.006422192943932074
+        },
+        "residual": {
+          "bias": -5.875178412839305,
+          "median_abs": 14.069142954678199,
+          "p95_abs": 81.15610629391136
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 135.42431606622787,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 107.27898542881223,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 74.6997518952195,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 58.28911913302133,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 51.936533750916574,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 37.23728296667832,
+            "support": 24834
+          }
+        ],
+        "backend": "lgbm",
+        "full_refit": true,
+        "best_iterations": [
+          22,
+          46,
+          30
+        ],
+        "cpu_threads": 4
+      },
+      "postprocess": null
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 55.534,
+      "iteration": 5,
+      "pair": 4,
+      "source": "blend",
+      "weight": 0.25,
+      "metric_name": "rmse",
+      "metric_value": 43.07291768195151,
+      "passes_paired_gate": false,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 55.558,
+      "iteration": 5,
+      "pair": 4,
+      "source": "blend",
+      "weight": 0.5,
+      "metric_name": "rmse",
+      "metric_value": 42.43622931309471,
+      "passes_paired_gate": false,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend_trial",
+      "kind": "blend_trial",
+      "elapsed_seconds": 55.583,
+      "iteration": 5,
+      "pair": 4,
+      "source": "blend",
+      "weight": 0.75,
+      "metric_name": "rmse",
+      "metric_value": 41.96989022339088,
+      "passes_paired_gate": false,
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "blend",
+      "kind": "blend",
+      "elapsed_seconds": 55.587,
+      "iteration": 5,
+      "pair": 4,
+      "source": "blend",
+      "weight": 0.75,
+      "accepted": false,
+      "metric_name": "rmse",
+      "metric_value": 41.96989022339088,
+      "model": {
+        "backend": "blend",
+        "weight": 0.75,
+        "components": [
+          {
+            "features": {},
+            "model": {
+              "backend": "blend",
+              "weight": 0.75,
+              "components": [
+                {
+                  "features": {},
+                  "model": {
+                    "backend": "blend",
+                    "weight": 0.5,
+                    "components": [
+                      {
+                        "features": {},
+                        "model": {
+                          "backend": "blend",
+                          "weight": 0.25,
+                          "components": [
+                            {
+                              "features": {
+                                "numeric_impute": "median",
+                                "missing_indicators": true,
+                                "cat_encoding": "native",
+                                "rare_threshold": 0.0,
+                                "log_skew": false,
+                                "clip_quantile": 0.0,
+                                "onehot_max_card": 15,
+                                "target_smoothing": 20.0,
+                                "target_hierarchy": false,
+                                "generated_features": [],
+                                "categorical_combinations": []
+                              },
+                              "model": {
+                                "backend": "lgbm",
+                                "n_estimators": 600,
+                                "learning_rate": 0.05,
+                                "depth": 6,
+                                "num_leaves": 31,
+                                "subsample": 0.9,
+                                "colsample_bytree": 0.9,
+                                "min_child_samples": 20,
+                                "reg_lambda": 3.0,
+                                "objective": "regression",
+                                "target_transform": "log1p"
+                              }
+                            },
+                            {
+                              "features": {
+                                "numeric_impute": "median",
+                                "missing_indicators": true,
+                                "cat_encoding": "target",
+                                "rare_threshold": 0.0,
+                                "log_skew": false,
+                                "clip_quantile": 0.0,
+                                "onehot_max_card": 15,
+                                "target_smoothing": 2.0,
+                                "target_hierarchy": false,
+                                "generated_features": [],
+                                "categorical_combinations": [
+                                  [
+                                    "building_class",
+                                    "State_Factor",
+                                    "facility_type",
+                                    "floor_area"
+                                  ],
+                                  [
+                                    "building_class",
+                                    "State_Factor",
+                                    "facility_type",
+                                    "floor_area",
+                                    "year_built"
+                                  ]
+                                ]
+                              },
+                              "model": {
+                                "backend": "lgbm",
+                                "n_estimators": 600,
+                                "learning_rate": 0.05,
+                                "depth": 6,
+                                "num_leaves": 31,
+                                "subsample": 0.9,
+                                "colsample_bytree": 0.9,
+                                "min_child_samples": 30,
+                                "reg_lambda": 5.0,
+                                "objective": "regression",
+                                "target_transform": "none"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "features": {
+                          "numeric_impute": "median",
+                          "missing_indicators": true,
+                          "cat_encoding": "target",
+                          "rare_threshold": 0.0,
+                          "log_skew": false,
+                          "clip_quantile": 0.0,
+                          "onehot_max_card": 15,
+                          "target_smoothing": 0.1,
+                          "target_hierarchy": false,
+                          "generated_features": [],
+                          "categorical_combinations": [
+                            [
+                              "building_class",
+                              "State_Factor",
+                              "facility_type",
+                              "floor_area"
+                            ],
+                            [
+                              "building_class",
+                              "State_Factor",
+                              "facility_type",
+                              "floor_area",
+                              "year_built"
+                            ]
+                          ]
+                        },
+                        "model": {
+                          "backend": "lgbm",
+                          "n_estimators": 600,
+                          "learning_rate": 0.05,
+                          "depth": 6,
+                          "num_leaves": 31,
+                          "subsample": 0.9,
+                          "colsample_bytree": 0.9,
+                          "min_child_samples": 30,
+                          "reg_lambda": 5.0,
+                          "objective": "regression",
+                          "target_transform": "none"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "features": {
+                    "numeric_impute": "median",
+                    "missing_indicators": true,
+                    "cat_encoding": "target",
+                    "rare_threshold": 0.0,
+                    "log_skew": false,
+                    "clip_quantile": 0.0,
+                    "onehot_max_card": 15,
+                    "target_smoothing": 0.1,
+                    "target_hierarchy": true,
+                    "generated_features": [],
+                    "categorical_combinations": [
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area"
+                      ],
+                      [
+                        "building_class",
+                        "State_Factor",
+                        "facility_type",
+                        "floor_area",
+                        "year_built"
+                      ]
+                    ]
+                  },
+                  "model": {
+                    "backend": "lgbm",
+                    "n_estimators": 600,
+                    "learning_rate": 0.05,
+                    "depth": 6,
+                    "num_leaves": 31,
+                    "subsample": 0.9,
+                    "colsample_bytree": 0.9,
+                    "min_child_samples": 30,
+                    "reg_lambda": 5.0,
+                    "objective": "regression",
+                    "target_transform": "none"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "target",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 10.0,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ]
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0,
+              "objective": "regression",
+              "target_transform": "none"
+            }
+          }
+        ]
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "residual": {
+          "bias": -4.716653075307196,
+          "median_abs": 12.327316863905487,
+          "p95_abs": 76.06762801267156
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 135.54965673340578,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 98.10151666495787,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 71.43662835459958,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 57.280566172209,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 49.580712310250064,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 35.72265670623734,
+            "support": 24834
+          }
+        ],
+        "backend": "blend",
+        "components": [
+          {
+            "metric_value": 41.67961874568839,
+            "backend": "blend"
+          },
+          {
+            "metric_value": 43.8725395131319,
+            "backend": "lgbm"
+          }
+        ]
+      },
+      "selection_scope": "reused_fixed_cv"
+    },
+    {
+      "event": "experiment_started",
+      "kind": "experiment_started",
+      "elapsed_seconds": 55.591,
+      "iteration": 6,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "LightGBM с меньшим шагом и умеренной регуляризацией",
+      "changes": {
+        "features": {
+          "cat_encoding": "native"
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 700,
+          "num_leaves": 31,
+          "learning_rate": 0.035,
+          "reg_lambda": 5.0,
+          "min_child_samples": 30
+        }
+      },
+      "accepted": false,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 700,
+        "learning_rate": 0.035,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "experiment_cap_seconds": null
+    },
+    {
+      "event": "hypothesis",
+      "kind": "hypothesis",
+      "elapsed_seconds": 62.797,
+      "iteration": 6,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "LightGBM с меньшим шагом и умеренной регуляризацией",
+      "changes": {
+        "features": {
+          "cat_encoding": "native"
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 700,
+          "num_leaves": 31,
+          "learning_rate": 0.035,
+          "reg_lambda": 5.0,
+          "min_child_samples": 30
+        }
+      },
+      "accepted": false,
+      "status": "rejected",
+      "metric_name": "rmse",
+      "metric_value": 49.909639721617005,
+      "score": -49.909639721617005,
+      "fold_scores": [
+        -55.88111501963719,
+        -43.836989327376735,
+        -50.181120520499334
+      ],
+      "seconds": 7.201600082975347,
+      "training_seconds": 7.201600082975347,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 700,
+        "learning_rate": 0.035,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "top_features": {
+          "floor_area": 0.22574144498637325,
+          "year_built": 0.19001940733410305,
+          "energy_star_rating": 0.1818430841246279,
+          "facility_type": 0.1576124816411803,
+          "ELEVATION": 0.04089195981872874,
+          "energy_star_rating__isna": 0.020041642122790068,
+          "january_min_temp_c": 0.014960706235322762,
+          "november_max_temp_c": 0.013087588259780245,
+          "days_with_fog": 0.012077150239940937,
+          "building_class": 0.008966800970759407,
+          "year_built__isna": 0.008116428296537154,
+          "august_min_temp_c": 0.006430613479104326
+        },
+        "residual": {
+          "bias": -5.1365106641824685,
+          "median_abs": 16.764126339591286,
+          "p95_abs": 92.34018739347367
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 170.2080268784347,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 111.25681047198614,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 80.50947916823888,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 70.38609578058652,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 58.819928864159415,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 42.61586544079041,
+            "support": 24834
+          }
+        ],
+        "backend": "lgbm",
+        "full_refit": true,
+        "best_iterations": [
+          43,
+          700,
+          47
+        ],
+        "cpu_threads": 4
+      },
+      "postprocess": null
+    },
+    {
+      "event": "experiment_started",
+      "kind": "experiment_started",
+      "elapsed_seconds": 62.803,
+      "iteration": 7,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией",
+      "changes": {
+        "features": {
+          "cat_encoding": "count"
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 800,
+          "num_leaves": 63,
+          "learning_rate": 0.04,
+          "colsample_bytree": 0.75,
+          "reg_lambda": 8.0
+        }
+      },
+      "accepted": false,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "count",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 800,
+        "learning_rate": 0.04,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.75,
+        "min_child_samples": 20,
+        "reg_lambda": 8.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "experiment_cap_seconds": null
+    },
+    {
+      "event": "hypothesis",
+      "kind": "hypothesis",
+      "elapsed_seconds": 73.552,
+      "iteration": 7,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией",
+      "changes": {
+        "features": {
+          "cat_encoding": "count"
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 800,
+          "num_leaves": 63,
+          "learning_rate": 0.04,
+          "colsample_bytree": 0.75,
+          "reg_lambda": 8.0
+        }
+      },
+      "accepted": false,
+      "status": "rejected",
+      "metric_name": "rmse",
+      "metric_value": 48.451691011030114,
+      "score": -48.451691011030114,
+      "fold_scores": [
+        -55.27049666040821,
+        -44.77021617057182,
+        -46.58301176854322
+      ],
+      "seconds": 10.744446832977701,
+      "training_seconds": 10.744446832977701,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "count",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 800,
+        "learning_rate": 0.04,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.75,
+        "min_child_samples": 20,
+        "reg_lambda": 8.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "diagnostics": {
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 3,
+          "validation_periods": [
+            "3",
+            "4",
+            "5"
+          ],
+          "reason": "All test periods are strictly later than training periods"
+        },
+        "validated_rows": 42133,
+        "training_rows": 53308,
+        "oof_coverage": 0.7903691753582952,
+        "top_features": {
+          "floor_area": 0.23908810569387834,
+          "year_built": 0.21029935252080578,
+          "facility_type": 0.18517504589305106,
+          "energy_star_rating": 0.09296774229966612,
+          "ELEVATION": 0.0562463953592332,
+          "days_with_fog": 0.020755719050712867,
+          "building_class": 0.02034278617111348,
+          "energy_star_rating__isna": 0.01763910609315845,
+          "january_min_temp_c": 0.011949327271375125,
+          "year_built__isna": 0.008081116677525875,
+          "january_max_temp_c": 0.00578991783233929,
+          "november_max_temp_c": 0.005692813721992503
+        },
+        "residual": {
+          "bias": -5.74744853516197,
+          "median_abs": 16.232144975618475,
+          "p95_abs": 89.04441547476151
+        },
+        "worst_segments": [
+          {
+            "feature": "facility_type",
+            "value": "Industrial",
+            "rmse": 166.27998294570412,
+            "support": 232
+          },
+          {
+            "feature": "facility_type",
+            "value": "Health_Care_Inpatient",
+            "rmse": 106.46088342523748,
+            "support": 233
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_11",
+            "rmse": 74.68613719492006,
+            "support": 3191
+          },
+          {
+            "feature": "State_Factor",
+            "value": "State_8",
+            "rmse": 68.14554458053863,
+            "support": 2543
+          },
+          {
+            "feature": "building_class",
+            "value": "Commercial",
+            "rmse": 56.299477524397126,
+            "support": 17299
+          },
+          {
+            "feature": "building_class",
+            "value": "Residential",
+            "rmse": 42.129895315582864,
+            "support": 24834
+          }
+        ],
+        "backend": "lgbm",
+        "full_refit": true,
+        "best_iterations": [
+          60,
+          390,
+          155
+        ],
+        "cpu_threads": 4
+      },
+      "postprocess": null
+    },
+    {
+      "event": "hypothesis",
+      "kind": "hypothesis",
+      "elapsed_seconds": 73.557,
+      "iteration": 8,
+      "source": "portfolio",
+      "cost_tier": "fast",
+      "phase": "regular",
+      "rationale": "Скошенный неотрицательный таргет: проверить log1p на быстрой модели",
+      "changes": {
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "target_transform": "log1p"
+        }
+      },
+      "accepted": false,
+      "status": "repeated",
+      "metric_value": null
+    },
+    {
+      "event": "research_finished",
+      "kind": "research_finished",
+      "elapsed_seconds": 73.562,
+      "reason": "max_iters",
+      "experiments": 8,
+      "early_live_scored": true,
+      "early_attempts": 1,
+      "accepted": 2,
+      "metric_name": "rmse",
+      "metric_value": 41.67961874568839
+    }
+  ],
+  "best": {
+    "metric_name": "rmse",
+    "metric_value": 41.67961874568839,
+    "score": -41.67961874568839,
+    "fold_scores": [
+      -50.507173825679395,
+      -32.927454084758246,
+      -41.4168470042843
+    ],
+    "seconds": 0.0,
+    "features": {},
+    "model": {
+      "backend": "blend",
+      "weight": 0.75,
+      "components": [
+        {
+          "features": {},
+          "model": {
+            "backend": "blend",
+            "weight": 0.5,
+            "components": [
+              {
+                "features": {},
+                "model": {
+                  "backend": "blend",
+                  "weight": 0.25,
+                  "components": [
+                    {
+                      "features": {
+                        "numeric_impute": "median",
+                        "missing_indicators": true,
+                        "cat_encoding": "native",
+                        "rare_threshold": 0.0,
+                        "log_skew": false,
+                        "clip_quantile": 0.0,
+                        "onehot_max_card": 15,
+                        "target_smoothing": 20.0,
+                        "target_hierarchy": false,
+                        "generated_features": [],
+                        "categorical_combinations": []
+                      },
+                      "model": {
+                        "backend": "lgbm",
+                        "n_estimators": 600,
+                        "learning_rate": 0.05,
+                        "depth": 6,
+                        "num_leaves": 31,
+                        "subsample": 0.9,
+                        "colsample_bytree": 0.9,
+                        "min_child_samples": 20,
+                        "reg_lambda": 3.0,
+                        "objective": "regression",
+                        "target_transform": "log1p"
+                      }
+                    },
+                    {
+                      "features": {
+                        "numeric_impute": "median",
+                        "missing_indicators": true,
+                        "cat_encoding": "target",
+                        "rare_threshold": 0.0,
+                        "log_skew": false,
+                        "clip_quantile": 0.0,
+                        "onehot_max_card": 15,
+                        "target_smoothing": 2.0,
+                        "target_hierarchy": false,
+                        "generated_features": [],
+                        "categorical_combinations": [
+                          [
+                            "building_class",
+                            "State_Factor",
+                            "facility_type",
+                            "floor_area"
+                          ],
+                          [
+                            "building_class",
+                            "State_Factor",
+                            "facility_type",
+                            "floor_area",
+                            "year_built"
+                          ]
+                        ]
+                      },
+                      "model": {
+                        "backend": "lgbm",
+                        "n_estimators": 600,
+                        "learning_rate": 0.05,
+                        "depth": 6,
+                        "num_leaves": 31,
+                        "subsample": 0.9,
+                        "colsample_bytree": 0.9,
+                        "min_child_samples": 30,
+                        "reg_lambda": 5.0,
+                        "objective": "regression",
+                        "target_transform": "none"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "features": {
+                  "numeric_impute": "median",
+                  "missing_indicators": true,
+                  "cat_encoding": "target",
+                  "rare_threshold": 0.0,
+                  "log_skew": false,
+                  "clip_quantile": 0.0,
+                  "onehot_max_card": 15,
+                  "target_smoothing": 0.1,
+                  "target_hierarchy": false,
+                  "generated_features": [],
+                  "categorical_combinations": [
+                    [
+                      "building_class",
+                      "State_Factor",
+                      "facility_type",
+                      "floor_area"
+                    ],
+                    [
+                      "building_class",
+                      "State_Factor",
+                      "facility_type",
+                      "floor_area",
+                      "year_built"
+                    ]
+                  ]
+                },
+                "model": {
+                  "backend": "lgbm",
+                  "n_estimators": 600,
+                  "learning_rate": 0.05,
+                  "depth": 6,
+                  "num_leaves": 31,
+                  "subsample": 0.9,
+                  "colsample_bytree": 0.9,
+                  "min_child_samples": 30,
+                  "reg_lambda": 5.0,
+                  "objective": "regression",
+                  "target_transform": "none"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "features": {
+            "numeric_impute": "median",
+            "missing_indicators": true,
+            "cat_encoding": "target",
+            "rare_threshold": 0.0,
+            "log_skew": false,
+            "clip_quantile": 0.0,
+            "onehot_max_card": 15,
+            "target_smoothing": 0.1,
+            "target_hierarchy": true,
+            "generated_features": [],
+            "categorical_combinations": [
+              [
+                "building_class",
+                "State_Factor",
+                "facility_type",
+                "floor_area"
+              ],
+              [
+                "building_class",
+                "State_Factor",
+                "facility_type",
+                "floor_area",
+                "year_built"
+              ]
+            ]
+          },
+          "model": {
+            "backend": "lgbm",
+            "n_estimators": 600,
+            "learning_rate": 0.05,
+            "depth": 6,
+            "num_leaves": 31,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_samples": 30,
+            "reg_lambda": 5.0,
+            "objective": "regression",
+            "target_transform": "none"
+          }
+        }
+      ]
+    },
+    "diagnostics": {
+      "validation": {
+        "strategy": "expanding_time",
+        "column": "Year_Factor",
+        "folds": 3,
+        "validation_periods": [
+          "3",
+          "4",
+          "5"
+        ],
+        "reason": "All test periods are strictly later than training periods"
+      },
+      "validated_rows": 42133,
+      "training_rows": 53308,
+      "oof_coverage": 0.7903691753582952,
+      "residual": {
+        "bias": -4.330477962796494,
+        "median_abs": 12.117190672951963,
+        "p95_abs": 75.08775024279859
+      },
+      "worst_segments": [
+        {
+          "feature": "facility_type",
+          "value": "Industrial",
+          "rmse": 135.8763178473446,
+          "support": 232
+        },
+        {
+          "feature": "facility_type",
+          "value": "Health_Care_Inpatient",
+          "rmse": 96.2587821209802,
+          "support": 233
+        },
+        {
+          "feature": "State_Factor",
+          "value": "State_11",
+          "rmse": 70.4400062209198,
+          "support": 3191
+        },
+        {
+          "feature": "State_Factor",
+          "value": "State_8",
+          "rmse": 57.1665654795877,
+          "support": 2543
+        },
+        {
+          "feature": "building_class",
+          "value": "Commercial",
+          "rmse": 49.26029282514933,
+          "support": 17299
+        },
+        {
+          "feature": "building_class",
+          "value": "Residential",
+          "rmse": 35.453837097862454,
+          "support": 24834
+        }
+      ],
+      "backend": "blend",
+      "components": [
+        {
+          "metric_value": 41.90911349698299,
+          "backend": "blend"
+        },
+        {
+          "metric_value": 42.982114480418424,
+          "backend": "lgbm"
+        }
+      ]
+    }
+  },
+  "elapsed_seconds": 74.903,
+  "submission_sha256": "d0a22204014187db525cd533c49bd0089768f866cde3cc5e0300d240261f5fd2",
+  "stage": "research",
+  "time_budget_seconds": 1800.0,
+  "baseline": {
+    "metric_name": "rmse",
+    "metric_value": 58.398308192186356,
+    "score": -58.398308192186356
+  },
+  "llm_mode": "live",
+  "tokens_used": 4968,
+  "output_path": "tasks/live-benchmark/run-20261022T214002-242097Z/task-01/platform-task/submission.csv",
+  "output_sha256": "d0a22204014187db525cd533c49bd0089768f866cde3cc5e0300d240261f5fd2"
+}
