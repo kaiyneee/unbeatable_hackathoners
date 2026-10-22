@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 import pandas as pd
 
 from agent.llm import LLMClient, SYSTEM_PROMPT, TokenBudget, _extract_json
-from agent.research import AutoResearch, _apply_hypothesis, _data_summary, _temporal_combinations, _portfolio, _config_key
+from agent.research import AutoResearch, _apply_hypothesis, _data_summary, _temporal_combinations, _portfolio, _config_key, _training_key
 from pipeline.model import EvalResult, default_configs
 
 
@@ -56,6 +56,42 @@ class PatchValidationTest(unittest.TestCase):
         for changes in invalid:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.apply(changes)
+
+    def test_weight_power_and_prior_beta_are_strict_classification_only_numbers(self):
+        for power in (0,.5,1):
+            _,model=self.apply({"model":{"class_weight_power":power}})
+            self.assertEqual(model["class_weight_power"],power)
+        for beta in (-.5,0,.2,.5):
+            _,model=self.apply({"model":{"decision_prior_beta":beta}})
+            self.assertEqual(model["decision_prior_beta"],beta)
+        for field,bad_values in {"class_weight_power":[True,-.1,1.1,"0.5",None,float("nan")],
+                                 "decision_prior_beta":[False,-.51,.51,"0.2",None,float("inf")]}.items():
+            for value in bad_values:
+                with self.subTest(field=field,value=value),self.assertRaises(ValueError):
+                    self.apply({"model":{field:value}})
+        feat,model=default_configs("regression","rmse")
+        for field,value in (("class_weight_power",.5),("class_weight_power",0),("decision_prior_beta",.2),("decision_prior_beta",0)):
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                _apply_hypothesis({"changes":{"model":{field:value}}},feat,model)
+
+    def test_weight_power_and_prior_canonicalization_preserves_full_configs(self):
+        feat,base=default_configs("multiclass","macro_f1")
+        for backend in ("lgbm","histgb","catboost"):
+            model={**base,"backend":backend,"class_weight":None}
+            self.assertEqual(_config_key(feat,model),_config_key(feat,{**model,"decision_prior_beta":0.0}))
+            self.assertNotEqual(_config_key(feat,model),_config_key(feat,{**model,"decision_prior_beta":.2}))
+            self.assertEqual(_config_key(feat,model),_config_key(feat,{**model,"class_weight":"balanced","class_weight_power":0}))
+            explicit={**model,"class_weight_power":.5,"class_weight":"balanced"}
+            before=copy.deepcopy(explicit)
+            self.assertEqual(_config_key(feat,explicit),_config_key(feat,{**explicit,"class_weight":None}))
+            self.assertEqual(explicit,before)
+            power_one={**model,"class_weight_power":1.0}
+            legacy_balanced={**model,"class_weight":"balanced"}
+            if backend in ("lgbm","histgb"):
+                self.assertEqual(_config_key(feat,power_one),_config_key(feat,legacy_balanced))
+            else:
+                self.assertNotEqual(_config_key(feat,power_one),_config_key(feat,legacy_balanced))
+            self.assertEqual(_training_key(feat,model),_training_key(feat,{**model,"decision_prior_beta":-.3}))
 
     def test_valid_patch_is_atomic_and_does_not_mutate_base(self):
         before = copy.deepcopy((self.feat, self.model))
@@ -500,6 +536,175 @@ class ResearchTest(unittest.TestCase):
         self.assertEqual(state.best_model["backend"], "blend")
         self.assertEqual(calls[1]["backend"], "histgb")
         self.assertTrue(any(m["backend"] == "blend" for m in checkpoints))
+
+    def test_blend_grid_selects_best_paired_qualifier_and_checkpoints_once(self):
+        weights,saved=[],[]
+        class Evaluator:
+            def evaluate(self,feat,model):
+                return result(.55)
+            def blend(self,first,second,weight=.5):
+                weights.append(weight)
+                score={.25:.9,.5:.62,.75:.65}[weight]
+                folds=[.9,.4,.4] if weight==.25 else [score]*3
+                return result(score,fold_scores=folds,model_config={"backend":"blend","weight":weight})
+        agent,_=self.research([{"changes":{"model":{"backend":"histgb"}}}],Evaluator(),on_improvement=lambda ev,f,m:saved.append((ev.score,m)))
+        with patch("agent.research._portfolio",return_value=[]):
+            state=agent.run()
+        self.assertEqual(weights,[.25,.5,.75])
+        self.assertEqual([score for score,_ in saved],[.55,.65])
+        self.assertEqual(state.best_model["weight"],.75)
+        trials=[e for e in state.events if e["kind"]=="blend_trial"]
+        self.assertEqual([e["passes_paired_gate"] for e in trials],[False,True,True])
+        self.assertTrue(all(e["selection_scope"]=="reused_fixed_cv" for e in trials))
+
+    def test_blend_grid_keeps_three_pair_budget(self):
+        weights=[]
+        class Evaluator:
+            def evaluate(self,*args):
+                return result(.55)
+            def blend(self,first,second,weight=.5):
+                weights.append(weight)
+                return result(.5)
+        hypotheses=[{"changes":{"features":{"cat_encoding":encoding},"model":{"reg_lambda":float(10+i)}}}
+                    for i,encoding in enumerate(("count","ordinal","onehot","target","native","count"))]
+        agent,_=self.research(hypotheses,Evaluator())
+        with patch("agent.research._portfolio",return_value=[]):
+            state=agent.run()
+        self.assertEqual(weights,[.25,.5,.75]*3)
+        self.assertEqual(len([e for e in state.events if e["kind"]=="blend"]),3)
+
+    def test_cached_prior_search_is_separate_from_llm_patch_and_respects_paired_gate(self):
+        requested=[]
+        class Evaluator:
+            def evaluate(self,feat,model):
+                return result(.55,feature_config=copy.deepcopy(feat),model_config=copy.deepcopy(model))
+            def apply_decision_prior(self,ev,beta):
+                requested.append(beta)
+                score=.58 if beta<0 else .9
+                folds=[score]*3 if beta<0 else [.9,.4,.4]
+                return result(score,fold_scores=folds,feature_config=copy.deepcopy(ev.feature_config),
+                              model_config={**ev.model_config,"decision_prior_beta":beta})
+        hypothesis={"source":"live","changes":{"features":{"cat_encoding":"count"}}}
+        agent,_=self.research([hypothesis],Evaluator())
+        with patch("agent.research._portfolio",return_value=[]):
+            state=agent.run()
+        self.assertEqual(requested,[-.2,-.1,.1,.2])
+        self.assertEqual(state.best_score,.58)
+        self.assertEqual(state.best_model["decision_prior_beta"],-.2)
+        history=state.history[0]
+        self.assertEqual(history["source"],"live")
+        self.assertNotIn("model",history["changes"])
+        self.assertEqual(history["postprocess"]["source"],"postprocess")
+        trials=[e for e in state.events if e["kind"]=="prior_trial"]
+        self.assertEqual([e["passes_paired_gate"] for e in trials],[True,True,False,False])
+        self.assertTrue(all(e["parent_source"]=="live" and e["source"]=="postprocess" for e in trials))
+
+    def test_prior_grid_can_choose_positive_point_one_without_an_extra_fit(self):
+        fitted=[]
+        class Evaluator:
+            def evaluate(self,feat,model):
+                fitted.append(True)
+                return result(.55,feature_config=copy.deepcopy(feat),model_config=copy.deepcopy(model))
+            def apply_decision_prior(self,ev,beta):
+                scores={-.2:.56,-.1:.57,.1:.65,.2:.62}
+                return result(scores[beta],feature_config=copy.deepcopy(ev.feature_config),model_config={**ev.model_config,"decision_prior_beta":beta})
+        agent,_=self.research([{"changes":{"model":{"num_leaves":63}}}],Evaluator())
+        with patch("agent.research._portfolio",return_value=[]):
+            state=agent.run()
+        self.assertEqual(len(fitted),1)
+        self.assertEqual(state.best_model["decision_prior_beta"],.1)
+        self.assertEqual(state.best_score,.65)
+        self.assertEqual(len([e for e in state.events if e["kind"]=="prior_trial"]),4)
+
+    def test_explicit_prior_beta_reuses_predictions_without_fit_or_auto_research(self):
+        betas=[]
+        feat,base=default_configs("multiclass","macro_f1")
+        base["backend"]="lgbm"
+        class Evaluator:
+            def evaluate(self,*args):
+                raise AssertionError("Beta-only changes must reuse the trained prediction cache")
+            def apply_decision_prior(self,ev,beta):
+                betas.append(beta)
+                return result(.6,feature_config=copy.deepcopy(feat),model_config={**base,"decision_prior_beta":beta})
+        class LLM:
+            def propose(self,*args,**kwargs):
+                return {"source":"live","changes":{"model":{"decision_prior_beta":.3}}}
+        agent=AutoResearch(task(),LLM(),lambda:1000,evaluator=Evaluator(),base_eval=result(.5,feature_config=feat,model_config=base),max_iters=1)
+        with patch("agent.research._portfolio",return_value=[]):
+            state=agent.run()
+        self.assertEqual(betas,[.3])
+        self.assertEqual(state.best_model["decision_prior_beta"],.3)
+        self.assertIsNone(state.history[0]["postprocess"])
+        self.assertTrue(any(e["kind"]=="prediction_cache_reused" for e in state.events))
+        self.assertFalse(any(e["kind"]=="prior_trial" for e in state.events))
+
+    def test_explicit_prior_beta_refits_when_prediction_cache_is_unavailable(self):
+        fitted=[]
+        feat,base=default_configs("multiclass","macro_f1")
+        base["backend"]="lgbm"
+        class Evaluator:
+            def evaluate(self,features,model):
+                fitted.append(copy.deepcopy(model))
+                return result(.6,feature_config=copy.deepcopy(features),model_config=copy.deepcopy(model),
+                              diagnostics={"prior_cache_available":False})
+            def apply_decision_prior(self,*args,**kwargs):
+                raise AssertionError("Unavailable prediction caches must fall back to direct evaluation")
+        class LLM:
+            def propose(self,*args,**kwargs):
+                return {"source":"live","changes":{"model":{"decision_prior_beta":.3}}}
+        baseline=result(.5,feature_config=feat,model_config=base,diagnostics={"prior_cache_available":False})
+        agent=AutoResearch(task(),LLM(),lambda:1000,evaluator=Evaluator(),base_eval=baseline,max_iters=1)
+        with patch("agent.research._portfolio",return_value=[]):
+            state=agent.run()
+        self.assertEqual(len(fitted),1)
+        self.assertEqual(fitted[0]["decision_prior_beta"],.3)
+        self.assertEqual(state.history[0]["status"],"accepted")
+        self.assertEqual(state.best_model["decision_prior_beta"],.3)
+        self.assertFalse(any(e["kind"]=="prediction_cache_reused" for e in state.events))
+
+    def test_prior_search_does_not_reoptimize_probability_metrics(self):
+        called=[]
+        class Evaluator:
+            def evaluate(self,*args):
+                return result(.6)
+            def apply_decision_prior(self,*args,**kwargs):
+                called.append(True)
+                raise AssertionError("Probability metrics do not use the F1 decision-prior search")
+        agent,_=self.research([{"changes":{"model":{"num_leaves":63}}}],Evaluator())
+        agent.task.eval_metric="logloss"
+        with patch("agent.research._portfolio",return_value=[]):
+            state=agent.run()
+        self.assertEqual(called,[])
+        self.assertFalse(any(e["kind"]=="prior_trial" for e in state.events))
+
+    def test_portfolio_keeps_temporal_smoothing_two_and_adds_low_and_high(self):
+        reg_task=task()
+        reg_task.task_type="regression"
+        reg_task.eval_metric="rmse"
+        reg_task.train["target"]=[1.,2.,3.,4.,5.,6.]
+        groups=[["cat","x"]]
+        with patch("agent.research._temporal_combinations",return_value=(groups,{})):
+            candidates=_portfolio(reg_task,{"strategy":"expanding_time","column":"x"})
+        encoded=[h for h in candidates if h["changes"].get("features",{}).get("categorical_combinations")==groups
+                 and h["changes"]["features"].get("cat_encoding")=="target"]
+        self.assertEqual([h["changes"]["features"]["target_smoothing"] for h in encoded],[2.,.1,10.])
+        self.assertTrue(all(h["changes"]["model"]["min_child_samples"]==30 for h in encoded))
+
+    def test_imbalanced_f1_portfolio_contains_active_sqrt_weight_candidate(self):
+        candidates=_portfolio(task())
+        strong=[h for h in candidates if h["changes"].get("model",{}).get("class_weight_power")==.5]
+        self.assertEqual(len(strong),1)
+        self.assertEqual(strong[0]["changes"]["features"],{"cat_encoding":"native","log_skew":True})
+        model=strong[0]["changes"]["model"]
+        self.assertEqual((model["num_leaves"],model["reg_lambda"],model["min_child_samples"],model["n_estimators"],model["learning_rate"]),(63,5.,20,900,.04))
+
+    def test_imbalanced_f1_portfolio_contains_mild_weight_power_point_three(self):
+        candidates=_portfolio(task())
+        strong=[h for h in candidates if h["changes"].get("model",{}).get("class_weight_power")==.3]
+        self.assertEqual(len(strong),1)
+        self.assertEqual(strong[0]["changes"]["features"],{"cat_encoding":"native","log_skew":True})
+        model=strong[0]["changes"]["model"]
+        self.assertEqual((model["num_leaves"],model["reg_lambda"],model["min_child_samples"],model["n_estimators"],model["learning_rate"]),(127,5.,30,900,.04))
 
     def test_backend_unused_parameters_are_noop_keys_without_mutating_full_configs(self):
         feat, base = default_configs("multiclass", "macro_f1")

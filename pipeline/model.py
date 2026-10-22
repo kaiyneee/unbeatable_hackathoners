@@ -13,7 +13,7 @@ import logging
 import os
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 import numpy as np
@@ -28,6 +28,7 @@ log = logging.getLogger("pipeline.model")
 SEED = 42
 _LOWER_IS_BETTER = {"rmse", "rmsle", "mse", "mae", "mape", "logloss"}
 _BACKENDS = ("catboost", "lgbm", "histgb")
+_MAX_PRIOR_CACHE_BYTES = 128 * 1024 * 1024
 
 try:
     import lightgbm as lgb
@@ -55,6 +56,40 @@ def _probabilities(pred) -> np.ndarray:
         raise ValueError("Classifier must return a finite probability matrix")
     values = np.clip(values, 1e-15, 1.0)
     return values / values.sum(axis=1, keepdims=True)
+
+
+def _bounded_coefficient(value, name: str, low: float, high: float) -> float:
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
+        raise ValueError(f"{name} must be a finite number in [{low}, {high}]")
+    value = float(value)
+    if not np.isfinite(value) or not low <= value <= high:
+        raise ValueError(f"{name} must be a finite number in [{low}, {high}]")
+    return value
+
+
+def _training_class_weights(y, power: float) -> dict | None:
+    power = _bounded_coefficient(power, "class_weight_power", 0, 1)
+    if power == 0:
+        return None
+    counts = pd.Series(y).value_counts()
+    return {label: float((len(y) / (len(counts) * count)) ** power)
+            for label, count in counts.items()}
+
+
+def _training_prior(y, classes) -> np.ndarray:
+    counts = pd.Series(y).value_counts(normalize=True)
+    return np.array([counts.get(label, 0.0) for label in classes], dtype=float)
+
+
+def _prior_predictions(pred, prior, beta: float) -> np.ndarray:
+    values = _probabilities(pred)
+    prior = np.asarray(prior, dtype=float)
+    if prior.shape != (values.shape[1],) or not np.isfinite(prior).all() or np.any(prior < 0):
+        raise ValueError("Class prior must be finite, nonnegative and aligned with prediction columns")
+    # These are positive weights, not probabilities yet: a rare-class weight
+    # may legitimately exceed one. Clipping before normalization changes ratios.
+    weighted = values * np.maximum(prior, 1e-12) ** (-beta)
+    return weighted / weighted.sum(axis=1, keepdims=True)
 
 
 def report_metric(y_true, pred, metric: str, classes=None) -> tuple[str, float]:
@@ -125,6 +160,10 @@ class EvalResult:
     fold_indices: list[np.ndarray] = field(default_factory=list)
     y_true: np.ndarray | None = None
     task: object | None = field(default=None, repr=False)
+    fold_test_predictions: list[np.ndarray] = field(default_factory=list, repr=False)
+    training_class_priors: list[np.ndarray] = field(default_factory=list, repr=False)
+    refit_test_predictions: np.ndarray | None = field(default=None, repr=False)
+    refit_class_prior: np.ndarray | None = field(default=None, repr=False)
 
 
 def is_better(new: EvalResult, old: EvalResult, min_se: float = 1.0) -> bool:
@@ -193,7 +232,7 @@ def _build_catboost(task_type: str, n_classes: int, cfg: dict):
     if task_type == "regression":
         loss = {"l1": "MAE", "huber": "Huber:delta=1.0"}.get(cfg.get("objective"), "RMSE")
         return CatBoostRegressor(loss_function=loss, **params)
-    if cfg.get("class_weight") == "balanced":
+    if cfg.get("class_weight") == "balanced" and cfg.get("class_weight_power") is None:
         params["auto_class_weights"] = "Balanced"
     return CatBoostClassifier(loss_function="MultiClass" if n_classes > 2 else "Logloss", **params)
 
@@ -458,6 +497,16 @@ class HoldoutEvaluator:
             proba[:, pos[str(c)]] = values[:, j]
         return _probabilities(proba)
 
+    def _weighted_model(self, backend, config, y):
+        model = self._build(backend, config)
+        if self.task_type != "regression" and config.get("class_weight_power") is not None:
+            weights = _training_class_weights(y, config["class_weight_power"])
+            if backend == "histgb" and weights is not None:
+                # sklearn 1.5 applies HistGB class weights after label encoding.
+                weights = {index: weights[label] for index, label in enumerate(sorted(weights))}
+            model.set_params(**{"class_weights" if backend == "catboost" else "class_weight": weights})
+        return model
+
     @staticmethod
     def _iterations(model, backend, cfg):
         if backend == "catboost":
@@ -470,6 +519,12 @@ class HoldoutEvaluator:
         started = time.monotonic()
         self._check_deadline()
         backend = self._backend(model_config)
+        if self.task_type == "regression" and any(key in model_config for key in ("class_weight_power", "decision_prior_beta")):
+            raise ValueError("Class coefficients apply only to classification")
+        power = model_config.get("class_weight_power")
+        if power is not None:
+            _bounded_coefficient(power, "class_weight_power", 0, 1)
+        beta = _bounded_coefficient(model_config.get("decision_prior_beta", 0.0), "decision_prior_beta", -0.5, 0.5)
         features = copy.deepcopy(feat_config)
         if backend == "histgb" and features.get("cat_encoding", "native") == "native":
             features["cat_encoding"] = "ordinal"
@@ -479,6 +534,8 @@ class HoldoutEvaluator:
         oof = np.full(shape, np.nan)
         test_preds, fold_scores, iterations, durations = [], [], [], []
         importance = {}
+        class_priors = []
+        refit_pred, refit_prior = None, None
         X_test = self.task.test[self.task.feature_cols]
         for fold_number, (tr_idx, va_idx) in enumerate(self.folds, 1):
             self._check_deadline()
@@ -502,7 +559,7 @@ class HoldoutEvaluator:
                     pred, test_pred = np.tile(row, (len(va_idx), 1)), np.tile(row, (len(Xte), 1))
                 iterations.append(1)
             else:
-                model = self._fit(self._build(backend, model_config), Xtr, ytr, Xva, yva, backend, native)
+                model = self._fit(self._weighted_model(backend, model_config, ytr), Xtr, ytr, Xva, yva, backend, native)
                 pred, test_pred = self._predict(model, Xva, log_target), self._predict(model, Xte, log_target)
                 iterations.append(self._iterations(model, backend, model_config))
                 values = getattr(model, "feature_importances_", None)
@@ -510,6 +567,11 @@ class HoldoutEvaluator:
                     scale = float(np.sum(values)) or 1.0
                     for c, v in zip(feature_names, values):
                         importance[c] = importance.get(c, 0.0) + float(v) / scale / len(self.folds)
+            if self.task_type != "regression":
+                prior = _training_prior(ytr, self.classes)
+                class_priors.append(prior)
+                if beta:
+                    pred, test_pred = _prior_predictions(pred, prior, beta), _prior_predictions(test_pred, prior, beta)
             oof[va_idx] = pred
             test_preds.append(test_pred)
             fold_scores.append(score_higher_better(self.y.iloc[va_idx].to_numpy(), pred, self.metric, self.classes))
@@ -533,8 +595,13 @@ class HoldoutEvaluator:
                 Xtr, _, Xte, native = self._model_frames(fp, Xtr, None, Xte, backend)
                 cfg = {**model_config, "n_estimators": int(np.median(iterations))}
                 if y_fit.nunique() > 1:
-                    model = self._fit(self._build(backend, cfg), Xtr, y_fit, None, None, backend, native, early_stopping=False)
+                    model = self._fit(self._weighted_model(backend, cfg, y_fit), Xtr, y_fit, None, None, backend, native, early_stopping=False)
                     full_pred = self._predict(model, Xte, log_target)
+                    if self.task_type != "regression":
+                        refit_prior = _training_prior(y_fit, self.classes)
+                        if beta:
+                            full_pred = _prior_predictions(full_pred, refit_prior, beta)
+                        refit_pred = full_pred
                     # Future prediction uses the freshest full-data fit. On random CV,
                     # average it with fold bagging for lower prediction variance.
                     raw_test = full_pred if self.validation["strategy"] == "expanding_time" else 0.5 * (raw_test + full_pred)
@@ -551,6 +618,12 @@ class HoldoutEvaluator:
         diagnostics = _diagnostics(self.task, y_true, oof, mask, self.classes, self.validation, importance)
         diagnostics.update(backend=backend, full_refit=refitted, best_iterations=iterations,
                            cpu_threads=cpu_threads())
+        cache = (self.task_type != "regression"
+                 and sum(pred.nbytes for pred in test_preds) + (refit_pred.nbytes if refit_pred is not None else 0)
+                 <= _MAX_PRIOR_CACHE_BYTES)
+        if self.task_type != "regression":
+            diagnostics.update(class_weight_power=power, decision_prior_beta=beta,
+                               coefficient_statistics="training rows of each fold only", prior_cache_available=cache)
         return EvalResult(score=score, metric_name=name, metric_value=value,
                           predict_test=_cached_predictor(self.task, raw_test, self.classes),
                           fold_scores=fold_scores, seconds=time.monotonic() - started,
@@ -558,10 +631,51 @@ class HoldoutEvaluator:
                           classes=self.classes, diagnostics=diagnostics, feature_config=copy.deepcopy(features),
                           model_config={**copy.deepcopy(model_config), "backend": backend},
                           fold_indices=[v.copy() for _, v in self.folds],
-                          y_true=y_true, task=self.task)
+                          y_true=y_true, task=self.task,
+                          fold_test_predictions=test_preds if cache else [],
+                          training_class_priors=class_priors if cache else [],
+                          refit_test_predictions=refit_pred if cache else None,
+                          refit_class_prior=refit_prior if cache else None)
 
     def blend(self, first: EvalResult, second: EvalResult, weight: float = 0.5) -> EvalResult:
         return blend_evaluations(first, second, weight)
+
+    def apply_decision_prior(self, result: EvalResult, beta: float) -> EvalResult:
+        """Rescore a single classifier's cached predictions; never fit on OOF labels."""
+        beta = _bounded_coefficient(beta, "decision_prior_beta", -0.5, 0.5)
+        if (result.task is not self.task or self.task_type == "regression" or result.model_config.get("backend") == "blend"
+                or result.oof_predictions is None or result.oof_mask is None or result.y_true is None
+                or not np.array_equal(result.classes, self.classes) or not np.array_equal(result.oof_mask, self.oof_mask)
+                or len(result.fold_indices) != len(self.folds)
+                or any(not np.array_equal(valid, expected) for valid, (_, expected) in zip(result.fold_indices, self.folds))
+                or len(result.fold_test_predictions) != len(self.folds)
+                or len(result.training_class_priors) != len(self.folds)):
+            raise ValueError("Decision prior requires a cached single classifier from the same evaluator task")
+        old_beta = _bounded_coefficient(result.model_config.get("decision_prior_beta", 0.0), "decision_prior_beta", -0.5, 0.5)
+        oof = result.oof_predictions.copy()
+        predictions = []
+        for valid, prior, test in zip(result.fold_indices, result.training_class_priors, result.fold_test_predictions):
+            oof[valid] = _prior_predictions(oof[valid], prior, beta - old_beta)
+            predictions.append(_prior_predictions(test, prior, beta - old_beta))
+        raw_test = np.mean(predictions, axis=0)
+        full = None
+        if result.refit_test_predictions is not None:
+            full = _prior_predictions(result.refit_test_predictions, result.refit_class_prior, beta - old_beta)
+            raw_test = full if self.validation["strategy"] == "expanding_time" else 0.5 * (raw_test + full)
+        mask, y, classes = result.oof_mask, result.y_true, result.classes
+        name, value = report_metric(y[mask], oof[mask], self.metric, classes)
+        diagnostics = _diagnostics(self.task, y, oof, mask, classes, self.validation)
+        diagnostics.update(backend=result.model_config["backend"], full_refit=result.diagnostics.get("full_refit", False),
+                           best_iterations=result.diagnostics.get("best_iterations", []), decision_prior_beta=beta,
+                           class_weight_power=result.model_config.get("class_weight_power"),
+                           coefficient_statistics="training rows of each fold only", prior_cache_available=True,
+                           selection_note="Fixed prior powers selected on the same CV; not independent validation")
+        return replace(result, score=score_higher_better(y[mask], oof[mask], name, classes), metric_name=name,
+                       metric_value=value, predict_test=_cached_predictor(self.task, raw_test, classes),
+                       fold_scores=[score_higher_better(y[idx], oof[idx], name, classes) for idx in result.fold_indices],
+                       oof_predictions=oof, test_predictions=raw_test, diagnostics=diagnostics,
+                       model_config={**copy.deepcopy(result.model_config), "decision_prior_beta": beta},
+                       fold_test_predictions=predictions, refit_test_predictions=full, seconds=0.0)
 
 
 def blend_evaluations(first: EvalResult, second: EvalResult, weight: float = 0.5) -> EvalResult:

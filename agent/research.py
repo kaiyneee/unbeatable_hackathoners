@@ -50,7 +50,10 @@ model:
   min_child_samples: целое 2..500 (только LightGBM)
   reg_lambda: число 0..1000
   HistGB objective=huber эквивалентен regression (squared_error); это не новый эксперимент."""
-_CLASS_WEIGHT_HINT = "\n  class_weight: null | balanced"
+_CLASS_WEIGHT_HINT = ("\n  class_weight: null | balanced (legacy)"
+                      "\n  class_weight_power: число 0..1; явно переопределяет class_weight, 0=без весов"
+                      "\n  decision_prior_beta: число -0.5..0.5, 0=без коррекции; только классификация"
+                      "\n  После fit агент также сравнивает cached beta=-0.2/-0.1/0.1/0.2 по тем же CV-фолдам; это дополнительный подбор, не независимая проверка.")
 _REGRESSION_HINT = "\n  objective: regression | l1 | huber\n  target_transform: none | log1p"
 
 # Rules are data, not executable user/LLM code. bool must not pass integer checks.
@@ -69,6 +72,8 @@ _MODEL_RULES = {
     "subsample": ("number", 0.3, 1.0), "colsample_bytree": ("number", 0.3, 1.0),
     "min_child_samples": ("int", 2, 500), "reg_lambda": ("number", 0.0, 1000.0),
     "class_weight": ("enum", (None, "balanced")),
+    "class_weight_power": ("number", 0.0, 1.0),
+    "decision_prior_beta": ("number", -0.5, 0.5),
     "objective": ("enum", ("regression", "l1", "huber")),
     "target_transform": ("enum", ("none", "log1p")),
 }
@@ -141,6 +146,8 @@ def _merge_config(base: dict, diff, name: str, available_columns=None, combinati
             raise ValueError(f"Неизвестный ключ {name}.{key}")
         if name == "model" and key in ("class_weight", "objective", "target_transform") and key not in base:
             raise ValueError(f"{name}.{key}: не применим к этому типу задачи")
+        if name == "model" and key in ("class_weight_power", "decision_prior_beta") and "class_weight" not in base:
+            raise ValueError(f"{name}.{key}: применяется только к классификации")
         rule = rules[key]
         kind = rule[0]
         valid = False
@@ -204,7 +211,24 @@ def _config_key(feat: dict, model: dict) -> str:
     effective_model = {key: value for key, value in model.items() if key not in unused}
     if model.get("backend") == "histgb" and effective_model.get("objective") == "huber":
         effective_model["objective"] = "regression"  # both map to squared_error
+    if effective_model.get("decision_prior_beta") == 0:
+        effective_model.pop("decision_prior_beta", None)
+    if "class_weight_power" in effective_model:
+        power = effective_model["class_weight_power"]
+        effective_model.pop("class_weight", None)  # explicit power overrides legacy
+        if power == 0:
+            effective_model.pop("class_weight_power")
+            effective_model["class_weight"] = None
+        elif power == 1 and model.get("backend") in ("lgbm", "histgb"):
+            effective_model.pop("class_weight_power")
+            effective_model["class_weight"] = "balanced"
     return json.dumps({"f": feat, "m": effective_model}, sort_keys=True, default=str)
+
+
+def _training_key(feat: dict, model: dict) -> str:
+    """Decision-prior adjustments reuse the same trained model predictions."""
+    training_model = {key: value for key, value in model.items() if key != "decision_prior_beta"}
+    return _config_key(feat, training_model)
 
 
 def _history_text(history: list[dict]) -> str:
@@ -321,9 +345,12 @@ def _portfolio(task, validation=None) -> list[dict]:
     f1_metric = task.eval_metric in ("macro_f1", "f1", "weighted_f1")
     if imbalanced and f1_metric:
         fast.append({"rationale": "Редкие классы и F1: сначала недорогой LightGBM с balanced весами", "changes": {"features": {"cat_encoding": "native"}, "model": {"backend": "lgbm", "class_weight": "balanced", "n_estimators": 600, "num_leaves": 31}}})
+        fast.append({"rationale": "Мягкие веса power0.3 и более ёмкие деревья: проверить баланс редких классов без полной balanced-коррекции", "changes": {"features": {"cat_encoding": "native", "log_skew": True}, "model": {"backend": "lgbm", "class_weight_power": 0.3, "n_estimators": 900, "num_leaves": 127, "reg_lambda": 5.0, "min_child_samples": 30, "learning_rate": 0.04}}})
+        fast.append({"rationale": "Умеренные веса inverse-frequency power0.5 и log-признаки: проверить компромисс качества редких и частых классов", "changes": {"features": {"cat_encoding": "native", "log_skew": True}, "model": {"backend": "lgbm", "class_weight_power": 0.5, "n_estimators": 900, "num_leaves": 63, "reg_lambda": 5.0, "min_child_samples": 20, "learning_rate": 0.04}}})
     groups, fingerprint_stats = _temporal_combinations(task, validation or {})
     if groups:
-        fast.append({"rationale": "Повторяющиеся сочетания во времени: проверить cross-fitted target encoding без меток valid/test; " + json.dumps(fingerprint_stats, ensure_ascii=False), "changes": {"features": {"cat_encoding": "target", "categorical_combinations": groups, "target_smoothing": 2.0}, "model": {"backend": "lgbm", "n_estimators": 600, "num_leaves": 31, "min_child_samples": 30, "reg_lambda": 5.0}}})
+        for smoothing in (2.0, 0.1, 10.0):
+            fast.append({"rationale": f"Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing={smoothing}, без меток valid/test; " + json.dumps(fingerprint_stats, ensure_ascii=False), "changes": {"features": {"cat_encoding": "target", "categorical_combinations": groups, "target_smoothing": smoothing}, "model": {"backend": "lgbm", "n_estimators": 600, "num_leaves": 31, "min_child_samples": 30, "reg_lambda": 5.0}}})
         slow.append({"rationale": "Те же временные feature fingerprints как нативные категории CatBoost; идентичность объектов не доказана", "changes": {"features": {"cat_encoding": "native", "categorical_combinations": groups}, "model": {"backend": "catboost", "n_estimators": 400, "depth": 6}}})
     fast.extend([
         {"rationale": "LightGBM с меньшим шагом и умеренной регуляризацией", "changes": {"features": {"cat_encoding": "native"}, "model": {"backend": "lgbm", "n_estimators": 700, "num_leaves": 31, "learning_rate": 0.035, "reg_lambda": 5.0, "min_child_samples": 30}}},
@@ -390,6 +417,64 @@ class AutoResearch:
         state.best_feat, state.best_model, state.best_eval = copy.deepcopy(feat), copy.deepcopy(model), ev
         return True
 
+    def _postprocess_prior(self, state, ev, requested_model, iteration, parent_source):
+        """A small cached CV search, kept distinct from the LLM's own patch."""
+        apply_prior = getattr(self.evaluator, "apply_decision_prior", None)
+        if (self.task.task_type != "multiclass" or self.task.eval_metric not in ("macro_f1", "f1", "weighted_f1")
+                or requested_model.get("decision_prior_beta", 0) != 0 or not callable(apply_prior)):
+            return ev, None
+        candidates = []
+        for beta in (-0.2, -0.1, 0.1, 0.2):
+            if self.seconds_left() <= 1:
+                break
+            try:
+                trial = apply_prior(ev, beta=beta)
+                qualifies = is_better(trial, ev)
+                self._emit(state, "prior_trial", iteration=iteration, source="postprocess", parent_source=parent_source,
+                           decision_prior_beta=beta, metric_name=trial.metric_name, metric_value=trial.metric_value,
+                           passes_paired_gate=qualifies, selection_scope="reused_fixed_cv")
+                if qualifies:
+                    candidates.append((trial.score, beta, trial))
+            except Exception as exc:
+                self._emit(state, "prior_error", iteration=iteration, source="postprocess", parent_source=parent_source,
+                           decision_prior_beta=beta, error_type=type(exc).__name__)
+        if not candidates:
+            return ev, None
+        _, beta, selected = max(candidates, key=lambda item: item[0])
+        detail = {"source": "postprocess", "decision_prior_beta": beta, "selection_scope": "reused_fixed_cv",
+                  "base_metric_value": ev.metric_value}
+        self._emit(state, "prior_selected", iteration=iteration, parent_source=parent_source,
+                   metric_name=selected.metric_name, metric_value=selected.metric_value, **detail)
+        return selected, detail
+
+    def _blend_grid(self, state, first, second, iteration, pair):
+        """Compare three cached mixtures on reused CV and checkpoint one winner."""
+        incumbent = state.best_eval
+        trials = []
+        for weight in (0.25, 0.5, 0.75):
+            if self.seconds_left() <= 1:
+                break
+            try:
+                blended = self.evaluator.blend(first, second, weight=weight)
+                qualifies = is_better(blended, incumbent)
+                trials.append((blended.score, weight, blended, qualifies))
+                self._emit(state, "blend_trial", iteration=iteration, pair=pair, source="blend", weight=weight,
+                           metric_name=blended.metric_name, metric_value=blended.metric_value,
+                           passes_paired_gate=qualifies, selection_scope="reused_fixed_cv")
+            except Exception as exc:
+                self._emit(state, "blend_error", iteration=iteration, pair=pair, source="blend", weight=weight,
+                           error_type=type(exc).__name__)
+        if not trials:
+            return
+        eligible = [trial for trial in trials if trial[3]]
+        _, weight, selected, _ = max(eligible or trials, key=lambda item: item[0])
+        features = getattr(selected, "feature_config", {})
+        model = getattr(selected, "model_config", None) or {"backend": "blend", "weight": weight}
+        accepted = self._accept(state, selected, features, model, iteration, "blend") if eligible else False
+        self._emit(state, "blend", iteration=iteration, pair=pair, source="blend", weight=weight, accepted=accepted,
+                   metric_name=selected.metric_name, metric_value=selected.metric_value, model=model,
+                   diagnostics=getattr(selected, "diagnostics", {}), selection_scope="reused_fixed_cv")
+
     def run(self) -> ResearchState:
         feat0, model0 = default_configs(self.task.task_type, self.task.eval_metric)
         base_eval = self.base_eval
@@ -406,6 +491,9 @@ class AutoResearch:
         # Ансамбль может стать итогом, но JSON-патчи всегда меняют одиночную модель.
         single_feat, single_model, single_eval = copy.deepcopy(feat0), copy.deepcopy(model0), base_eval
         seen = {_config_key(feat0, model0)}
+        # A tiny prediction-result cache avoids fitting the same model just to
+        # change a decision-prior coefficient. The evaluator bounds raw caches.
+        training_cache = {_training_key(feat0, model0): base_eval}
         queue = []
         validation = getattr(self.evaluator, "validation", None) or getattr(base_eval, "diagnostics", {}).get("validation", {})
         for candidate in _portfolio(self.task, validation=validation):
@@ -518,7 +606,15 @@ class AutoResearch:
                 local_deadline = evaluation_started + experiment_cap
                 self.evaluator.seconds_left = lambda: min(previous_deadline(), self.seconds_left(), local_deadline - time.monotonic())
             try:
-                ev = self.evaluator.evaluate(new_feat, new_model)
+                cached = training_cache.get(_training_key(new_feat, new_model))
+                apply_prior = getattr(self.evaluator, "apply_decision_prior", None)
+                if (self.task.task_type == "multiclass" and cached is not None and callable(apply_prior)
+                        and getattr(cached, "diagnostics", {}).get("prior_cache_available") is not False):
+                    ev = apply_prior(cached, beta=new_model.get("decision_prior_beta", 0))
+                    self._emit(state, "prediction_cache_reused", iteration=iteration, source="postprocess", parent_source=source,
+                               decision_prior_beta=new_model.get("decision_prior_beta", 0))
+                else:
+                    ev = self.evaluator.evaluate(new_feat, new_model)
             except Exception as exc:
                 status = "experiment_timeout" if isinstance(exc, TimeoutError) else "error"
                 entry = {**common, "status": status, "error_type": type(exc).__name__, "error": str(exc)[:500], "metric_value": None,
@@ -530,18 +626,31 @@ class AutoResearch:
             finally:
                 if experiment_cap is not None and callable(previous_deadline):
                     self.evaluator.seconds_left = previous_deadline
-            new_feat = copy.deepcopy(getattr(ev, "feature_config", None) or new_feat)
-            new_model = copy.deepcopy(getattr(ev, "model_config", None) or new_model)
+            training_seconds = ev.seconds
+            actual_feat = copy.deepcopy(getattr(ev, "feature_config", None) or new_feat)
+            actual_model = copy.deepcopy(getattr(ev, "model_config", None) or new_model)
+            training_key = _training_key(actual_feat, actual_model)
+            training_cache.pop(training_key, None)
+            training_cache[training_key] = ev
+            while len(training_cache) > 3:
+                training_cache.pop(next(iter(training_cache)))
+            ev, postprocess_detail = self._postprocess_prior(state, ev, new_model, iteration, source)
+            new_feat = copy.deepcopy(getattr(ev, "feature_config", None) or actual_feat)
+            new_model = copy.deepcopy(getattr(ev, "model_config", None) or actual_model)
+            if postprocess_detail is not None:
+                new_model["decision_prior_beta"] = postprocess_detail["decision_prior_beta"]
+                ev.seconds = max(training_seconds, ev.seconds)
             seen.add(_config_key(new_feat, new_model))
-            last_seconds = max(last_seconds, ev.seconds)
+            last_seconds = max(last_seconds, training_seconds, ev.seconds)
             eligible = is_better(ev, state.best_eval)
             improved = self._accept(state, ev, new_feat, new_model, iteration, source) if eligible else False
             if (not eligible or improved) and is_better(ev, single_eval):
                 single_feat, single_model, single_eval = new_feat, new_model, ev
             entry = {**common, "status": "accepted" if improved else "rejected", "accepted": improved,
                      "metric_name": ev.metric_name, "metric_value": ev.metric_value, "score": ev.score,
-                     "fold_scores": ev.fold_scores, "seconds": ev.seconds, "features": new_feat, "model": new_model,
-                     "diagnostics": getattr(ev, "diagnostics", {})}
+                     "fold_scores": ev.fold_scores, "seconds": ev.seconds, "training_seconds": training_seconds,
+                     "features": new_feat, "model": new_model,
+                     "diagnostics": getattr(ev, "diagnostics", {}), "postprocess": postprocess_detail}
             state.history.append(entry)
             self._emit(state, "hypothesis", **entry)
             if early_slot and source == "live" and math.isfinite(ev.score) and math.isfinite(ev.metric_value):
@@ -553,18 +662,7 @@ class AutoResearch:
             diverse = (previous_model.get("backend") != new_model.get("backend") or previous_feat.get("cat_encoding") != new_feat.get("cat_encoding"))
             if blend_attempts < 3 and diverse and callable(getattr(self.evaluator, "blend", None)) and self.seconds_left() > 1:
                 blend_attempts += 1
-                try:
-                    blended = self.evaluator.blend(previous_eval, ev, weight=0.5)
-                    accepted = is_better(blended, state.best_eval)
-                    bf = getattr(blended, "feature_config", {})
-                    bm = getattr(blended, "model_config", {"backend": "blend", "weight": 0.5})
-                    if accepted:
-                        accepted = self._accept(state, blended, bf, bm, iteration, "blend")
-                    self._emit(state, "blend", iteration=iteration, source="blend", accepted=accepted,
-                               metric_name=blended.metric_name, metric_value=blended.metric_value, model=bm,
-                               diagnostics=getattr(blended, "diagnostics", {}))
-                except Exception as exc:
-                    self._emit(state, "blend_error", iteration=iteration, source="blend", error_type=type(exc).__name__)
+                self._blend_grid(state, previous_eval, ev, iteration, blend_attempts)
         self._emit(state, "research_finished", reason=stop_reason, experiments=len(state.history),
                    early_live_scored=early_live_scored, early_attempts=early_attempts,
                    accepted=sum(bool(h.get("accepted")) for h in state.history),

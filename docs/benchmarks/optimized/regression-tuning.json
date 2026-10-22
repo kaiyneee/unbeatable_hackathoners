@@ -1,0 +1,1343 @@
+{
+  "schema_version": 1,
+  "experiment": "Local regression tuning on the same fixed expanding-time folds",
+  "methodology": {
+    "metric": "rmse",
+    "validation_strategy": "expanding_time",
+    "fold_count": 3,
+    "fixed_fold_indices_sha256": [
+      "9581c2ba048a6d195122237bc248c247ae44e184e61d857882682f022dc9bf54",
+      "7de8258fb8eb556ad4f3f840f02886e264a22ae178d63852510b2bf4867dcc4f",
+      "b204bbfdde7a65085b492a92bebf91a72e9225aa046f1082fc27c1e3aafa35d0"
+    ],
+    "full_refit": false,
+    "ml_threads": 4,
+    "training_processes_at_once": 1,
+    "total_fits": 14,
+    "total_elapsed_seconds": 72.07292079197941,
+    "source_files_sha256": {
+      "pipeline/model.py": "1d6ac80fe7878ddfd3cca319d16e6579b0b547cd754b38d2a83bfa6e223a5bc0",
+      "pipeline/features.py": "c81556a48c95d292b6a5c2d00884c4b9434ace074118ecee47c5b2bbf772e3bf",
+      "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec"
+    },
+    "source_changed_during_initial_search": false,
+    "feature_groups": "Selected by feature-only recurrence and test-feature coverage; no fixed source-column names in the algorithm",
+    "supervision": "Target statistics fit on each outer training fold; encoded training rows use inner cross-fitting. No test targets or ID-based prediction rules.",
+    "recency_alignment": "Per-row period weights align by original row indices inside each inner split. Recency priors use only the current fit subset.",
+    "checks": {
+      "recency_index_alignment": true,
+      "encoded_own_target_independence": true
+    }
+  },
+  "result": {
+    "reference_rmse": 43.07560357922656,
+    "selected_rmse": 42.27420006162214,
+    "improvement_rmse": 0.8014035176044203,
+    "relative_improvement_percent": 1.8604580110652273,
+    "paired_gate_vs_reference": true,
+    "reference_fold_rmse": [
+      51.160657510850704,
+      33.84473953793018,
+      43.64462876771596
+    ],
+    "selected_fold_rmse": [
+      51.1834060460436,
+      33.09069598434278,
+      42.21077067687534
+    ],
+    "paired_fold_rmse_improvements": [
+      -0.022748535192896213,
+      0.754043553587401,
+      1.4338580908406158
+    ],
+    "paired_mean_improvement": 0.7217177030783736,
+    "paired_standard_error": 0.4207966398034138,
+    "selected_label": "smoothing_0.1"
+  },
+  "reference_config": {
+    "features": {
+      "numeric_impute": "median",
+      "missing_indicators": true,
+      "cat_encoding": "target",
+      "rare_threshold": 0.0,
+      "log_skew": false,
+      "clip_quantile": 0.0,
+      "onehot_max_card": 15,
+      "target_smoothing": 2.0,
+      "generated_features": [],
+      "categorical_combinations": [
+        [
+          "building_class",
+          "State_Factor",
+          "facility_type",
+          "floor_area"
+        ],
+        [
+          "building_class",
+          "State_Factor",
+          "facility_type",
+          "floor_area",
+          "year_built"
+        ]
+      ]
+    },
+    "model": {
+      "backend": "lgbm",
+      "n_estimators": 600,
+      "learning_rate": 0.05,
+      "depth": 6,
+      "num_leaves": 31,
+      "subsample": 0.9,
+      "colsample_bytree": 0.9,
+      "min_child_samples": 30,
+      "reg_lambda": 5.0,
+      "objective": "regression",
+      "target_transform": "none"
+    }
+  },
+  "selected_config": {
+    "features": {
+      "numeric_impute": "median",
+      "missing_indicators": true,
+      "cat_encoding": "target",
+      "rare_threshold": 0.0,
+      "log_skew": false,
+      "clip_quantile": 0.0,
+      "onehot_max_card": 15,
+      "target_smoothing": 0.1,
+      "generated_features": [],
+      "categorical_combinations": [
+        [
+          "building_class",
+          "State_Factor",
+          "facility_type",
+          "floor_area"
+        ],
+        [
+          "building_class",
+          "State_Factor",
+          "facility_type",
+          "floor_area",
+          "year_built"
+        ]
+      ]
+    },
+    "model": {
+      "backend": "lgbm",
+      "n_estimators": 600,
+      "learning_rate": 0.05,
+      "depth": 6,
+      "num_leaves": 31,
+      "subsample": 0.9,
+      "colsample_bytree": 0.9,
+      "min_child_samples": 30,
+      "reg_lambda": 5.0,
+      "objective": "regression",
+      "target_transform": "none"
+    }
+  },
+  "parameter_trials": [
+    {
+      "label": "reference_s2_l31_min30",
+      "metric_name": "rmse",
+      "metric_value": 43.07560357922656,
+      "fold_rmse": [
+        51.160657510850704,
+        33.84473953793018,
+        43.64462876771596
+      ],
+      "seconds": 3.884210832999088,
+      "best_iterations": [
+        28,
+        41,
+        29
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 2.0,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": false
+    },
+    {
+      "label": "smoothing_0.1",
+      "metric_name": "rmse",
+      "metric_value": 42.27420006162214,
+      "fold_rmse": [
+        51.1834060460436,
+        33.09069598434278,
+        42.21077067687534
+      ],
+      "seconds": 3.9904682499472983,
+      "best_iterations": [
+        28,
+        55,
+        32
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": true
+    },
+    {
+      "label": "smoothing_0.5",
+      "metric_name": "rmse",
+      "metric_value": 42.76534092560591,
+      "fold_rmse": [
+        51.041396886564186,
+        33.24397972694996,
+        43.3509419612691
+      ],
+      "seconds": 3.9077120840083808,
+      "best_iterations": [
+        28,
+        49,
+        26
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.5,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": true
+    },
+    {
+      "label": "smoothing_1.0",
+      "metric_name": "rmse",
+      "metric_value": 42.98861574055868,
+      "fold_rmse": [
+        50.998957567459584,
+        33.569633401984795,
+        43.70989531852689
+      ],
+      "seconds": 3.8573531250003725,
+      "best_iterations": [
+        28,
+        43,
+        29
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 1.0,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": true
+    },
+    {
+      "label": "smoothing_5.0",
+      "metric_name": "rmse",
+      "metric_value": 43.51298004439576,
+      "fold_rmse": [
+        51.327832136157205,
+        34.73153781344397,
+        44.03210329836768
+      ],
+      "seconds": 3.81986833299743,
+      "best_iterations": [
+        25,
+        44,
+        28
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 5.0,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": false
+    },
+    {
+      "label": "l63_min20_lr04",
+      "metric_name": "rmse",
+      "metric_value": 42.495917706940276,
+      "fold_rmse": [
+        50.90697574719483,
+        33.324573925719484,
+        42.78771604157424
+      ],
+      "seconds": 4.66593625000678,
+      "best_iterations": [
+        30,
+        58,
+        29
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 1200,
+        "learning_rate": 0.04,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 20,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": true
+    },
+    {
+      "label": "l127_min10_lr03",
+      "metric_name": "rmse",
+      "metric_value": 43.15159800483256,
+      "fold_rmse": [
+        52.3316758485833,
+        33.41516031546158,
+        43.224420750254694
+      ],
+      "seconds": 7.0732278330251575,
+      "best_iterations": [
+        52,
+        86,
+        67
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 1800,
+        "learning_rate": 0.03,
+        "depth": 6,
+        "num_leaves": 127,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 10,
+        "reg_lambda": 5.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": false
+    },
+    {
+      "label": "l63_min10_lr03_reg1",
+      "metric_name": "rmse",
+      "metric_value": 44.48223647230047,
+      "fold_rmse": [
+        53.66801089662873,
+        33.890359702458824,
+        45.05462757640959
+      ],
+      "seconds": 4.827121790964156,
+      "best_iterations": [
+        28,
+        77,
+        33
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 1800,
+        "learning_rate": 0.03,
+        "depth": 6,
+        "num_leaves": 63,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 10,
+        "reg_lambda": 1.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": false
+    },
+    {
+      "label": "l31_min10_lr05_reg1",
+      "metric_name": "rmse",
+      "metric_value": 44.329215554086176,
+      "fold_rmse": [
+        54.15232767099442,
+        33.61220493615138,
+        44.50720704888487
+      ],
+      "seconds": 3.734333708009217,
+      "best_iterations": [
+        14,
+        42,
+        28
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ]
+      },
+      "model": {
+        "backend": "lgbm",
+        "n_estimators": 1200,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 10,
+        "reg_lambda": 1.0,
+        "objective": "regression",
+        "target_transform": "none"
+      },
+      "paired_gate_vs_reference": false
+    }
+  ],
+  "cached_blend_trials": [
+    {
+      "components": [
+        1,
+        5
+      ],
+      "weight_first": 0.25,
+      "rmse": 42.36996554072148,
+      "fold_rmse": [
+        50.925850845999086,
+        33.20740855701677,
+        42.55067006795123
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        5
+      ],
+      "weight_first": 0.5,
+      "rmse": 42.29087916828785,
+      "fold_rmse": [
+        50.978294058042145,
+        33.12921254551894,
+        42.375030805939076
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        5
+      ],
+      "weight_first": 0.75,
+      "rmse": 42.25892171446679,
+      "fold_rmse": [
+        51.06420195952631,
+        33.090262159302384,
+        42.26156388223613
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        2
+      ],
+      "weight_first": 0.25,
+      "rmse": 42.58155002949232,
+      "fold_rmse": [
+        51.04584028872659,
+        33.11890376736594,
+        42.997734686603316
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        2
+      ],
+      "weight_first": 0.5,
+      "rmse": 42.43817475794131,
+      "fold_rmse": [
+        51.07101420626046,
+        33.05147977142877,
+        42.689339340136655
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        2
+      ],
+      "weight_first": 0.75,
+      "rmse": 42.33562573173488,
+      "fold_rmse": [
+        51.116888011237414,
+        33.0420606662662,
+        42.426733132339436
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        3
+      ],
+      "weight_first": 0.25,
+      "rmse": 42.70200134685614,
+      "fold_rmse": [
+        50.99955354338519,
+        33.267248963265615,
+        43.22370532008589
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        3
+      ],
+      "weight_first": 0.5,
+      "rmse": 42.48672752204908,
+      "fold_rmse": [
+        51.03053943239682,
+        33.08552586144082,
+        42.81042304479715
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        3
+      ],
+      "weight_first": 0.75,
+      "rmse": 42.343882353974415,
+      "fold_rmse": [
+        51.09185994244022,
+        33.02645591909871,
+        42.472176866593635
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        0
+      ],
+      "weight_first": 0.25,
+      "rmse": 42.698605099413314,
+      "fold_rmse": [
+        51.068329453928605,
+        33.36455707193923,
+        43.11455721765053
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        0
+      ],
+      "weight_first": 0.5,
+      "rmse": 42.43809636633729,
+      "fold_rmse": [
+        51.041317592329726,
+        33.07603444190047,
+        42.69681614381613
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    },
+    {
+      "components": [
+        1,
+        0
+      ],
+      "weight_first": 0.75,
+      "rmse": 42.2962298674874,
+      "fold_rmse": [
+        51.079725547234446,
+        32.98420154825068,
+        42.39472625818063
+      ],
+      "paired_gate_vs_best_single": false,
+      "paired_gate_vs_reference": true
+    }
+  ],
+  "recency_replacement": {
+    "trials": [
+      {
+        "label": "half_life_1.0",
+        "mode": 1.0,
+        "rmse": 42.8166442197538,
+        "fold_rmse": [
+          51.031011435895124,
+          32.87886984209248,
+          43.67046917697428
+        ],
+        "seconds": 4.9150352500146255,
+        "best_iterations": [
+          29,
+          47,
+          29
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "objective": "regression",
+          "target_transform": "none"
+        },
+        "paired_gate_vs_original": true,
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "label": "half_life_2.0",
+        "mode": 2.0,
+        "rmse": 42.83905327523572,
+        "fold_rmse": [
+          51.05283530787609,
+          33.43036466966301,
+          43.40903675461897
+        ],
+        "seconds": 5.076478542003315,
+        "best_iterations": [
+          28,
+          45,
+          29
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "objective": "regression",
+          "target_transform": "none"
+        },
+        "paired_gate_vs_original": true,
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "label": "latest_only",
+        "mode": "latest",
+        "rmse": 43.314561035076046,
+        "fold_rmse": [
+          52.19982856882809,
+          36.465581407830285,
+          41.931297319558624
+        ],
+        "seconds": 4.900984791980591,
+        "best_iterations": [
+          28,
+          53,
+          32
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "objective": "regression",
+          "target_transform": "none"
+        },
+        "paired_gate_vs_original": false,
+        "paired_gate_vs_best_unweighted": false
+      }
+    ],
+    "blend_trials": [
+      {
+        "component": "best_unweighted + half_life_1.0",
+        "weight_unweighted": 0.25,
+        "rmse": 42.59684728082193,
+        "fold_rmse": [
+          51.03286547603776,
+          32.834185840695255,
+          43.19570826279301
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + half_life_1.0",
+        "weight_unweighted": 0.5,
+        "rmse": 42.432778427084834,
+        "fold_rmse": [
+          51.058912933208376,
+          32.854740888287154,
+          42.792860045649306
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + half_life_1.0",
+        "weight_unweighted": 0.75,
+        "rmse": 42.3250857361235,
+        "fold_rmse": [
+          51.10911681732744,
+          32.9404128562285,
+          42.46397124414618
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + half_life_2.0",
+        "weight_unweighted": 0.25,
+        "rmse": 42.661072659623606,
+        "fold_rmse": [
+          51.07124318031613,
+          33.28745376591912,
+          43.06912143080676
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + half_life_2.0",
+        "weight_unweighted": 0.5,
+        "rmse": 42.50743365979664,
+        "fold_rmse": [
+          51.099152170753136,
+          33.182984948699904,
+          42.75571991327945
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + half_life_2.0",
+        "weight_unweighted": 0.75,
+        "rmse": 42.37840102145749,
+        "fold_rmse": [
+          51.13654672280397,
+          33.11732201747262,
+          42.46941917906963
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + latest_only",
+        "weight_unweighted": 0.25,
+        "rmse": 42.50422157950415,
+        "fold_rmse": [
+          51.74191197249822,
+          34.77836595010687,
+          41.36997309155234
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + latest_only",
+        "weight_unweighted": 0.5,
+        "rmse": 42.054578059355904,
+        "fold_rmse": [
+          51.4183468928927,
+          33.620569556377546,
+          41.22872272497698
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + latest_only",
+        "weight_unweighted": 0.75,
+        "rmse": 41.97722297477465,
+        "fold_rmse": [
+          51.23167897404223,
+          33.04788200199982,
+          41.51183453803302
+        ],
+        "paired_gate_vs_best_unweighted": false
+      }
+    ],
+    "best_blend": {
+      "component": "best_unweighted + latest_only",
+      "weight_unweighted": 0.75,
+      "rmse": 41.97722297477465,
+      "fold_rmse": [
+        51.23167897404223,
+        33.04788200199982,
+        41.51183453803302
+      ],
+      "paired_gate_vs_best_unweighted": false
+    },
+    "conclusion": "No standalone recency variant or mixture passes the paired gate against the selected unweighted model; keep experimental."
+  },
+  "additional_recency_channels": {
+    "trials": [
+      {
+        "label": "dual_half_life_1",
+        "mode": 1.0,
+        "rmse": 42.71109007586266,
+        "fold_rmse": [
+          50.64543977875608,
+          33.149414032258356,
+          43.55453640039147
+        ],
+        "seconds": 7.814196249993984,
+        "best_iterations": [
+          27,
+          50,
+          19
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "objective": "regression",
+          "target_transform": "none"
+        },
+        "paired_gate_vs_original": true,
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "label": "dual_latest_only",
+        "mode": "latest",
+        "rmse": 42.93815236582237,
+        "fold_rmse": [
+          50.85063100330241,
+          33.40667497520339,
+          43.78664922627419
+        ],
+        "seconds": 7.786543291993439,
+        "best_iterations": [
+          29,
+          45,
+          19
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "objective": "regression",
+          "target_transform": "none"
+        },
+        "paired_gate_vs_original": true,
+        "paired_gate_vs_best_unweighted": false
+      }
+    ],
+    "blend_trials": [
+      {
+        "component": "best_unweighted + dual_half_life_1",
+        "weight_unweighted": 0.25,
+        "rmse": 42.495592663867384,
+        "fold_rmse": [
+          50.724300652966015,
+          33.0897830003638,
+          43.04397273253691
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + dual_half_life_1",
+        "weight_unweighted": 0.5,
+        "rmse": 42.3505204833648,
+        "fold_rmse": [
+          50.84043134681828,
+          33.06007945335093,
+          42.64783102490233
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + dual_half_life_1",
+        "weight_unweighted": 0.75,
+        "rmse": 42.27659853328007,
+        "fold_rmse": [
+          50.993577230645144,
+          33.06038405757292,
+          42.36932084233529
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + dual_latest_only",
+        "weight_unweighted": 0.25,
+        "rmse": 42.66304821369898,
+        "fold_rmse": [
+          50.8816399164653,
+          33.279183925110075,
+          43.21126078698946
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + dual_latest_only",
+        "weight_unweighted": 0.5,
+        "rmse": 42.46005705003537,
+        "fold_rmse": [
+          50.947540468739014,
+          33.18385406539853,
+          42.7544182515116
+        ],
+        "paired_gate_vs_best_unweighted": false
+      },
+      {
+        "component": "best_unweighted + dual_latest_only",
+        "weight_unweighted": 0.75,
+        "rmse": 42.3302163237343,
+        "fold_rmse": [
+          51.048197530460484,
+          33.12096309946262,
+          42.41995184033928
+        ],
+        "paired_gate_vs_best_unweighted": false
+      }
+    ],
+    "best_blend": {
+      "component": "best_unweighted + dual_half_life_1",
+      "weight_unweighted": 0.75,
+      "rmse": 42.27659853328007,
+      "fold_rmse": [
+        50.993577230645144,
+        33.06038405757292,
+        42.36932084233529
+      ],
+      "paired_gate_vs_best_unweighted": false
+    },
+    "conclusion": "Preserving unweighted encoding and adding recency channels did not improve the selected model on these folds."
+  },
+  "portfolio_recommendation": {
+    "when": "Expanding-time tasks with statistically selected recurring feature combinations",
+    "candidate": "Evaluate cross-fitted target encoding at smoothing 0.1 alongside the existing smoothing 2.0 candidate; retain the validation acceptance gate.",
+    "model_parameters": {
+      "backend": "lgbm",
+      "n_estimators": 600,
+      "learning_rate": 0.05,
+      "depth": 6,
+      "num_leaves": 31,
+      "subsample": 0.9,
+      "colsample_bytree": 0.9,
+      "min_child_samples": 30,
+      "reg_lambda": 5.0,
+      "objective": "regression",
+      "target_transform": "none"
+    },
+    "larger_models": "The tested larger-leaf and lower-min-child candidates did not improve this benchmark. Best iterations were only 28/55/32; larger estimator limits alone did not help.",
+    "recency": "Do not promote the recency variants solely from the aggregate best blend; its paired gate against the selected model fails."
+  },
+  "limitations": [
+    "Every hyperparameter and blend choice reused the same public temporal CV. This is exploratory selection, not independent holdout evidence.",
+    "The paired standard-error gate is a heuristic and does not prove hidden-test improvement.",
+    "FULL_REFIT=0 makes comparisons of OOF scores reproducible, but tuning test predictions were fold averages. Produce final submissions with FULL_REFIT=1.",
+    "Exact source feature names appear only in the recorded configurations for reproducibility; the selection algorithm derives groups from the supplied data."
+  ],
+  "reproduction": {
+    "script": "docs/benchmarks/optimized/reproduce_regression.py",
+    "example": "python docs/benchmarks/optimized/reproduce_regression.py --task DATA_DIR/task.md --output tasks/reproduced-regression/evidence.json --phase all",
+    "dependencies": "Use the repository requirements and Python 3.12. No API key, network calls, or environment-file loading are required."
+  }
+}

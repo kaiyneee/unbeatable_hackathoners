@@ -219,6 +219,128 @@ def test_blend_uses_cached_predictions_without_models(monkeypatch):
     assert "model" in blended.model_config["components"][0]
 
 
+def test_partial_class_weights_use_only_supplied_training_counts():
+    weights = module._training_class_weights(pd.Series(["major"] * 8 + ["rare"] * 2), 0.5)
+    assert weights["rare"] / weights["major"] == pytest.approx(2.0)
+    assert weights["major"] == pytest.approx((10 / 16) ** .5)
+    assert module._training_class_weights(["a", "b"], 0) is None
+    for invalid in (True, -0.1, 1.1, float("nan"), "0.5"):
+        with pytest.raises(ValueError):
+            module._training_class_weights(["a", "b"], invalid)
+
+
+@pytest.mark.parametrize("backend", ["lgbm", "histgb", "catboost"])
+def test_weight_power_is_supported_without_changing_legacy_balancing(backend, monkeypatch):
+    monkeypatch.setenv("ML_THREADS", "1")
+    evaluator = HoldoutEvaluator(task_data(True))
+    _, config = default_configs("multiclass", "macro_f1")
+    config.update(backend=backend, class_weight="balanced")
+    legacy = evaluator._weighted_model(backend, config, pd.Series(["a"] * 8 + ["b"] * 2))
+    if backend == "catboost":
+        assert legacy.get_params()["auto_class_weights"] == "Balanced"
+    else:
+        assert legacy.get_params()["class_weight"] == "balanced"
+    weighted = evaluator._weighted_model(backend, {**config, "class_weight_power": .5},
+                                         pd.Series(["a"] * 8 + ["b"] * 2))
+    params = weighted.get_params()
+    weights = params["class_weights" if backend == "catboost" else "class_weight"]
+    rare, major = (1, 0) if backend == "histgb" else ("b", "a")
+    assert weights[rare] / weights[major] == pytest.approx(2)
+    if backend == "catboost":
+        assert "auto_class_weights" not in params
+
+
+def test_prior_adjustment_aligns_columns_and_preserves_probabilities():
+    prediction = np.array([[.8, .2], [.6, .4]])
+    adjusted = module._prior_predictions(prediction, [.9, .1], .2)
+    assert np.isfinite(adjusted).all()
+    assert np.allclose(adjusted.sum(axis=1), 1)
+    assert np.all(adjusted[:, 1] > prediction[:, 1])
+    assert np.allclose(module._prior_predictions(adjusted, [.9, .1], -.2), prediction)
+    with pytest.raises(ValueError):
+        module._prior_predictions(prediction, [.9], .2)
+
+
+def test_prior_keeps_rare_class_ratios_when_unnormalized_weight_exceeds_one():
+    prediction = np.array([[.35, .25, .40]])
+    prior = np.array([.98, .01, .01])
+    weighted = prediction / np.sqrt(prior)
+    adjusted = module._prior_predictions(prediction, prior, .5)
+    assert np.allclose(adjusted, weighted / weighted.sum(axis=1, keepdims=True))
+    assert adjusted.argmax(axis=1).tolist() == [2]
+    assert np.isclose(adjusted[0, 2] / adjusted[0, 1], .40 / .25)
+    assert np.allclose(module._prior_predictions(adjusted, prior, -.5), prediction)
+
+
+@pytest.mark.parametrize("backend", ["lgbm", "catboost", "histgb"])
+def test_real_backend_fits_with_power_weights_and_prior(backend, monkeypatch):
+    monkeypatch.setenv("FULL_REFIT", "0")
+    monkeypatch.setenv("ML_THREADS", "1")
+    task = task_data(True)
+    features, config = default_configs("multiclass", "macro_f1")
+    config.update(backend=backend, n_estimators=15, depth=4, min_child_samples=3,
+                  class_weight="balanced", class_weight_power=.5, decision_prior_beta=.2)
+    result = HoldoutEvaluator(task).evaluate(features, config)
+    assert np.isfinite(result.metric_value)
+    assert np.allclose(result.test_predictions.sum(axis=1), 1)
+    assert result.diagnostics["class_weight_power"] == .5
+    assert result.diagnostics["decision_prior_beta"] == .2
+
+
+def test_cached_prior_matches_direct_fold_execution_without_retraining(monkeypatch):
+    monkeypatch.setenv("FULL_REFIT", "0")
+    monkeypatch.setenv("ML_THREADS", "1")
+    task = task_data(True, n=120)
+    evaluator = HoldoutEvaluator(task)
+    features, config = default_configs("multiclass", "macro_f1")
+    config.update(n_estimators=20, min_child_samples=3, class_weight_power=.5)
+    base = evaluator.evaluate(features, config)
+    direct = evaluator.evaluate(features, {**config, "decision_prior_beta": .2})
+    monkeypatch.setattr(evaluator, "_fit", lambda *a, **k: pytest.fail("Cached prior must not fit any model"))
+    adjusted = evaluator.apply_decision_prior(base, .2)
+    assert np.allclose(adjusted.oof_predictions, direct.oof_predictions)
+    assert np.allclose(adjusted.test_predictions, direct.test_predictions)
+    assert adjusted.metric_value == pytest.approx(direct.metric_value)
+    assert adjusted.model_config["decision_prior_beta"] == .2
+    assert np.allclose(base.oof_predictions, evaluator.apply_decision_prior(adjusted, 0).oof_predictions)
+    assert "decision_prior_beta" not in base.model_config
+    for prior, (train, _) in zip(base.training_class_priors, evaluator.folds):
+        expected = evaluator.y.iloc[train].value_counts(normalize=True)
+        assert np.allclose(prior, [expected.get(c, 0) for c in evaluator.classes])
+
+
+def test_cached_prior_preserves_full_refit_mix_and_cache_bound(monkeypatch):
+    monkeypatch.setenv("FULL_REFIT", "1")
+    monkeypatch.setenv("ML_THREADS", "1")
+    task = task_data(True, n=120)
+    evaluator = HoldoutEvaluator(task)
+    features, config = default_configs("multiclass", "macro_f1")
+    config.update(n_estimators=15, min_child_samples=3)
+    base = evaluator.evaluate(features, config)
+    assert base.refit_test_predictions is not None
+    direct = evaluator.evaluate(features, {**config, "decision_prior_beta": -.2})
+    adjusted = evaluator.apply_decision_prior(base, -.2)
+    assert np.allclose(adjusted.test_predictions, direct.test_predictions)
+    monkeypatch.setattr(module, "_MAX_PRIOR_CACHE_BYTES", 0)
+    uncached = evaluator.evaluate(features, config)
+    assert not uncached.fold_test_predictions
+    with pytest.raises(ValueError, match="cached single classifier"):
+        evaluator.apply_decision_prior(uncached, .2)
+
+
+def test_class_coefficients_are_rejected_for_regression_and_invalid_values(monkeypatch):
+    evaluator = HoldoutEvaluator(task_data())
+    features, config = default_configs("regression", "rmse")
+    for key in ("class_weight_power", "decision_prior_beta"):
+        with pytest.raises(ValueError, match="only to classification"):
+            evaluator.evaluate(features, {**config, key: 0})
+    evaluator = HoldoutEvaluator(task_data(True))
+    features, config = default_configs("multiclass", "macro_f1")
+    for value in (True, float("nan"), .6, -.6, "0.2"):
+        with pytest.raises(ValueError, match="decision_prior_beta"):
+            evaluator.evaluate(features, {**config, "decision_prior_beta": value})
+
+
 def test_temporal_oof_metric_ignores_unvalidated_early_rows(monkeypatch):
     monkeypatch.setenv("FULL_REFIT", "0")
     task = task_data(n=100)
