@@ -1,17 +1,19 @@
-"""Resource-aware tabular models, honest validation and OOF ensembles.
+"""Обучение, валидация и метрики.
 
-The validation split is shared by every experiment. Future-period test sets use
-expanding temporal folds; repeated feature rows stay together in grouped CV.
-Only validated OOF rows participate in model selection. Test predictions are
-cached, so rejected experiments and ensembles do not retain fitted models in RAM.
+Здесь живёт «честная проверка», о которой кейс отдельно предупреждает: агент
+оценивает гипотезы на отложенных данных, и именно по ним мы решаем, принять
+изменение или откатить. Метрику считаем ту же, что назвала задача (RMSE, Macro F1,
+ROC-AUC, ...), чтобы наша валидация не расходилась с реальным скором.
+
+Валидация — K фиксированных фолдов, а не один холдаут: на одном разбиении 80/20
+разница между конфигами часто тонет в шуме, и агент начинает принимать случайные
+колебания за улучшения (то есть подгоняться под валидацию).
 """
 
 from __future__ import annotations
 
-import copy
 import logging
 import os
-import re
 import time
 from dataclasses import dataclass, field
 from typing import Callable
@@ -19,49 +21,36 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 from sklearn import metrics as skm
-from sklearn.model_selection import KFold, StratifiedKFold, StratifiedGroupKFold
+from sklearn.model_selection import KFold, StratifiedKFold
 
 from .data import positive_class
 from .features import FeaturePipeline
 
 log = logging.getLogger("pipeline.model")
-SEED = 42
-_LOWER_IS_BETTER = {"rmse", "rmsle", "mse", "mae", "mape", "logloss"}
-_BACKENDS = ("catboost", "lgbm", "histgb")
 
 try:
     import lightgbm as lgb
     _HAS_LGBM = True
-except Exception as error:
-    lgb = None
+except Exception:  # на платформе lightgbm есть, но код не должен падать без него
     _HAS_LGBM = False
-    _LGBM_ERROR = str(error)
-try:
-    from catboost import CatBoostClassifier, CatBoostRegressor
-    _HAS_CATBOOST = True
-except Exception as error:
-    _HAS_CATBOOST = False
-    _CATBOOST_ERROR = str(error)
+
+_BACKENDS = ("lgbm", "histgb")
+SEED = 42
 
 
-def cpu_threads() -> int:
-    """Respect the platform's eight-CPU limit, including inherited BLAS workers."""
-    return max(1, min(8, os.cpu_count() or 1, int(os.environ.get("ML_THREADS", "8"))))
-
-
-def _probabilities(pred) -> np.ndarray:
-    values = np.asarray(pred, dtype="float64")
-    if values.ndim != 2 or values.shape[1] < 1 or not np.isfinite(values).all():
-        raise ValueError("Classifier must return a finite probability matrix")
-    values = np.clip(values, 1e-15, 1.0)
-    return values / values.sum(axis=1, keepdims=True)
+# Метрики «меньше — лучше». Остальные — «больше — лучше».
+_LOWER_IS_BETTER = {"rmse", "rmsle", "mse", "mae", "mape", "logloss"}
 
 
 def report_metric(y_true, pred, metric: str, classes=None) -> tuple[str, float]:
+    """Человеческая метрика: как её напишут в лидерборде.
+
+    Для классификации pred — матрица вероятностей (колонки = classes); метки получаем
+    как argmax. Для регрессии pred — значения.
+    """
     if metric in ("rmse", "mse", "mae", "mape", "r2", "rmsle"):
-        y, p = np.asarray(y_true, dtype="float64"), np.asarray(pred, dtype="float64")
-        if not np.isfinite(y).all() or not np.isfinite(p).all():
-            raise ValueError("Metric received non-finite values")
+        y = np.asarray(y_true, dtype="float64")
+        p = np.asarray(pred, dtype="float64")
         if metric == "rmse":
             value = np.sqrt(skm.mean_squared_error(y, p))
         elif metric == "mse":
@@ -71,561 +60,299 @@ def report_metric(y_true, pred, metric: str, classes=None) -> tuple[str, float]:
         elif metric == "mape":
             value = skm.mean_absolute_percentage_error(y, p)
         elif metric == "r2":
-            value = skm.r2_score(y, p) if len(y) >= 2 else 0.0
+            value = skm.r2_score(y, p)
         else:
             value = np.sqrt(skm.mean_squared_error(np.log1p(np.clip(y, 0, None)),
                                                    np.log1p(np.clip(p, 0, None))))
         return metric, float(value)
-    proba = _probabilities(pred)
-    classes = np.asarray(classes, dtype=str)
-    y = np.asarray(y_true, dtype=str)
+
+    proba = np.asarray(pred, dtype="float64")
+    classes = np.asarray(classes, dtype=object)
+    y = np.asarray(y_true, dtype=object)
     labels = classes[proba.argmax(axis=1)]
     if metric == "roc_auc":
         if len(classes) == 2:
-            pos = str(positive_class(list(classes)))
-            binary = y == pos
-            value = skm.roc_auc_score(binary, proba[:, list(classes).index(pos)]) if np.unique(binary).size == 2 else 0.5
+            pos = positive_class(list(classes))
+            j = list(classes).index(pos)
+            value = skm.roc_auc_score(y == pos, proba[:, j])
         else:
-            # A small/grouped validation fold may not contain every rare class.
-            aucs = [skm.roc_auc_score(y == c, proba[:, j]) for j, c in enumerate(classes)
-                    if 0 < np.count_nonzero(y == c) < len(y)]
-            value = float(np.mean(aucs)) if aucs else 0.5
+            value = skm.roc_auc_score(y, proba, multi_class="ovr", labels=list(classes))
     elif metric == "logloss":
-        value = skm.log_loss(y, proba, labels=list(classes)) if len(classes) > 1 else 0.0
+        value = skm.log_loss(y, np.clip(proba, 1e-15, 1), labels=list(classes))
     elif metric == "accuracy":
         value = skm.accuracy_score(y, labels)
+    elif metric == "weighted_f1":
+        value = skm.f1_score(y, labels, average="weighted")
     elif metric == "f1" and len(classes) == 2:
-        value = skm.f1_score(y, labels, pos_label=str(positive_class(list(classes))), zero_division=0)
-    else:
-        average = "weighted" if metric == "weighted_f1" else "macro"
-        value = skm.f1_score(y, labels, labels=list(classes), average=average, zero_division=0)
+        value = skm.f1_score(y, labels, pos_label=positive_class(list(classes)), average="binary")
+    else:  # macro_f1, а также «просто F1» для многоклассовой задачи
+        value = skm.f1_score(y, labels, average="macro")
     return metric, float(value)
 
 
 def score_higher_better(y_true, pred, metric: str, classes=None) -> float:
+    """Единая шкала для агента: всегда «больше — лучше».
+
+    Метрики «меньше — лучше» (RMSE, LogLoss, ...) берём со знаком минус —
+    так один и тот же код сравнения гипотез работает для любых задач.
+    """
     name, value = report_metric(y_true, pred, metric, classes)
     return -value if name in _LOWER_IS_BETTER else value
 
 
 @dataclass
 class EvalResult:
-    score: float
+    score: float                              # по шкале «больше — лучше», на всех out-of-fold предсказаниях
     metric_name: str
-    metric_value: float
+    metric_value: float                       # человеческое значение (RMSE или F1)
+    # предсказать test ансамблем фолдовых моделей: значения, метки или вероятности —
+    # ровно то, что нужно писать в ответ (см. TaskData.needs_proba)
     predict_test: Callable[[pd.DataFrame], np.ndarray]
-    fold_scores: list[float] = field(default_factory=list)
-    seconds: float = 0.0
-    oof_predictions: np.ndarray | None = None
-    test_predictions: np.ndarray | None = None
-    oof_mask: np.ndarray | None = None
-    classes: np.ndarray | None = None
-    diagnostics: dict = field(default_factory=dict)
-    feature_config: dict = field(default_factory=dict)
-    model_config: dict = field(default_factory=dict)
-    fold_indices: list[np.ndarray] = field(default_factory=list)
-    y_true: np.ndarray | None = None
-    task: object | None = field(default=None, repr=False)
+    fold_scores: list[float] = field(default_factory=list)  # скор на каждом фолде, та же шкала
+    seconds: float = 0.0                      # сколько заняла оценка — нужно для планирования времени
 
 
 def is_better(new: EvalResult, old: EvalResult, min_se: float = 1.0) -> bool:
-    """Require improvement in the official OOF metric AND paired fold evidence.
+    """Принять новый конфиг, только если он лучше не случайно.
 
-    Averaging fold RMSE/F1 is not the same as scoring all OOF predictions. Checking
-    only fold differences can accept an objectively worse aggregate result.
-    The SE gate is a heuristic; repeated CV selection is not a statistical guarantee.
+    Фолды у всех конфигов одни и те же, поэтому сравниваем попарно: разница по каждому
+    фолду, её среднее должно быть положительным и больше min_se стандартных ошибок.
+    Так мелкие колебания на уровне шума не проходят.
     """
-    if not np.isfinite(new.score) or not np.isfinite(old.score) or new.score <= old.score + 1e-12:
+    diffs = np.asarray(new.fold_scores) - np.asarray(old.fold_scores)
+    if len(diffs) == 0 or len(diffs) != len(old.fold_scores):
+        return new.score > old.score
+    mean = float(diffs.mean())
+    if mean <= 0:
         return False
-    if new.oof_mask is not None and old.oof_mask is not None and not np.array_equal(new.oof_mask, old.oof_mask):
-        return False
-    if not new.fold_scores or len(new.fold_scores) != len(old.fold_scores):
+    if len(diffs) < 2:
         return True
-    diffs = np.asarray(new.fold_scores, dtype=float) - np.asarray(old.fold_scores, dtype=float)
-    if not np.isfinite(diffs).all() or diffs.mean() <= 0:
-        return False
-    se = float(diffs.std(ddof=1) / np.sqrt(len(diffs))) if len(diffs) > 1 else 0.0
-    return bool(diffs.mean() > min_se * se)
+    se = float(diffs.std(ddof=1) / np.sqrt(len(diffs)))
+    return mean > min_se * se
 
 
 def _default_model_config(task_type: str, metric: str = "") -> dict:
     cfg = {
-        "backend": "lgbm" if _HAS_LGBM else ("catboost" if _HAS_CATBOOST else "histgb"),
+        "backend": "lgbm",       # lgbm | histgb
         "n_estimators": 600,
         "learning_rate": 0.05,
-        "depth": 6,
-        "num_leaves": 31,
+        "num_leaves": 63,
         "subsample": 0.9,
         "colsample_bytree": 0.9,
         "min_child_samples": 20,
-        "reg_lambda": 3.0,
+        "reg_lambda": 1.0,
     }
     if task_type == "multiclass":
-        cfg["class_weight"] = None
+        cfg["class_weight"] = None  # None | "balanced" — для Macro F1 балансировка часто помогает
     else:
-        cfg["objective"] = "l1" if metric == "mae" else "regression"
-        cfg["target_transform"] = "log1p" if metric == "rmsle" else "none"
+        # Функция потерь под метрику: MAE оптимизируется l1, остальное — квадратичной.
+        cfg["objective"] = "l1" if metric == "mae" else "regression"   # regression | l1 | huber
+        # Для RMSLE учимся на log1p(y) — тогда квадратичная ошибка и есть RMSLE.
+        cfg["target_transform"] = "log1p" if metric == "rmsle" else "none"  # none | log1p
     return cfg
 
 
 def _build_lgbm(task_type: str, n_classes: int, cfg: dict):
-    params = dict(n_estimators=int(cfg.get("n_estimators", 900)),
-                  learning_rate=float(cfg.get("learning_rate", 0.05)),
-                  num_leaves=int(cfg.get("num_leaves", 63)),
-                  subsample=float(cfg.get("subsample", 0.9)), subsample_freq=1,
-                  colsample_bytree=float(cfg.get("colsample_bytree", 0.9)),
-                  min_child_samples=int(cfg.get("min_child_samples", 20)),
-                  reg_lambda=float(cfg.get("reg_lambda", 3.0)), random_state=SEED,
-                  n_jobs=cpu_threads(), verbosity=-1, deterministic=True, force_col_wise=True)
+    params = dict(
+        n_estimators=cfg.get("n_estimators", 600),
+        learning_rate=cfg.get("learning_rate", 0.05),
+        num_leaves=cfg.get("num_leaves", 63),
+        subsample=cfg.get("subsample", 0.9),
+        subsample_freq=1,
+        colsample_bytree=cfg.get("colsample_bytree", 0.9),
+        min_child_samples=cfg.get("min_child_samples", 20),
+        reg_lambda=cfg.get("reg_lambda", 1.0),
+        random_state=SEED,
+        n_jobs=-1,
+        verbosity=-1,
+    )
     if task_type == "regression":
         objective = cfg.get("objective", "regression")
-        return lgb.LGBMRegressor(objective=objective if objective in ("l1", "huber") else "regression", **params)
-    return lgb.LGBMClassifier(objective="multiclass" if n_classes > 2 else "binary",
-                              class_weight=cfg.get("class_weight"), **params)
-
-
-def _build_catboost(task_type: str, n_classes: int, cfg: dict):
-    params = dict(iterations=int(cfg.get("n_estimators", 900)),
-                  learning_rate=float(cfg.get("learning_rate", 0.05)), depth=int(cfg.get("depth", 6)),
-                  l2_leaf_reg=float(cfg.get("reg_lambda", 3.0)),
-                  bootstrap_type="Bernoulli", subsample=float(cfg.get("subsample", 0.9)),
-                  rsm=float(cfg.get("colsample_bytree", 0.9)), random_seed=SEED,
-                  thread_count=cpu_threads(), allow_writing_files=False, verbose=False)
-    if task_type == "regression":
-        loss = {"l1": "MAE", "huber": "Huber:delta=1.0"}.get(cfg.get("objective"), "RMSE")
-        return CatBoostRegressor(loss_function=loss, **params)
-    if cfg.get("class_weight") == "balanced":
-        params["auto_class_weights"] = "Balanced"
-    return CatBoostClassifier(loss_function="MultiClass" if n_classes > 2 else "Logloss", **params)
+        if objective not in ("regression", "l1", "huber"):
+            objective = "regression"
+        return lgb.LGBMRegressor(objective=objective, **params)
+    objective = "multiclass" if n_classes > 2 else "binary"
+    return lgb.LGBMClassifier(objective=objective, class_weight=cfg.get("class_weight"), **params)
 
 
 def _build_histgb(task_type: str, cfg: dict):
-    from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-    params = dict(learning_rate=float(cfg.get("learning_rate", 0.05)),
-                  max_iter=int(cfg.get("n_estimators", 900)), max_leaf_nodes=int(cfg.get("num_leaves", 63)),
-                  l2_regularization=float(cfg.get("reg_lambda", 3.0)), early_stopping=True,
-                  random_state=SEED, warm_start=True)
+    # Фолбэк на случай, если lightgbm недоступен. Всегда есть в scikit-learn.
+    from sklearn.ensemble import (HistGradientBoostingClassifier,
+                                  HistGradientBoostingRegressor)
+    common = dict(
+        learning_rate=cfg.get("learning_rate", 0.05),
+        max_iter=cfg.get("n_estimators", 600),
+        max_leaf_nodes=cfg.get("num_leaves", 63),
+        l2_regularization=cfg.get("reg_lambda", 1.0),
+        early_stopping=True,
+        random_state=SEED,  # без него внутренний валид случайный и скор плавает от запуска к запуску
+    )
     if task_type == "regression":
-        return HistGradientBoostingRegressor(loss="absolute_error" if cfg.get("objective") == "l1" else "squared_error", **params)
-    return HistGradientBoostingClassifier(class_weight=cfg.get("class_weight"), **params)
+        loss = "absolute_error" if cfg.get("objective") == "l1" else "squared_error"
+        return HistGradientBoostingRegressor(loss=loss, **common)
+    return HistGradientBoostingClassifier(class_weight=cfg.get("class_weight"), **common)
 
 
-def _temporal_candidate(X: pd.DataFrame, test: pd.DataFrame):
-    candidates = []
-    for c in X.columns:
-        name = str(c).lower()
-        if not re.search(r"year|date|time|period|год|дата|месяц", name):
-            continue
-        if re.search(r"built|birth|founded|construction", name):
-            continue
-        train_col, test_col = X[c], test[c]
-        if pd.api.types.is_numeric_dtype(train_col):
-            tr = pd.to_numeric(train_col, errors="coerce")
-            te = pd.to_numeric(test_col, errors="coerce")
-        else:
-            tr = pd.to_datetime(train_col, errors="coerce", utc=True)
-            te = pd.to_datetime(test_col, errors="coerce", utc=True)
-        unique = tr.dropna().nunique()
-        if unique < 3 or tr.isna().any() or te.isna().any() or len(te) == 0:
-            continue
-        if te.min() > tr.max():
-            priority = int(bool(re.search(r"factor|period|дата|date", name)))
-            candidates.append((priority, -unique, str(c), tr))
-    return max(candidates, key=lambda item: item[:3]) if candidates else None
-
-
-def _output_predictions(raw: np.ndarray, task, classes) -> np.ndarray:
-    if task.task_type == "regression" or task.needs_proba:
-        return np.asarray(raw).copy()
-    return np.asarray(classes)[np.asarray(raw).argmax(axis=1)]
-
-
-def _cached_predictor(task, raw: np.ndarray, classes):
-    """Predict the task's test rows (also accepts an ID permutation/subset)."""
-    original = task.test
-    original_ids = original[task.id_col] if task.id_col in original else None
-    unique_ids = original_ids is not None and original_ids.is_unique
-    def predict(test_df: pd.DataFrame) -> np.ndarray:
-        if test_df is original or test_df.equals(original):
-            return _output_predictions(raw, task, classes)
-        if unique_ids and task.id_col in test_df:
-            indexer = pd.Index(original_ids).get_indexer(test_df[task.id_col])
-            if np.all(indexer >= 0):
-                expected = original.iloc[indexer][task.feature_cols].reset_index(drop=True)
-                actual = test_df[task.feature_cols].reset_index(drop=True)
-                if actual.equals(expected):
-                    return _output_predictions(raw[indexer], task, classes)
-        raise ValueError("Cached evaluator predicts only the original task.test rows")
-    return predict
-
-
-def _diagnostics(task, y, oof, mask, classes, validation, feature_importance=None):
-    diagnostics = {"validation": dict(validation), "validated_rows": int(mask.sum()),
-                   "training_rows": len(y), "oof_coverage": float(mask.mean())}
-    if feature_importance:
-        diagnostics["top_features"] = dict(sorted(feature_importance.items(), key=lambda kv: -kv[1])[:12])
-    if task.task_type == "multiclass":
-        yy = np.asarray(y, dtype=str)[mask]
-        pred = np.asarray(classes)[oof[mask].argmax(axis=1)]
-        scores = skm.f1_score(yy, pred, labels=list(classes), average=None, zero_division=0)
-        diagnostics["per_class"] = [{"class": str(c), "f1": float(f), "support": int(np.sum(yy == c))}
-                                    for c, f in zip(classes, scores)]
-        confusion = skm.confusion_matrix(yy, pred, labels=list(classes))
-        pairs = [(int(confusion[i, j]), str(classes[i]), str(classes[j]))
-                 for i in range(len(classes)) for j in range(len(classes)) if i != j and confusion[i, j]]
-        diagnostics["confusions"] = [{"actual": a, "predicted": p, "count": n}
-                                     for n, a, p in sorted(pairs, reverse=True)[:6]]
+def _fit_model(model, Xtr, ytr, Xva, yva, backend: str):
+    """Обучение с ранней остановкой, где бэкенд её поддерживает."""
+    if backend == "lgbm":
+        model.fit(
+            Xtr, ytr,
+            eval_set=[(Xva, yva)],
+            callbacks=[lgb.early_stopping(50, verbose=False), lgb.log_evaluation(0)],
+        )
     else:
-        residual = np.asarray(y, dtype=float)[mask] - np.asarray(oof)[mask]
-        diagnostics["residual"] = {"bias": float(residual.mean()), "median_abs": float(np.median(abs(residual))),
-                                   "p95_abs": float(np.quantile(abs(residual), 0.95))}
-        segments = []
-        frame = task.train.loc[mask]
-        for c in task.cat_cols[:12]:
-            groups = pd.DataFrame({"value": frame[c].astype("string").fillna("__missing__").to_numpy(),
-                                   "error2": residual ** 2}).groupby("value")["error2"].agg(["mean", "size"])
-            groups = groups[groups["size"] >= max(10, int(mask.sum() * 0.005))]
-            for value, row in groups.nlargest(2, "mean").iterrows():
-                segments.append({"feature": c, "value": str(value), "rmse": float(np.sqrt(row["mean"])),
-                                 "support": int(row["size"])})
-        diagnostics["worst_segments"] = sorted(segments, key=lambda s: -s["rmse"])[:8]
-    return diagnostics
+        model.fit(Xtr, ytr)
+    return model
 
 
 class HoldoutEvaluator:
-    def __init__(self, task, n_splits: int | None = None, seed: int = SEED,
-                 seconds_left: Callable[[], float] | None = None):
+    """Фиксированные K фолдов на всю задачу.
+
+    Держим разбиение постоянным: тогда сравнение гипотез честное — меняется только
+    конфиг, а выборка под ногами не плывёт. Предсказание test — среднее по фолдовым
+    моделям, поэтому после выбора конфига ничего не нужно дообучать.
+    """
+
+    def __init__(self, task, n_splits: int | None = None, seed: int = SEED):
         self.task = task
         self.X = task.train[task.feature_cols]
         y = task.train[task.target_col]
         self.y = y.astype("float64") if task.task_type == "regression" else y.astype("string")
-        self.task_type, self.metric, self.needs_proba = task.task_type, task.eval_metric, task.needs_proba
-        self.cat_cols, self.num_cols = task.cat_cols, task.num_cols
-        self.seconds_left = seconds_left or (lambda: float("inf"))
-        self.classes = np.array(sorted(self.y.unique().tolist()), dtype=object) if self.task_type != "regression" else None
-        self.n_classes = len(self.classes) if self.classes is not None else 1
-        n = len(self.X)
-        if n < 2:
-            raise ValueError("Need at least two labeled rows for validation")
-        # Three folds leave compute for diverse models; CV_FOLDS=5 increases precision.
-        requested = n_splits if n_splits is not None else int(os.environ.get("CV_FOLDS", "3"))
-        k = max(2, min(int(requested), n))
-        idx = np.arange(n)
-        mode = os.environ.get("VALIDATION_MODE", "auto").lower()
-        allowed_modes = {"auto", "random", "group", "time", "temporal"}
-        if mode not in allowed_modes:
-            raise ValueError(f"Unknown VALIDATION_MODE={mode!r}; choose auto, random, group, or temporal")
-        self.validation = {"strategy": "random", "folds": k, "seed": seed}
-        temporal = _temporal_candidate(self.X, task.test[task.feature_cols]) if mode in ("auto", "time", "temporal") else None
-        if mode in ("time", "temporal") and temporal is None:
-            raise ValueError(
-                f"VALIDATION_MODE={mode!r} requires a recognizable time column with every test period "
-                "strictly later than all training periods; no such future-period column was found"
-            )
-        if temporal:
-            _, _, column, periods = temporal
-            values = sorted(periods.unique())
-            if len(values) > max(12, k * 4):
-                # Daily timestamps and continuous time columns need useful-sized
-                # validation windows rather than three single-day/single-row folds.
-                windows = [list(window) for window in np.array_split(np.asarray(values, dtype=object), k + 1)][1:]
-            else:
-                windows = [[value] for value in values[-min(k, len(values) - 1):]]
-            self.folds = [(np.flatnonzero((periods < window[0]).to_numpy()),
-                           np.flatnonzero(periods.isin(window).to_numpy())) for window in windows]
-            self.validation = {"strategy": "expanding_time", "column": column,
-                               "folds": len(self.folds), "validation_periods": [
-                                   str(window[0]) if len(window) == 1 else f"{window[0]} .. {window[-1]}"
-                                   for window in windows],
-                               "reason": "All test periods are strictly later than training periods"}
-        else:
-            hashes = pd.util.hash_pandas_object(self.X, index=False).to_numpy()
-            repeated = float(pd.Series(hashes).duplicated(keep=False).mean())
-            groups = np.unique(hashes).size
-            grouped = mode == "group" or (mode == "auto" and repeated >= 0.02 and groups >= 2)
-            if grouped and groups >= 2:
-                k = min(k, groups)
-                if self.task_type == "multiclass":
-                    self.folds = list(StratifiedGroupKFold(k, shuffle=True, random_state=seed).split(idx, self.y, hashes))
-                else:
-                    # Greedy randomized assignment balances exact-duplicate group sizes.
-                    from sklearn.model_selection import GroupKFold
-                    self.folds = list(GroupKFold(k).split(idx, groups=hashes))
-                self.validation = {"strategy": "grouped_duplicates", "folds": k, "seed": seed,
-                                   "duplicate_row_fraction": repeated, "groups": int(groups)}
-            elif self.task_type == "multiclass" and self.y.value_counts().min() >= 2:
-                k = min(k, int(self.y.value_counts().min()))
-                self.folds = list(StratifiedKFold(k, shuffle=True, random_state=seed).split(idx, self.y))
-                self.validation.update(strategy="stratified", folds=k)
-            else:
-                self.folds = list(KFold(k, shuffle=True, random_state=seed).split(idx))
-                self.validation["folds"] = k
-        self.oof_mask = np.zeros(n, dtype=bool)
-        for _, valid in self.folds:
-            self.oof_mask[valid] = True
-        log.info("Validation: %s", self.validation)
+        self.task_type = task.task_type
+        self.metric = task.eval_metric
+        self.needs_proba = task.needs_proba
+        self.cat_cols = task.cat_cols
+        self.num_cols = task.num_cols
 
-    def _check_deadline(self):
-        if self.seconds_left() <= 0:
-            raise TimeoutError("Experiment deadline reached")
+        n_splits = n_splits or int(os.environ.get("CV_FOLDS", 5))
+        idx = np.arange(len(self.X))
+        if task.task_type == "multiclass":
+            self.classes = np.array(sorted(self.y.unique().tolist()), dtype=object)
+            self.n_classes = len(self.classes)
+            # Стратификация невозможна, если в каком-то классе примеров меньше, чем фолдов.
+            if self.y.value_counts().min() >= n_splits:
+                splitter = StratifiedKFold(n_splits, shuffle=True, random_state=seed)
+                self.folds = list(splitter.split(idx, self.y))
+            else:
+                splitter = KFold(n_splits, shuffle=True, random_state=seed)
+                self.folds = list(splitter.split(idx))
+        else:
+            self.classes = None
+            self.n_classes = 1
+            self.folds = list(KFold(n_splits, shuffle=True, random_state=seed).split(idx))
 
     def _backend(self, model_config: dict) -> str:
-        backend = model_config.get("backend", "catboost")
+        backend = model_config.get("backend", "lgbm")
         if backend not in _BACKENDS:
-            raise ValueError(f"Unknown backend: {backend}")
-        if backend == "catboost" and not _HAS_CATBOOST:
-            log.warning("CatBoost unavailable, using fallback: %s", globals().get("_CATBOOST_ERROR", "unknown import error"))
-            backend = "lgbm" if _HAS_LGBM else "histgb"
+            log.warning("Неизвестный бэкенд %r, использую lgbm", backend)
+            backend = "lgbm"
         if backend == "lgbm" and not _HAS_LGBM:
-            log.warning("LightGBM unavailable, using histgb: %s", globals().get("_LGBM_ERROR", "unknown import error"))
             backend = "histgb"
         return backend
 
     def _build(self, backend: str, model_config: dict):
-        if backend == "catboost":
-            return _build_catboost(self.task_type, self.n_classes, model_config)
         if backend == "lgbm":
             return _build_lgbm(self.task_type, self.n_classes, model_config)
         return _build_histgb(self.task_type, model_config)
 
-    @staticmethod
-    def _model_frames(fp, Xtr, Xva, Xte, backend):
-        frames = [Xtr.copy(), Xva.copy() if Xva is not None else None, Xte.copy()]
-        native = [Xtr.columns.get_loc(c) for c in fp.native_columns]
-        if backend == "lgbm":
-            for c in fp.native_columns:
-                cats = sorted(Xtr[c].unique())
-                for frame in frames:
-                    if frame is not None:
-                        frame[c] = pd.Categorical(frame[c], categories=cats)
-        # Raw CSV feature names can contain JSON-special characters rejected by LGBM.
-        names = [f"f{i}" for i in range(Xtr.shape[1])]
-        for frame in frames:
-            if frame is not None:
-                frame.columns = names
-        return (*frames, native)
-
-    def _fit(self, model, Xtr, ytr, Xva, yva, backend, native, early_stopping=True):
-        self._check_deadline()
-        if backend == "catboost":
-            evaluator = self
-            class Deadline:
-                expired = False
-                def after_iteration(self, info):
-                    self.expired = evaluator.seconds_left() <= 0
-                    return not self.expired
-            timer = Deadline()
-            kwargs = {"cat_features": native, "callbacks": [timer]}
-            if early_stopping and Xva is not None:
-                kwargs.update(eval_set=(Xva, yva), early_stopping_rounds=60, use_best_model=True)
-            model.fit(Xtr, ytr, **kwargs)
-            if timer.expired:
-                raise TimeoutError("CatBoost reached experiment deadline")
-        elif backend == "lgbm":
-            def deadline_callback(env):
-                self._check_deadline()
-            deadline_callback.order = 5
-            callbacks = [deadline_callback, lgb.log_evaluation(0)]
-            kwargs = {"callbacks": callbacks}
-            if early_stopping and Xva is not None:
-                kwargs["eval_set"] = [(Xva, yva)]
-                callbacks.append(lgb.early_stopping(60, verbose=False))
-            model.fit(Xtr, ytr, **kwargs)
-        else:
-            from threadpoolctl import threadpool_limits
-            maximum = model.max_iter
-            safe_validation = len(ytr) >= 100 and (self.task_type == "regression" or pd.Series(ytr).value_counts().min() >= 2)
-            model.set_params(early_stopping=bool(early_stopping and safe_validation))
-            # sklearn has no fit callback; warm-start in bounded blocks.
-            with threadpool_limits(limits=cpu_threads()):
-                for upto in range(min(50, maximum), maximum + 50, 50):
-                    self._check_deadline()
-                    target = min(upto, maximum)
-                    model.set_params(max_iter=target)
-                    model.fit(Xtr, ytr)
-                    if model.n_iter_ < target or target == maximum:
-                        break
-        self._check_deadline()
-        return model
-
-    def _predict(self, model, X, log_target):
+    def _predict(self, model, X: pd.DataFrame, log_target: bool) -> np.ndarray:
+        """Регрессия — значения; классификация — вероятности, выровненные по self.classes."""
         if self.task_type == "regression":
-            pred = np.asarray(model.predict(X), dtype=float)
-            return np.expm1(np.clip(pred, -700, 700)) if log_target else pred
-        values = np.asarray(model.predict_proba(X))
+            pred = model.predict(X)
+            return np.expm1(pred) if log_target else pred
+        # В редком случае фолдовая модель могла не увидеть какой-то класс.
+        p = model.predict_proba(X)
         proba = np.zeros((len(X), self.n_classes))
-        pos = {str(c): i for i, c in enumerate(self.classes)}
+        pos = {c: i for i, c in enumerate(self.classes)}
         for j, c in enumerate(model.classes_):
-            proba[:, pos[str(c)]] = values[:, j]
-        return _probabilities(proba)
-
-    @staticmethod
-    def _iterations(model, backend, cfg):
-        if backend == "catboost":
-            return max(1, int(model.tree_count_))
-        if backend == "lgbm":
-            return max(1, int(model.best_iteration_ or cfg.get("n_estimators", 900)))
-        return max(1, int(model.n_iter_))
+            proba[:, pos[c]] = p[:, j]
+        return proba
 
     def evaluate(self, feat_config: dict, model_config: dict) -> EvalResult:
         started = time.monotonic()
-        self._check_deadline()
         backend = self._backend(model_config)
-        features = copy.deepcopy(feat_config)
-        if backend == "histgb" and features.get("cat_encoding", "native") == "native":
-            features["cat_encoding"] = "ordinal"
-        log_target = self.task_type == "regression" and model_config.get("target_transform") == "log1p" and self.y.min() >= 0
+        log_target = (self.task_type == "regression"
+                      and model_config.get("target_transform") == "log1p" and self.y.min() >= 0)
         y_fit = np.log1p(self.y) if log_target else self.y
-        shape = (len(self.X),) if self.task_type == "regression" else (len(self.X), self.n_classes)
-        oof = np.full(shape, np.nan)
-        test_preds, fold_scores, iterations, durations = [], [], [], []
-        importance = {}
-        X_test = self.task.test[self.task.feature_cols]
-        for fold_number, (tr_idx, va_idx) in enumerate(self.folds, 1):
-            self._check_deadline()
-            fold_started = time.monotonic()
-            log.info("Fold %d/%d starting: backend=%s train=%d valid=%d threads=%d",
-                     fold_number, len(self.folds), backend, len(tr_idx), len(va_idx), cpu_threads())
+
+        if self.task_type == "regression":
+            oof = np.zeros(len(self.X))
+        else:
+            oof = np.zeros((len(self.X), self.n_classes))
+        fold_scores: list[float] = []
+        fitted = []  # (пайплайн фичей, колонки, модель) по каждому фолду — для предсказания test
+
+        for tr_idx, va_idx in self.folds:
             ytr, yva = y_fit.iloc[tr_idx], y_fit.iloc[va_idx]
-            fp = FeaturePipeline(self.cat_cols, self.num_cols, features, self.task_type)
+            fp = FeaturePipeline(self.cat_cols, self.num_cols, feat_config, self.task_type)
             Xtr = fp.fit_transform(self.X.iloc[tr_idx], ytr)
-            Xva, Xte = fp.transform(self.X.iloc[va_idx]), fp.transform(X_test)
-            feature_names = list(Xtr.columns)
-            Xtr, Xva, Xte, native = self._model_frames(fp, Xtr, Xva, Xte, backend)
-            constant = ytr.nunique() == 1
-            if constant:
-                if self.task_type == "regression":
-                    value = float(np.expm1(ytr.iloc[0]) if log_target else ytr.iloc[0])
-                    pred, test_pred = np.full(len(va_idx), value), np.full(len(Xte), value)
-                else:
-                    row = np.zeros(self.n_classes)
-                    row[list(self.classes).index(str(ytr.iloc[0]))] = 1.0
-                    pred, test_pred = np.tile(row, (len(va_idx), 1)), np.tile(row, (len(Xte), 1))
-                iterations.append(1)
-            else:
-                model = self._fit(self._build(backend, model_config), Xtr, ytr, Xva, yva, backend, native)
-                pred, test_pred = self._predict(model, Xva, log_target), self._predict(model, Xte, log_target)
-                iterations.append(self._iterations(model, backend, model_config))
-                values = getattr(model, "feature_importances_", None)
-                if values is not None:
-                    scale = float(np.sum(values)) or 1.0
-                    for c, v in zip(feature_names, values):
-                        importance[c] = importance.get(c, 0.0) + float(v) / scale / len(self.folds)
+            # Выравниваем колонки на случай, если one-hot дал разный набор на train/valid.
+            Xva = fp.transform(self.X.iloc[va_idx]).reindex(columns=Xtr.columns, fill_value=0)
+
+            model = _fit_model(self._build(backend, model_config), Xtr, ytr, Xva, yva, backend)
+            pred = self._predict(model, Xva, log_target)
             oof[va_idx] = pred
-            test_preds.append(test_pred)
-            fold_scores.append(score_higher_better(self.y.iloc[va_idx].to_numpy(), pred, self.metric, self.classes))
-            durations.append(time.monotonic() - fold_started)
-            metric_value = -fold_scores[-1] if self.metric in _LOWER_IS_BETTER else fold_scores[-1]
-            log.info("Fold %d/%d complete: %s=%.6f best_iterations=%d seconds=%.1f remaining=%.0f",
-                     fold_number, len(self.folds), self.metric, metric_value, iterations[-1],
-                     durations[-1], self.seconds_left())
-        raw_test = np.mean(test_preds, axis=0)
-        refitted = False
-        # Temporal folds omit the latest labeled period from some training sets.
-        # Refit on all labels when the measured budget can afford one more fit.
-        estimated_refit = max(durations) * len(self.X) / min(len(tr) for tr, _ in self.folds)
-        if os.environ.get("FULL_REFIT", "1") != "0" and self.seconds_left() > estimated_refit * 1.3:
-            try:
-                log.info("Full refit starting: backend=%s rows=%d iterations=%d estimated_seconds=%.1f",
-                         backend, len(self.X), int(np.median(iterations)), estimated_refit)
-                refit_started = time.monotonic()
-                fp = FeaturePipeline(self.cat_cols, self.num_cols, features, self.task_type)
-                Xtr, Xte = fp.fit_transform(self.X, y_fit), fp.transform(X_test)
-                Xtr, _, Xte, native = self._model_frames(fp, Xtr, None, Xte, backend)
-                cfg = {**model_config, "n_estimators": int(np.median(iterations))}
-                if y_fit.nunique() > 1:
-                    model = self._fit(self._build(backend, cfg), Xtr, y_fit, None, None, backend, native, early_stopping=False)
-                    full_pred = self._predict(model, Xte, log_target)
-                    # Future prediction uses the freshest full-data fit. On random CV,
-                    # average it with fold bagging for lower prediction variance.
-                    raw_test = full_pred if self.validation["strategy"] == "expanding_time" else 0.5 * (raw_test + full_pred)
-                    refitted = True
-                    log.info("Full refit complete in %.1fs", time.monotonic() - refit_started)
-            except TimeoutError:
-                log.info("Full refit exceeded remaining budget; retain cached fold predictions")
-            except Exception:
-                log.exception("Optional full refit failed; retain cached fold predictions")
-        mask = self.oof_mask.copy()
-        y_true = self.y.to_numpy(dtype=float if self.task_type == "regression" else object)
-        score = score_higher_better(y_true[mask], oof[mask], self.metric, self.classes)
-        name, value = report_metric(y_true[mask], oof[mask], self.metric, self.classes)
-        diagnostics = _diagnostics(self.task, y_true, oof, mask, self.classes, self.validation, importance)
-        diagnostics.update(backend=backend, full_refit=refitted, best_iterations=iterations,
-                           cpu_threads=cpu_threads())
+            fold_scores.append(score_higher_better(self.y.iloc[va_idx].to_numpy(), pred,
+                                                   self.metric, self.classes))
+            fitted.append((fp, list(Xtr.columns), model))
+
+        y_true = self.y.to_numpy() if self.task_type == "regression" else self.y.to_numpy(dtype=object)
+        score = score_higher_better(y_true, oof, self.metric, self.classes)
+        name, value = report_metric(y_true, oof, self.metric, self.classes)
+
+        def predict_test(test_df: pd.DataFrame) -> np.ndarray:
+            X_test = test_df[self.task.feature_cols]
+            preds = [self._predict(m, fp.transform(X_test).reindex(columns=cols, fill_value=0), log_target)
+                     for fp, cols, m in fitted]
+            avg = np.mean(preds, axis=0)
+            if self.task_type == "regression" or self.needs_proba:
+                return avg
+            return self.classes[avg.argmax(axis=1)]
+
         return EvalResult(score=score, metric_name=name, metric_value=value,
-                          predict_test=_cached_predictor(self.task, raw_test, self.classes),
-                          fold_scores=fold_scores, seconds=time.monotonic() - started,
-                          oof_predictions=oof, test_predictions=raw_test, oof_mask=mask,
-                          classes=self.classes, diagnostics=diagnostics, feature_config=copy.deepcopy(features),
-                          model_config={**copy.deepcopy(model_config), "backend": backend},
-                          fold_indices=[v.copy() for _, v in self.folds],
-                          y_true=y_true, task=self.task)
-
-    def blend(self, first: EvalResult, second: EvalResult, weight: float = 0.5) -> EvalResult:
-        return blend_evaluations(first, second, weight)
-
-
-def blend_evaluations(first: EvalResult, second: EvalResult, weight: float = 0.5) -> EvalResult:
-    """Blend cached raw predictions and measure the blend on the same OOF rows."""
-    if not 0 <= weight <= 1:
-        raise ValueError("Blend weight must be in [0, 1]")
-    if first.task is None or first.task is not second.task or first.metric_name != second.metric_name:
-        raise ValueError("Only results from the same task can be blended")
-    if any(v is None for v in (first.oof_predictions, second.oof_predictions,
-                                first.test_predictions, second.test_predictions, first.oof_mask, second.oof_mask)):
-        raise ValueError("Blend requires cached OOF and test predictions")
-    if not np.array_equal(first.oof_mask, second.oof_mask) or len(first.fold_indices) != len(second.fold_indices):
-        raise ValueError("Blend requires the same validation folds")
-    if any(not np.array_equal(a, b) for a, b in zip(first.fold_indices, second.fold_indices)):
-        raise ValueError("Blend requires identical validation row indices")
-    if first.classes is not None and not np.array_equal(first.classes, second.classes):
-        raise ValueError("Blend requires identical class order")
-    if (first.oof_predictions.shape != second.oof_predictions.shape
-            or first.test_predictions.shape != second.test_predictions.shape):
-        raise ValueError("Blend requires matching prediction shapes")
-    oof = weight * first.oof_predictions + (1 - weight) * second.oof_predictions
-    test = weight * first.test_predictions + (1 - weight) * second.test_predictions
-    mask, y, classes = first.oof_mask, first.y_true, first.classes
-    name, value = report_metric(y[mask], oof[mask], first.metric_name, classes)
-    score = score_higher_better(y[mask], oof[mask], name, classes)
-    folds = [score_higher_better(y[idx], oof[idx], name, classes) for idx in first.fold_indices]
-    diagnostics = _diagnostics(first.task, y, oof, mask, classes, first.diagnostics.get("validation", {}))
-    diagnostics["backend"] = "blend"
-    diagnostics["components"] = [{"metric_value": ev.metric_value,
-                                   "backend": ev.model_config.get("backend", "unknown")}
-                                  for ev in (first, second)]
-    components = [{"features": copy.deepcopy(ev.feature_config), "model": copy.deepcopy(ev.model_config)}
-                  for ev in (first, second)]
-    config = {"backend": "blend", "weight": weight, "components": components}
-    return EvalResult(score, name, value, _cached_predictor(first.task, test, classes), folds,
-                      oof_predictions=oof, test_predictions=test, oof_mask=mask.copy(), classes=classes,
-                      diagnostics=diagnostics, model_config=config, fold_indices=first.fold_indices,
-                      y_true=y, task=first.task)
+                          predict_test=predict_test, fold_scores=fold_scores,
+                          seconds=time.monotonic() - started)
 
 
 def default_configs(task_type: str, metric: str = "") -> tuple[dict, dict]:
+    """Стартовая точка цикла: безопасный конфиг фичей и модели."""
     from .features import DEFAULT_FEATURE_CONFIG
-    return copy.deepcopy(DEFAULT_FEATURE_CONFIG), _default_model_config(task_type, metric)
+    return dict(DEFAULT_FEATURE_CONFIG), _default_model_config(task_type, metric)
 
+
+# --- Сильный путь ядра на AutoGluon (опционально, включается переменной окружения) ---
 
 def train_autogluon(task, time_limit: int) -> np.ndarray | None:
-    """Optional compatibility helper; never replaces validated OOF model selection."""
+    """Обучить AutoGluon и вернуть предсказания на test.
+
+    AutoGluon сам делает препроцессинг и кросс-валидацию, поэтому даёт сильный
+    базовый результат почти без ручной настройки. Возвращаем None, если он
+    недоступен или не уложился, — тогда остаётся результат LightGBM-ядра.
+    """
     try:
         from autogluon.tabular import TabularPredictor
-        metric = {"rmse": "root_mean_squared_error", "mse": "mean_squared_error", "mae": "mean_absolute_error",
-                  "r2": "r2", "macro_f1": "f1_macro", "weighted_f1": "f1_weighted", "f1": "f1",
-                  "accuracy": "accuracy", "roc_auc": "roc_auc", "logloss": "log_loss"}.get(task.eval_metric)
-        if metric is None:
-            return None
-        problem = "regression" if task.task_type == "regression" else ("binary" if task.train[task.target_col].nunique() == 2 else "multiclass")
-        predictor = TabularPredictor(label=task.target_col, problem_type=problem, eval_metric=metric).fit(
-            task.train[task.feature_cols + [task.target_col]], time_limit=time_limit,
-            presets="medium_quality", num_cpus=cpu_threads(), verbosity=1)
-        if task.needs_proba:
-            proba = predictor.predict_proba(task.test[task.feature_cols])
-            classes = sorted(task.train[task.target_col].astype(str).unique())
-            proba.columns = proba.columns.astype(str)
-            return proba.reindex(columns=classes).to_numpy()
-        return predictor.predict(task.test[task.feature_cols]).to_numpy()
     except Exception:
-        log.exception("Optional AutoGluon helper failed")
+        log.info("AutoGluon недоступен, пропускаю сильный путь")
+        return None
+
+    ag_metrics = {"rmse": "root_mean_squared_error", "mse": "mean_squared_error",
+                  "mae": "mean_absolute_error", "mape": "mean_absolute_percentage_error",
+                  "r2": "r2", "rmsle": "root_mean_squared_error", "macro_f1": "f1_macro",
+                  "weighted_f1": "f1_weighted", "f1": "f1", "accuracy": "accuracy",
+                  "roc_auc": "roc_auc", "logloss": "log_loss"}
+    eval_metric = ag_metrics.get(task.eval_metric, "root_mean_squared_error")
+    n_classes = task.train[task.target_col].nunique()
+    problem = "regression" if task.task_type == "regression" else ("binary" if n_classes == 2 else "multiclass")
+
+    train_df = task.train[task.feature_cols + [task.target_col]]
+    try:
+        predictor = TabularPredictor(
+            label=task.target_col, problem_type=problem, eval_metric=eval_metric,
+        ).fit(train_df, time_limit=time_limit, presets="medium_quality", verbosity=1)
+        preds = predictor.predict(task.test[task.feature_cols])
+        log.info("AutoGluon обучен, лучшая модель на валидации: %s", predictor.model_best)
+        return preds.to_numpy()
+    except Exception as e:  # ядро на бустинге всё равно уже дало валидный сабмит
+        log.warning("AutoGluon упал (%s), остаёмся на LightGBM-ядре", e)
         return None

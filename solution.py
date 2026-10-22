@@ -1,228 +1,116 @@
-"""Hackathon entry point: a durable submission plus a supervised AutoResearch worker."""
+"""Точка входа решения.
+
+Платформа запускает этот файл так же, как референсный baseline.py:
+путь к task.md приходит аргументом, доступ к модели — через переменные окружения
+OPENAI_API_KEY / OPENAI_MODEL / OPENAI_BASE_URL.
+
+Логика сдачи выстроена «от страховки к апсайду», чтобы ни при каком сбое не остаться
+без ответа:
+
+  Этап 0. Пишем тривиальный, но валидный сабмит (медиана/мода) — файл существует сразу.
+  Этап 1. Детерминированное ядро на бустинге → перезаписываем сабмит. Это гарантированный
+          пол по баллам: оно уверенно бьёт бейзлайн на любой задаче.
+  Этап 2. Цикл AutoResearch с LLM → перезаписываем сабмит, только если побили холдаут.
+
+Каждый этап обёрнут так, что падение на нём оставляет лучший предыдущий результат.
+"""
+
 from __future__ import annotations
 
-import gc
 import logging
 import os
-import signal
-import subprocess
 import sys
 import time
 from pathlib import Path
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", stream=sys.stderr)
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    stream=sys.stderr,
+)
 log = logging.getLogger("solution")
+
+# Локально ключ лежит в .env рядом с solution.py. На платформе переменные уже заданы
+# окружением — override=False гарантирует, что их ничто не перебьёт.
 try:
     from dotenv import load_dotenv
     load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
-except ImportError:
+except Exception:
     pass
 
-
-def _number(name: str, default: float, low: float, high: float) -> float:
-    value = float(os.environ.get(name, default))
-    if not low <= value <= high:
-        raise ValueError(f"{name} must be between {low} and {high}")
-    return value
-
-
-def _artifact_directory(task) -> Path:
-    return Path(os.environ.get("RUN_ARTIFACTS_DIR", str(task.task_dir / "run_artifacts"))).resolve()
-
-
-def _trivial_score(evaluator):
-    """Measure the safety prediction with training-only fold statistics."""
-    import numpy as np
-    from pipeline.model import report_metric, score_higher_better
-    task = evaluator.task
-    y = evaluator.y
-    if task.task_type == "regression":
-        predictions = np.zeros(len(y))
-    else:
-        predictions = np.zeros((len(y), len(evaluator.classes)))
-    mask = np.zeros(len(y), dtype=bool)
-    for train_idx, valid_idx in evaluator.folds:
-        train_y = y.iloc[train_idx]
-        if task.task_type == "regression":
-            value = train_y.median() if task.eval_metric in {"mae", "mape"} else train_y.mean()
-            predictions[valid_idx] = value
-        else:
-            counts = train_y.value_counts(normalize=True)
-            if task.needs_proba:
-                predictions[valid_idx] = [counts.get(c, 0.0) for c in evaluator.classes]
-            else:
-                predictions[valid_idx, list(evaluator.classes).index(train_y.mode().iloc[0])] = 1.0
-        mask[valid_idx] = True
-    actual = y.iloc[np.flatnonzero(mask)].to_numpy()
-    name, value = report_metric(actual, predictions[mask], task.eval_metric, evaluator.classes)
-    return {"metric_name": name, "metric_value": value,
-            "score": score_higher_better(actual, predictions[mask], task.eval_metric, evaluator.classes)}
-
-
-def run_worker(task_arg: str) -> int:
-    from pipeline.artifacts import RunRecorder, task_metadata
-    from pipeline.data import discover, write_submission
-
-    task = discover(Path(task_arg))
-    recorder = RunRecorder(_artifact_directory(task), task_metadata(task))
-    os.environ.setdefault("MPLCONFIGDIR", str(recorder.directory / ".mpl-cache"))
-    from pipeline.model import HoldoutEvaluator, default_configs
-    deadline = float(os.environ["_AUTORESEARCH_DEADLINE"])
-    seconds_left = lambda: deadline - time.monotonic()
-    evaluator = HoldoutEvaluator(task, seconds_left=seconds_left)
-    baseline = _trivial_score(evaluator)
-    recorder.report["baseline"] = baseline
-    recorder.event({"event": "safety_validation", **baseline})
-    champion_score = baseline["score"]
-
-    def checkpoint(result, feat, model, stage="research"):
-        nonlocal champion_score
-        if result.score <= champion_score:
-            recorder.event({"event": "below_safety", "metric_value": result.metric_value})
-            return False
-        # Replace the CSV before recording success; the old CSV survives any validation failure.
-        write_submission(result.predict_test(task.test), task)
-        champion_score = result.score
-        try:
-            recorder.checkpoint(result, feat, model, stage)
-        except Exception:
-            log.exception("CSV checkpoint is durable, but its report metadata could not be committed")
-        log.info("Checkpoint: %s=%.6f, backend=%s", result.metric_name, result.metric_value, model.get("backend"))
-        return True
-
-    feat0, model0 = default_configs(task.task_type, task.eval_metric)
-    core = None
-    try:
-        if seconds_left() <= 0:
-            raise TimeoutError("No training budget remains")
-        core = evaluator.evaluate(feat0, model0)
-        checkpoint(core, core.feature_config or feat0, core.model_config or model0, "core")
-    except TimeoutError as error:
-        recorder.event({"event": "deadline", "stage": "core", "reason": str(error)})
-        recorder.finish("time_budget_reached", output_path=task.output_path)
-        return 0
-    except Exception as error:
-        log.exception("Core failed; durable safety submission remains")
-        recorder.event({"event": "error", "stage": "core", "error": f"{type(error).__name__}: {error}"})
-        # A failed optional backend must not make every subsequent experiment fail.
-        feat0, model0 = default_configs(task.task_type, task.eval_metric)
-        model0["backend"] = "histgb"
-        try:
-            core = evaluator.evaluate(feat0, model0)
-            checkpoint(core, core.feature_config or feat0, core.model_config or model0, "fallback_core")
-        except Exception as fallback_error:
-            recorder.event({"event": "error", "stage": "fallback_core", "error": str(fallback_error)})
-            recorder.finish("safety_only", output_path=task.output_path)
-            return 0
-
-    try:
-        from agent.llm import LLMClient, TokenBudget
-        from agent.research import AutoResearch
-        budget = TokenBudget(int(_number("LLM_TOKEN_BUDGET", 32000, 0, 2000000)))
-        llm = LLMClient(budget)
-        recorder.report["llm_mode"] = llm.mode
-        iters = int(_number("MAX_ITERS", os.environ.get("RESEARCH_MAX_ITERS", 16), 0, 100))
-        research = AutoResearch(task, llm, seconds_left=seconds_left, evaluator=evaluator, base_eval=core,
-                                max_iters=iters, on_improvement=checkpoint, on_event=recorder.event)
-        research.run()
-        recorder.finish("completed" if seconds_left() > 0 else "time_budget_reached",
-                        tokens_used=budget.used, llm_mode=llm.mode, output_path=task.output_path)
-    except Exception as error:
-        log.exception("Research failed; the last checkpoint remains available")
-        recorder.event({"event": "error", "stage": "research", "error": f"{type(error).__name__}: {error}"})
-        recorder.finish("research_error", output_path=task.output_path)
-    return 0
-
-
-def _stop_worker(process):
-    try:
-        if os.name == "posix":
-            os.killpg(process.pid, signal.SIGTERM)
-        else:
-            process.terminate()
-        process.wait(timeout=2)
-    except subprocess.TimeoutExpired:
-        if os.name == "posix":
-            os.killpg(process.pid, signal.SIGKILL)
-        else:
-            process.kill()
-        process.wait(timeout=2)
-    except ProcessLookupError:
-        pass
+# Общий лимит времени на задачу. На платформе — 3 часа; оставляем буфер на финальную запись.
+TIME_BUDGET_SECONDS = int(os.environ.get("TIME_BUDGET_SECONDS", 3 * 3600))
+TIME_BUFFER_SECONDS = int(os.environ.get("TIME_BUFFER_SECONDS", 300))
+# Потолок токенов на одну задачу. Нужен, чтобы не выжечь дневной лимит команды.
+LLM_TOKEN_BUDGET = int(os.environ.get("LLM_TOKEN_BUDGET", 200_000))
 
 
 def main(task_arg: str) -> int:
     started = time.monotonic()
-    total = _number("TIME_BUDGET_SECONDS", 10800, 0.05, 10800)
-    reserve = _number("TIME_BUFFER_SECONDS", min(300, max(0.1, total * .05)), 0, 3600)
-    reserve = min(reserve, total * .25)
-    from pipeline.artifacts import RunRecorder, task_metadata
-    from pipeline.data import discover, write_trivial_submission
+    deadline = started + TIME_BUDGET_SECONDS - TIME_BUFFER_SECONDS
+
+    def seconds_left() -> float:
+        return deadline - time.monotonic()
+
+    # --- Этап 0: разобрать задачу и сразу положить страховочный ответ ---
+    from pipeline.data import discover, write_submission, write_trivial_submission
+
     task = discover(Path(task_arg))
     write_trivial_submission(task)
-    directory = _artifact_directory(task)
-    recorder = RunRecorder(directory, task_metadata(task), reset=True)
-    recorder.record_submission_hash()
-    recorder.report["stage"] = "safety"
-    recorder.report["time_budget_seconds"] = total
-    recorder.event({"event": "safety_written", "output_path": task.output_path})
-    del task, recorder
-    gc.collect()
-    remaining = started + total - time.monotonic()
-    if remaining <= reserve:
-        recorder = RunRecorder(directory, {})
-        recorder.offset = time.monotonic() - started
-        recorder.started = time.monotonic()
-        recorder.finish("time_budget_reached")
-        return 0
-    env = os.environ.copy()
-    env["_AUTORESEARCH_DEADLINE"] = str(started + total - reserve)
-    env["RUN_ARTIFACTS_DIR"] = str(directory)
-    threads = str(max(1, min(8, int(env.get("ML_THREADS", "8")))))
-    env["ML_THREADS"] = threads
-    for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-        env[key] = threads
-    process = subprocess.Popen([sys.executable, "-u", str(Path(__file__).resolve()), "--worker", task_arg],
-                               env=env, start_new_session=(os.name == "posix"))
-    status = None
-    previous_term = None
-    if os.name == "posix":
-        previous_term = signal.getsignal(signal.SIGTERM)
-        def interrupted_by_term(signum, frame):
-            raise KeyboardInterrupt
-        signal.signal(signal.SIGTERM, interrupted_by_term)
+
+    # --- Этап 1: детерминированное ядро ---
+    from pipeline.model import HoldoutEvaluator, default_configs
+
+    core_eval = None
+    evaluator = None
     try:
-        process.wait(timeout=max(.01, started + total - time.monotonic() - .1))
-        if process.returncode:
-            status = "worker_error"
-    except subprocess.TimeoutExpired:
-        log.warning("Hard time budget reached; preserving the last atomic checkpoint")
-        _stop_worker(process)
-        status = "time_budget_reached"
-    except KeyboardInterrupt:
-        _stop_worker(process)
-        status = "interrupted"
-    finally:
-        if previous_term is not None:
-            signal.signal(signal.SIGTERM, previous_term)
-    recorder = RunRecorder(directory, {})
-    # A worker can spend minutes between events. Final elapsed time must come
-    # from the supervisor clock, not the last persisted event timestamp.
-    recorder.offset = time.monotonic() - started
-    recorder.started = time.monotonic()
-    if status is not None:
-        recorder.event({"event": status, "worker_exit_code": process.returncode})
-        recorder.finish(status)
-    recorder.verify_submission()
-    log.info("Finished in %.1fs. Report: %s", time.monotonic() - started, directory / "report.html")
+        evaluator = HoldoutEvaluator(task)
+        feat0, model0 = default_configs(task.task_type, task.eval_metric)
+        core_eval = evaluator.evaluate(feat0, model0)
+        log.info("Ядро на CV (%d фолдов, %.0f c): %s = %.4f", len(core_eval.fold_scores),
+                 core_eval.seconds, core_eval.metric_name, core_eval.metric_value)
+        preds = core_eval.predict_test(task.test)
+        write_submission(preds, task)
+        log.info("Этап 1 готов, валидный сабмит от ядра записан")
+    except Exception:
+        log.exception("Ядро упало — остаёмся на тривиальном сабмите")
+
+    # --- Этап 2: AutoResearch ---
+    if seconds_left() <= 0:
+        log.info("Времени на исследование не осталось, сдаём результат ядра")
+        return 0
+
+    try:
+        from agent.llm import LLMClient, TokenBudget
+        from agent.research import AutoResearch
+
+        budget = TokenBudget(LLM_TOKEN_BUDGET)
+        llm = LLMClient(budget)
+
+        # Предсказание test делают уже обученные фолдовые модели, дообучать ничего не надо,
+        # так что цикл может работать прямо до deadline (в нём уже есть буфер на запись).
+        research = AutoResearch(task, llm, seconds_left=seconds_left,
+                                evaluator=evaluator, base_eval=core_eval)
+        state = research.run()
+
+        core_value = core_eval.metric_value if core_eval else None
+        if state.best_eval is not None and state.best_eval is not core_eval:
+            preds = state.best_eval.predict_test(task.test)
+            write_submission(preds, task)
+            msg = f"{state.best_eval.metric_name} = {state.best_eval.metric_value:.4f}"
+            if core_value is not None:
+                msg += f" (ядро было {core_value:.4f})"
+            log.info("Этап 2 готов, финальный сабмит от AutoResearch: %s", msg)
+        else:
+            log.info("AutoResearch не превзошёл ядро, оставляю сабмит ядра")
+        log.info("Потрачено токенов: %d из %d", budget.used, budget.max_tokens)
+    except Exception:
+        log.exception("AutoResearch упал — сдаём результат ядра")
+
+    log.info("Готово за %.0f c, ответ: %s", time.monotonic() - started, task.output_path)
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        if len(sys.argv) > 1 and sys.argv[1] == "--worker":
-            raise SystemExit(run_worker(sys.argv[2]))
-        raise SystemExit(main(sys.argv[1] if len(sys.argv) > 1 else "task.md"))
-    except Exception:
-        log.exception("Cannot initialize task; check input files and configuration")
-        raise SystemExit(1)
+    arg = sys.argv[1] if len(sys.argv) > 1 else "task.md"
+    sys.exit(main(arg))

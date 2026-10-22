@@ -17,9 +17,3 @@ AutogluonModels/
 .DS_Store
 .vscode/
 .idea/
-
-# Run artifacts and local development
-run_artifacts/
-dist/
-.pytest_cache/
-*.egg-info/
