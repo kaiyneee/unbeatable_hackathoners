@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 import pandas as pd
 
 from agent.llm import LLMClient, SYSTEM_PROMPT, TokenBudget, _extract_json
-from agent.research import AutoResearch, _apply_hypothesis, _data_summary, _temporal_combinations, _portfolio
+from agent.research import AutoResearch, _apply_hypothesis, _data_summary, _temporal_combinations, _portfolio, _config_key
 from pipeline.model import EvalResult, default_configs
 
 
@@ -136,7 +136,7 @@ class LLMTest(unittest.TestCase):
         self.assertEqual(budget.used, 0)
 
     @staticmethod
-    def live_client(budget=100000):
+    def live_client(budget=100000, reasoning_effort=None):
         calls = []
         def create(**kwargs):
             calls.append(kwargs)
@@ -146,10 +146,14 @@ class LLMTest(unittest.TestCase):
         factory = Mock(return_value=sdk)
         environment = {"OPENAI_API_KEY": "unit-test-placeholder", "OPENAI_MODEL": "qwen-test",
                        "OPENAI_BASE_URL": "https://qwen.test.invalid/v1"}
+        if reasoning_effort is not None:
+            environment["LLM_REASONING_EFFORT"] = reasoning_effort
         with patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
             client = LLMClient(TokenBudget(budget), mode="live")
         factory.assert_called_once()
         assert factory.call_args.kwargs["base_url"] == environment["OPENAI_BASE_URL"]
+        assert factory.call_args.kwargs["timeout"] == 120.0
+        assert factory.call_args.kwargs["max_retries"] == 0
         assert client.mode == "live"
         return client, calls
 
@@ -159,9 +163,70 @@ class LLMTest(unittest.TestCase):
         self.assertEqual(client.budget.used, 30)
         self.assertEqual(len(calls), 1)
         self.assertGreater(calls[0]["max_tokens"], 0)
-        self.assertLessEqual(calls[0]["max_tokens"], 768)
+        self.assertLessEqual(calls[0]["max_tokens"], 4096)
         self.assertLessEqual(calls[0]["timeout"], 0.5)
         self.assertIn("недоверенные", SYSTEM_PROMPT)
+
+    def test_default_reasoning_effort_sends_exact_none_option(self):
+        client,calls=self.live_client()
+        self.assertEqual(client.propose("context",seconds_left=1)["source"],"live")
+        self.assertEqual(calls[0]["extra_body"],{"reasoning":{"effort":"none"}})
+        self.assertEqual(client.last_events[0]["requested_reasoning_effort"],"none")
+
+    def test_auto_reasoning_effort_omits_body_extension(self):
+        client,calls=self.live_client(reasoning_effort="auto")
+        self.assertEqual(client.propose("context",seconds_left=1)["source"],"live")
+        self.assertNotIn("extra_body",calls[0])
+        self.assertEqual(client.last_events[0]["requested_reasoning_effort"],"auto")
+
+    def test_supported_reasoning_efforts_are_forwarded_and_invalid_value_is_not_disclosed(self):
+        for effort in ("none","minimal","low","medium","high"):
+            with self.subTest(effort=effort):
+                client,calls=self.live_client(reasoning_effort=effort)
+                client.propose("context",seconds_left=1)
+                self.assertEqual(calls[0]["extra_body"],{"reasoning":{"effort":effort}})
+        factory=Mock()
+        with patch.dict(os.environ,{"LLM_REASONING_EFFORT":"private-invalid-marker"},clear=True),patch.dict(sys.modules,{"openai":SimpleNamespace(OpenAI=factory)}):
+            with self.assertRaises(ValueError) as caught:
+                LLMClient(TokenBudget(10000),mode="live")
+        factory.assert_not_called()
+        self.assertIn("LLM_REASONING_EFFORT",str(caught.exception))
+        self.assertNotIn("private-invalid-marker",str(caught.exception))
+
+    def test_reasoning_effort_is_recorded_on_request_errors_without_exception_text(self):
+        client,_=self.live_client(reasoning_effort="none")
+        def fail(**kwargs):
+            raise TimeoutError("private-error-marker")
+        client._client.chat.completions.create=fail
+        self.assertEqual(client.propose("context",seconds_left=1)["source"],"fallback")
+        self.assertTrue(all(event["requested_reasoning_effort"]=="none" for event in client.last_events))
+        self.assertNotIn("private-error-marker",json.dumps(client.last_events))
+
+    def test_full_context_request_has_4096_completion_and_120_second_ceiling(self):
+        client, calls = self.live_client()
+        self.assertEqual(client.propose("full research context", seconds_left=1000)["source"], "live")
+        self.assertEqual(calls[0]["max_tokens"], 4096)
+        self.assertGreater(calls[0]["timeout"], 30)
+        self.assertLessEqual(calls[0]["timeout"], 120)
+        self.assertEqual(client.budget.used, 30)
+
+    def test_full_context_unknown_timeout_keeps_reserve_and_cannot_retry_over_budget(self):
+        client, calls = self.live_client(32000)
+        input_reserve = 19383
+        context = "x" * (input_reserve - len(SYSTEM_PROMPT.encode("utf-8")) - 256)
+        def fail(**kwargs):
+            calls.append(kwargs)
+            raise TimeoutError("unknown server usage")
+        client._client.chat.completions.create = fail
+        hypothesis = client.propose(context, seconds_left=500)
+        self.assertEqual(hypothesis["source"], "fallback")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["max_tokens"], 4096)
+        self.assertGreater(calls[0]["timeout"], 30)
+        self.assertEqual(client.budget.used, input_reserve + 4096)
+        self.assertEqual(client.budget.left, 32000 - input_reserve - 4096)
+        self.assertEqual([e["kind"] for e in client.last_events], ["llm_error", "llm_budget"])
+        self.assertLessEqual(client.budget.used, client.budget.max_tokens)
 
     def test_input_reserve_prevents_overspending_tiny_budget(self):
         client, calls = self.live_client(100)
@@ -209,7 +274,7 @@ class LLMTest(unittest.TestCase):
 
     def test_explicit_live_requires_each_field_before_sdk_construction(self):
         complete = {"OPENAI_API_KEY": "test-secret-marker", "OPENAI_MODEL": "qwen-test", "OPENAI_BASE_URL": "https://qwen.test.invalid/v1"}
-        for missing in complete:
+        for missing in ("OPENAI_API_KEY", "OPENAI_BASE_URL"):
             factory = Mock()
             environment = {**complete, missing: " \t "}
             with self.subTest(missing=missing), patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
@@ -251,6 +316,51 @@ class LLMTest(unittest.TestCase):
         self.assertEqual(factory.call_args.kwargs["base_url"], "https://qwen.test.invalid/v1")
         self.assertEqual(factory.call_args.kwargs["api_key"], "test-placeholder")
         sdk.chat.completions.create.assert_not_called()
+
+    def test_official_model_default_allows_proxy_without_model_environment(self):
+        for model_value in (None, " \t "):
+            calls = []
+            def create(**kwargs):
+                calls.append(kwargs)
+                return SimpleNamespace(model="qwen/qwen3.8-27b", usage=None,
+                    choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content='{"changes":{"model":{"depth":7}}}'))])
+            sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+            factory = Mock(return_value=sdk)
+            environment = {"OPENAI_API_KEY":"test-placeholder", "OPENAI_BASE_URL":"https://qwen.test.invalid/v1"}
+            if model_value is not None:
+                environment["OPENAI_MODEL"] = model_value
+            with self.subTest(model=model_value), patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai":SimpleNamespace(OpenAI=factory)}):
+                client = LLMClient(TokenBudget(10000), mode="live")
+                hypothesis = client.propose("context", seconds_left=1)
+            self.assertEqual(hypothesis["source"], "live")
+            self.assertEqual(calls[0]["model"], "qwen/qwen3.8-27b")
+            self.assertEqual(factory.call_args.kwargs["base_url"], environment["OPENAI_BASE_URL"])
+
+    def test_response_events_record_safe_model_usage_and_timing_without_reasoning_text(self):
+        client, _ = self.live_client()
+        content = '{"changes":{"model":{"depth":7}}}'
+        response = SimpleNamespace(model="qwen/qwen3.8-27b",
+            usage=SimpleNamespace(prompt_tokens=10, completion_tokens=20, total_tokens=30,
+                completion_tokens_details=SimpleNamespace(reasoning_tokens=7)),
+            choices=[SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=content, reasoning_content="private-reasoning-marker"))])
+        client._client.chat.completions.create = lambda **kwargs:response
+        self.assertEqual(client.propose("context", seconds_left=1)["source"], "live")
+        event = client.last_events[0]
+        self.assertEqual(event["model_returned"], "qwen/qwen3.8-27b")
+        self.assertEqual(event["finish_reason"], "stop")
+        self.assertEqual((event["prompt_tokens"],event["completion_tokens"],event["total_tokens"],event["reasoning_tokens"]),(10,20,30,7))
+        self.assertEqual(event["content_characters"], len(content))
+        self.assertGreaterEqual(event["request_seconds"], 0)
+        self.assertNotIn("private-reasoning-marker", json.dumps(client.last_events))
+
+    def test_length_limited_response_cannot_be_live_even_if_prefix_is_valid_json(self):
+        client, _ = self.live_client()
+        response = SimpleNamespace(model="qwen/qwen3.8-27b", usage=None,
+            choices=[SimpleNamespace(finish_reason="length",message=SimpleNamespace(content='{"changes":{"model":{"depth":7}}}'))])
+        client._client.chat.completions.create = lambda **kwargs:response
+        self.assertEqual(client.propose("context", seconds_left=1)["source"], "fallback")
+        self.assertEqual(len(client.last_events),2)
+        self.assertTrue(all(event["finish_reason"]=="length" and not event["valid_json_object"] for event in client.last_events))
 
     def test_http_is_allowed_only_for_explicit_loopback_test_endpoints(self):
         for endpoint in ("http://localhost:8000/v1", "http://127.0.0.1:1234/v1", "http://127.0.0.9/v1", "http://[::1]:8080/v1"):
@@ -298,8 +408,8 @@ class ResearchTest(unittest.TestCase):
         class Evaluator:
             def evaluate(self, feat, model):
                 sequence.append("evaluate")
-                return result(0.6 if model["depth"] == 7 else 0.7)
-        hyps = [{"source": "live", "changes": {"model": {"depth": depth}}} for depth in (7, 8)]
+                return result(0.6 if model["num_leaves"] == 63 else 0.7)
+        hyps = [{"source": "live", "changes": {"model": {"num_leaves": leaves}}} for leaves in (63, 127)]
         agent, llm = self.research(hyps, Evaluator(), on_improvement=lambda ev, f, m: sequence.append("checkpoint"), on_event=events.append)
         with patch("agent.research._portfolio", return_value=[]):
             state = agent.run()
@@ -317,8 +427,8 @@ class ResearchTest(unittest.TestCase):
             def evaluate(self, feat, model):
                 raise RuntimeError("bad fit")
         hyps = [
-            {"changes": {}}, {"changes": {"model": {"depth": True}}},
-            {"changes": {"model": {"depth": 7}}},
+            {"changes": {}}, {"changes": {"model": {"num_leaves": True}}},
+            {"changes": {"model": {"num_leaves": 63}}},
         ]
         agent, _ = self.research(hyps, Evaluator())
         with patch("agent.research._portfolio", return_value=[]):
@@ -331,13 +441,13 @@ class ResearchTest(unittest.TestCase):
         saved, calls = [], []
         class Evaluator:
             def evaluate(self, feat, model):
-                return result(.60 if model["depth"] == 7 else .57)
+                return result(.60 if model["num_leaves"] == 63 else .57)
         def checkpoint(ev, feat, model):
             calls.append(ev.score)
             if ev.score == .60:
                 raise OSError("disk unavailable")
             saved.append(ev.score)
-        hypotheses = [{"source": "live", "changes": {"model": {"depth": depth}}} for depth in (7, 8)]
+        hypotheses = [{"source": "live", "changes": {"model": {"num_leaves": leaves}}} for leaves in (63, 127)]
         agent, _ = self.research(hypotheses, Evaluator(), on_improvement=checkpoint)
         with patch("agent.research._portfolio", return_value=[]), self.assertLogs("agent.research", level="ERROR"):
             state = agent.run()
@@ -351,7 +461,7 @@ class ResearchTest(unittest.TestCase):
         class Evaluator:
             def evaluate(self, feat, model):
                 return result(.60)
-        agent, _ = self.research([{"changes": {"model": {"depth": 7}}}], Evaluator(), on_improvement=lambda *args: False)
+        agent, _ = self.research([{"changes": {"model": {"num_leaves": 63}}}], Evaluator(), on_improvement=lambda *args: False)
         with patch("agent.research._portfolio", return_value=[]):
             state = agent.run()
         self.assertEqual(state.best_score, .5)
@@ -364,7 +474,7 @@ class ResearchTest(unittest.TestCase):
         class LLM:
             def propose(self, context, seconds_left=None):
                 remaining[0] = 0
-                return {"source": "live", "changes": {"model": {"depth": 7}}}
+                return {"source": "live", "changes": {"model": {"num_leaves": 63}}}
         class Evaluator:
             def evaluate(self, *args):
                 raise AssertionError("Training must not start after deadline")
@@ -390,6 +500,134 @@ class ResearchTest(unittest.TestCase):
         self.assertEqual(state.best_model["backend"], "blend")
         self.assertEqual(calls[1]["backend"], "histgb")
         self.assertTrue(any(m["backend"] == "blend" for m in checkpoints))
+
+    def test_backend_unused_parameters_are_noop_keys_without_mutating_full_configs(self):
+        feat, base = default_configs("multiclass", "macro_f1")
+        unused = {"lgbm":{"depth":7}, "catboost":{"num_leaves":127,"min_child_samples":80},
+                  "histgb":{"depth":7,"subsample":.6,"colsample_bytree":.6,"min_child_samples":80}}
+        for backend, patch_values in unused.items():
+            original = {**base,"backend":backend}
+            before = copy.deepcopy(original)
+            for parameter, value in patch_values.items():
+                modified = {**original,parameter:value}
+                with self.subTest(backend=backend,parameter=parameter):
+                    self.assertEqual(_config_key(feat,original),_config_key(feat,modified))
+                    self.assertEqual(modified[parameter],value)
+            self.assertNotEqual(_config_key(feat,original),_config_key(feat,{**original,"reg_lambda":17.0}))
+            self.assertEqual(original,before)
+        reg_feat,reg_model=default_configs("regression","rmse")
+        reg_model["backend"]="histgb"
+        self.assertEqual(_config_key(reg_feat,{**reg_model,"objective":"huber"}),
+                         _config_key(reg_feat,{**reg_model,"objective":"regression"}))
+        self.assertNotEqual(_config_key(reg_feat,{**reg_model,"objective":"l1"}),
+                            _config_key(reg_feat,{**reg_model,"objective":"regression"}))
+
+    def test_lgb_depth_only_proposal_is_repeated_without_fit_or_verified_live(self):
+        class LLM:
+            mode="live"
+            def propose(self,*args,**kwargs):
+                return {"source":"live","changes":{"model":{"depth":7}}}
+        class Evaluator:
+            def evaluate(self,*args):
+                raise AssertionError("LightGBM ignores depth; this is not a new experiment")
+        feat,model=default_configs("multiclass","macro_f1")
+        model["backend"]="lgbm"
+        with patch.dict(os.environ,{"LLM_FIRST":"1"}),patch("agent.research._portfolio",return_value=[]):
+            state=AutoResearch(task(),LLM(),lambda:1000,evaluator=Evaluator(),base_eval=result(.5,feature_config=feat,model_config=model),max_iters=1).run()
+        self.assertEqual(state.history[0]["status"],"repeated")
+        self.assertEqual(state.history[0]["changes"]["model"]["depth"],7)
+        self.assertFalse(state.events[-1]["early_live_scored"])
+        self.assertFalse(any(event["kind"]=="experiment_started" for event in state.events))
+
+    def test_llm_first_scores_live_candidate_before_portfolio_when_enabled(self):
+        sequence = []
+        class LLM:
+            mode = "live"
+            def propose(self, *args, **kwargs):
+                sequence.append("llm")
+                return {"source":"live", "changes":{"model":{"num_leaves":63}}}
+        class Evaluator:
+            def evaluate(self, feat, model):
+                sequence.append("fit:" + str(model["num_leaves"]))
+                return result(.6)
+        candidate = {"source":"portfolio", "cost_tier":"fast", "changes":{"model":{"reg_lambda":8.0}}}
+        with patch.dict(os.environ,{"LLM_FIRST":"1"}), patch("agent.research._portfolio", return_value=[candidate]):
+            agent = AutoResearch(task(),LLM(),lambda:1000,evaluator=Evaluator(),base_eval=result(.5),max_iters=2)
+            state = agent.run()
+        self.assertEqual(sequence,["llm","fit:63","fit:31"])
+        self.assertEqual(state.history[0]["source"],"live")
+        self.assertIn(state.history[0]["status"],("accepted","rejected"))
+        self.assertTrue(state.events[-1]["early_live_scored"])
+
+    def test_llm_first_retries_invalid_and_repeated_json_up_to_three_before_portfolio(self):
+        sequence = []
+        hypotheses = [
+            {"source":"live","changes":{"model":{"num_leaves":True}}},
+            {"source":"live","changes":{}},
+            {"source":"live","changes":{"model":{"num_leaves":63}}},
+        ]
+        class LLM:
+            mode = "live"
+            def propose(self,*args,**kwargs):
+                sequence.append("llm")
+                return hypotheses.pop(0) if hypotheses else None
+        class Evaluator:
+            def evaluate(self,feat,model):
+                sequence.append("fit")
+                return result(.6)
+        candidate = {"source":"portfolio","cost_tier":"fast","changes":{"model":{"reg_lambda":8.0}}}
+        with patch.dict(os.environ,{"LLM_FIRST":"1"}), patch("agent.research._portfolio",return_value=[candidate]):
+            state = AutoResearch(task(),LLM(),lambda:1000,evaluator=Evaluator(),base_eval=result(.5),max_iters=4).run()
+        self.assertEqual(sequence,["llm","llm","llm","fit","fit"])
+        self.assertEqual([h["status"] for h in state.history[:3]],["invalid","repeated","accepted"])
+        self.assertEqual(state.history[-1]["source"],"portfolio")
+        self.assertEqual(state.events[-1]["early_attempts"],3)
+
+    def test_llm_first_preserves_portfolio_turn_when_iteration_budget_is_small(self):
+        class LLM:
+            mode = "live"
+            def propose(self,*args,**kwargs):
+                return {"source":"live","changes":{}}
+        class Evaluator:
+            def evaluate(self,*args):
+                return result(.6)
+        candidate = {"source":"portfolio","cost_tier":"fast","changes":{"model":{"reg_lambda":8.0}}}
+        with patch.dict(os.environ,{"LLM_FIRST":"1"}), patch("agent.research._portfolio",return_value=[candidate]):
+            state = AutoResearch(task(),LLM(),lambda:1000,evaluator=Evaluator(),base_eval=result(.5),max_iters=3).run()
+        self.assertEqual([h["source"] for h in state.history],["live","live","portfolio"])
+        self.assertEqual(state.events[-1]["early_attempts"],2)
+        self.assertFalse(state.events[-1]["early_live_scored"])
+
+    def test_llm_first_respects_deadline_and_never_claims_unscored_live(self):
+        remaining = [1000]
+        class LLM:
+            mode = "live"
+            def propose(self,*args,**kwargs):
+                remaining[0]=0
+                return {"source":"live","changes":{"model":{"num_leaves":63}}}
+        class Evaluator:
+            def evaluate(self,*args):
+                raise AssertionError("No budget remains for training")
+        with patch.dict(os.environ,{"LLM_FIRST":"1"}), patch("agent.research._portfolio",return_value=[]):
+            state = AutoResearch(task(),LLM(),lambda:remaining[0],evaluator=Evaluator(),base_eval=result(.5),max_iters=4).run()
+        self.assertEqual(state.events[-1]["early_attempts"],1)
+        self.assertFalse(state.events[-1]["early_live_scored"])
+        self.assertEqual(state.history[0]["status"],"deadline")
+
+    def test_llm_first_never_relabels_fallback_as_scored_live(self):
+        class LLM:
+            mode = "live"
+            def propose(self,*args,**kwargs):
+                return {"source":"fallback","changes":{"model":{"num_leaves":63}}}
+        class Evaluator:
+            def evaluate(self,*args):
+                return result(.6)
+        candidate = {"source":"portfolio","cost_tier":"fast","changes":{"model":{"reg_lambda":8.0}}}
+        with patch.dict(os.environ,{"LLM_FIRST":"1"}), patch("agent.research._portfolio",return_value=[candidate]):
+            state = AutoResearch(task(),LLM(),lambda:1000,evaluator=Evaluator(),base_eval=result(.5),max_iters=2).run()
+        self.assertEqual([h["source"] for h in state.history],["fallback","portfolio"])
+        self.assertFalse(state.events[-1]["early_live_scored"])
+        self.assertFalse(any(e["kind"]=="llm_first_scored" for e in state.events))
 
     def test_portfolio_prioritizes_fast_balanced_lgb_before_expensive_catboost(self):
         candidates = _portfolio(task())
