@@ -1,0 +1,189 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>AutoResearch · platform-task</title><style>
+:root{color-scheme:dark;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0d1016;color:#edf1f7}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1200px;padding:48px 28px}header{border-top:4px solid #f4434b;padding-top:24px}
+.eyebrow,small{letter-spacing:.12em;color:#98a3b4;font-size:11px}h1{font-size:clamp(28px,5vw,52px);letter-spacing:-.04em;margin:12px 0}
+p{color:#aeb8c7;line-height:1.7}.status{display:inline-block;background:#232c3b;border:1px solid #3c4b60;padding:6px 12px;border-radius:30px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:32px 0}
+article,section{background:#151b25;border:1px solid #283140;border-radius:14px;padding:22px}strong{display:block;font-size:22px;margin-top:12px;overflow-wrap:anywhere}
+section{margin:16px 0}h2{font-size:18px;margin-top:0}svg{width:100%;max-height:210px}polyline{fill:none;stroke:#70e1bc;stroke-width:3}circle{fill:#70e1bc}svg text{fill:#b2c1d4;font-size:25px}.axis{stroke:#303c4d}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:12px 8px;border-bottom:1px solid #283140;vertical-align:top}th{color:#98a3b4;font-weight:500}
+.scroll{overflow:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#bdd1e9;line-height:1.6;font-size:12px}footer{padding:20px 0;color:#748297;font-size:12px}
+</style><header><div class="eyebrow">UNBEATABLE HACKATHONERS / AUTONOMOUS ML LAB</div>
+<h1>Исследование, которое можно проверить.</h1><p>platform-task · multiclass · <span class="status">completed</span></p></header>
+<div class="cards"><article><small>TRAIN / TEST</small><strong>87,670 / 41,166</strong></article><article><small>BEST VALIDATION</small><strong>macro_f1 · 0.640263</strong></article><article><small>ELAPSED</small><strong>591.2 s</strong></article><article><small>CHECKPOINTS</small><strong>4</strong></article></div><section><h2>Сохранённые улучшения</h2><svg viewBox="0 0 1000 210" role="img" aria-label="Best validation checkpoints"><path d="M35 185 H965" class="axis"/><polyline points="35.0,175.0 345.0,104.7 655.0,41.7 965.0,35.0"/><circle cx="35.0" cy="175.0" r="5"><title>0.6020590656225642</title></circle><circle cx="345.0" cy="104.7" r="5"><title>0.6212402357267848</title></circle><circle cx="655.0" cy="41.7" r="5"><title>0.6384355638186887</title></circle><circle cx="965.0" cy="35.0" r="5"><title>0.6402634532388072</title></circle><text x="35.0" y="201.0" text-anchor="start">0.602</text><text x="345.0" y="130.7" text-anchor="start">0.621</text><text x="655.0" y="67.7" text-anchor="start">0.638</text><text x="965.0" y="61.0" text-anchor="end">0.640</text></svg><p>Метрика рассчитана на внутренней валидации. Качество скрытого теста и место в рейтинге неизвестны.</p></section>
+<section><h2>Журнал решений</h2><div class="scroll"><table><thead><tr><th>Время</th><th>Событие</th><th>Источник</th><th>Метрика</th><th>Решение</th><th>Обоснование</th></tr></thead><tbody><tr><td>0.001s</td><td>safety_written</td><td></td><td></td><td></td><td></td></tr><tr><td>4.786s</td><td>safety_validation</td><td></td><td>0.048413590386444195</td><td></td><td></td></tr><tr><td>75.352s</td><td>checkpoint</td><td></td><td>0.6020590656225642</td><td></td><td>core</td></tr><tr><td>75.648s</td><td>baseline</td><td>core</td><td>0.6020590656225642</td><td></td><td></td></tr><tr><td>75.673s</td><td>llm_first_proposal</td><td>scheduler</td><td></td><td></td><td></td></tr><tr><td>79.261s</td><td>llm</td><td></td><td></td><td></td><td></td></tr><tr><td>79.265s</td><td>experiment_started</td><td>live</td><td></td><td></td><td>Диагностика показывает критически низкие F1 для редких классов (Analysis, Backdoor, DoS, Worms), что напрямую снижает Macro F1. Текущая модель без весов классов (class_weight=null) предсказывает преимущественно частые классы (Normal, Generic, Exploits). Включение class_weight=&#x27;balanced&#x27; позволит модели уделять больше внимания редким классам, улучшая их recall и, следовательно, общий Macro F1. Это стандартный и эффективный первый шаг для несбалансированных данных при использовании градиентного бустинга.</td></tr><tr><td>228.817s</td><td>prior_trial</td><td>postprocess</td><td>0.6212402357267848</td><td></td><td></td></tr><tr><td>229.566s</td><td>prior_trial</td><td>postprocess</td><td>0.6208590065983406</td><td></td><td></td></tr><tr><td>230.319s</td><td>prior_trial</td><td>postprocess</td><td>0.6104658840995519</td><td></td><td></td></tr><tr><td>231.079s</td><td>prior_trial</td><td>postprocess</td><td>0.6030806847425743</td><td></td><td></td></tr><tr><td>231.081s</td><td>prior_selected</td><td>postprocess</td><td>0.6212402357267848</td><td></td><td></td></tr><tr><td>231.109s</td><td>checkpoint</td><td></td><td>0.6212402357267848</td><td></td><td>research</td></tr><tr><td>231.11s</td><td>checkpoint_saved</td><td>live</td><td>0.6212402357267848</td><td></td><td></td></tr><tr><td>231.112s</td><td>hypothesis</td><td>live</td><td>0.6212402357267848</td><td>accepted</td><td>Диагностика показывает критически низкие F1 для редких классов (Analysis, Backdoor, DoS, Worms), что напрямую снижает Macro F1. Текущая модель без весов классов (class_weight=null) предсказывает преимущественно частые классы (Normal, Generic, Exploits). Включение class_weight=&#x27;balanced&#x27; позволит модели уделять больше внимания редким классам, улучшая их recall и, следовательно, общий Macro F1. Это стандартный и эффективный первый шаг для несбалансированных данных при использовании градиентного бустинга.</td></tr><tr><td>231.114s</td><td>llm_first_scored</td><td>live</td><td>0.6212402357267848</td><td></td><td></td></tr><tr><td>231.115s</td><td>hypothesis</td><td>portfolio</td><td>None</td><td>repeated</td><td>Редкие классы и F1: сначала недорогой LightGBM с balanced весами</td></tr><tr><td>231.117s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>Мягкие веса power0.3 и более ёмкие деревья: проверить баланс редких классов без полной balanced-коррекции</td></tr><tr><td>321.688s</td><td>prior_trial</td><td>postprocess</td><td>0.614876784236869</td><td></td><td></td></tr><tr><td>322.612s</td><td>prior_trial</td><td>postprocess</td><td>0.6289379248343604</td><td></td><td></td></tr><tr><td>323.396s</td><td>prior_trial</td><td>postprocess</td><td>0.6384355638186887</td><td></td><td></td></tr><tr><td>324.147s</td><td>prior_trial</td><td>postprocess</td><td>0.6362543594957957</td><td></td><td></td></tr><tr><td>324.149s</td><td>prior_selected</td><td>postprocess</td><td>0.6384355638186887</td><td></td><td></td></tr><tr><td>324.176s</td><td>checkpoint</td><td></td><td>0.6384355638186887</td><td></td><td>research</td></tr><tr><td>324.178s</td><td>checkpoint_saved</td><td>portfolio</td><td>0.6384355638186887</td><td></td><td></td></tr><tr><td>324.18s</td><td>hypothesis</td><td>portfolio</td><td>0.6384355638186887</td><td>accepted</td><td>Мягкие веса power0.3 и более ёмкие деревья: проверить баланс редких классов без полной balanced-коррекции</td></tr><tr><td>324.182s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>Умеренные веса inverse-frequency power0.5 и log-признаки: проверить компромисс качества редких и частых классов</td></tr><tr><td>410.716s</td><td>prior_trial</td><td>postprocess</td><td>0.6256646450028314</td><td></td><td></td></tr><tr><td>411.475s</td><td>prior_trial</td><td>postprocess</td><td>0.6364920678691394</td><td></td><td></td></tr><tr><td>412.223s</td><td>prior_trial</td><td>postprocess</td><td>0.633498528138501</td><td></td><td></td></tr><tr><td>412.973s</td><td>prior_trial</td><td>postprocess</td><td>0.6228778627019411</td><td></td><td></td></tr><tr><td>412.976s</td><td>hypothesis</td><td>portfolio</td><td>0.6380774957614582</td><td>rejected</td><td>Умеренные веса inverse-frequency power0.5 и log-признаки: проверить компромисс качества редких и частых классов</td></tr><tr><td>412.978s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>LightGBM с меньшим шагом и умеренной регуляризацией</td></tr><tr><td>497.841s</td><td>prior_trial</td><td>postprocess</td><td>0.5598235369666635</td><td></td><td></td></tr><tr><td>498.599s</td><td>prior_trial</td><td>postprocess</td><td>0.5728930871441242</td><td></td><td></td></tr><tr><td>499.364s</td><td>prior_trial</td><td>postprocess</td><td>0.6136058297057727</td><td></td><td></td></tr><tr><td>500.114s</td><td>prior_trial</td><td>postprocess</td><td>0.6262690472079072</td><td></td><td></td></tr><tr><td>500.117s</td><td>prior_selected</td><td>postprocess</td><td>0.6262690472079072</td><td></td><td></td></tr><tr><td>500.119s</td><td>hypothesis</td><td>portfolio</td><td>0.6262690472079072</td><td>rejected</td><td>LightGBM с меньшим шагом и умеренной регуляризацией</td></tr><tr><td>500.122s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией</td></tr><tr><td>585.212s</td><td>prior_trial</td><td>postprocess</td><td>0.5533419822976351</td><td></td><td></td></tr><tr><td>585.975s</td><td>prior_trial</td><td>postprocess</td><td>0.5751439555225765</td><td></td><td></td></tr><tr><td>586.751s</td><td>prior_trial</td><td>postprocess</td><td>0.6138227198250445</td><td></td><td></td></tr><tr><td>587.511s</td><td>prior_trial</td><td>postprocess</td><td>0.6274238916890986</td><td></td><td></td></tr><tr><td>587.514s</td><td>prior_selected</td><td>postprocess</td><td>0.6274238916890986</td><td></td><td></td></tr><tr><td>587.517s</td><td>hypothesis</td><td>portfolio</td><td>0.6274238916890986</td><td>rejected</td><td>Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией</td></tr><tr><td>588.39s</td><td>blend_trial</td><td>blend</td><td>0.630533432298168</td><td></td><td></td></tr><tr><td>589.158s</td><td>blend_trial</td><td>blend</td><td>0.6390496350494661</td><td></td><td></td></tr><tr><td>589.897s</td><td>blend_trial</td><td>blend</td><td>0.6402634532388072</td><td></td><td></td></tr><tr><td>589.927s</td><td>checkpoint</td><td></td><td>0.6402634532388072</td><td></td><td>research</td></tr><tr><td>589.93s</td><td>checkpoint_saved</td><td>blend</td><td>0.6402634532388072</td><td></td><td></td></tr><tr><td>589.933s</td><td>blend</td><td>blend</td><td>0.6402634532388072</td><td></td><td></td></tr><tr><td>589.936s</td><td>research_finished</td><td></td><td>0.6402634532388072</td><td></td><td>max_iters</td></tr></tbody></table></div></section>
+<section><h2>Что модель поняла о своих ошибках</h2><pre>{
+  &quot;validation&quot;: {
+    &quot;strategy&quot;: &quot;grouped_duplicates&quot;,
+    &quot;folds&quot;: 3,
+    &quot;seed&quot;: 42,
+    &quot;duplicate_row_fraction&quot;: 0.4477928595870879,
+    &quot;groups&quot;: 54228
+  },
+  &quot;validated_rows&quot;: 87670,
+  &quot;training_rows&quot;: 87670,
+  &quot;oof_coverage&quot;: 1.0,
+  &quot;per_class&quot;: [
+    {
+      &quot;class&quot;: &quot;Analysis&quot;,
+      &quot;f1&quot;: 0.24177396280400573,
+      &quot;support&quot;: 1000
+    },
+    {
+      &quot;class&quot;: &quot;Backdoor&quot;,
+      &quot;f1&quot;: 0.1950439648281375,
+      &quot;support&quot;: 873
+    },
+    {
+      &quot;class&quot;: &quot;DoS&quot;,
+      &quot;f1&quot;: 0.4360056258790436,
+      &quot;support&quot;: 6132
+    },
+    {
+      &quot;class&quot;: &quot;Exploits&quot;,
+      &quot;f1&quot;: 0.717136958017894,
+      &quot;support&quot;: 16696
+    },
+    {
+      &quot;class&quot;: &quot;Fuzzers&quot;,
+      &quot;f1&quot;: 0.7426543499817337,
+      &quot;support&quot;: 9092
+    },
+    {
+      &quot;class&quot;: &quot;Generic&quot;,
+      &quot;f1&quot;: 0.9891268700017659,
+      &quot;support&quot;: 20000
+    },
+    {
+      &quot;class&quot;: &quot;Normal&quot;,
+      &quot;f1&quot;: 0.9216145017777204,
+      &quot;support&quot;: 28000
+    },
+    {
+      &quot;class&quot;: &quot;Reconnaissance&quot;,
+      &quot;f1&quot;: 0.8304272458448048,
+      &quot;support&quot;: 5245
+    },
+    {
+      &quot;class&quot;: &quot;Shellcode&quot;,
+      &quot;f1&quot;: 0.7007518796992481,
+      &quot;support&quot;: 567
+    },
+    {
+      &quot;class&quot;: &quot;Worms&quot;,
+      &quot;f1&quot;: 0.628099173553719,
+      &quot;support&quot;: 65
+    }
+  ],
+  &quot;confusions&quot;: [
+    {
+      &quot;actual&quot;: &quot;Exploits&quot;,
+      &quot;predicted&quot;: &quot;DoS&quot;,
+      &quot;count&quot;: 3679
+    },
+    {
+      &quot;actual&quot;: &quot;DoS&quot;,
+      &quot;predicted&quot;: &quot;Exploits&quot;,
+      &quot;count&quot;: 2591
+    },
+    {
+      &quot;actual&quot;: &quot;Normal&quot;,
+      &quot;predicted&quot;: &quot;Fuzzers&quot;,
+      &quot;count&quot;: 2585
+    },
+    {
+      &quot;actual&quot;: &quot;Fuzzers&quot;,
+      &quot;predicted&quot;: &quot;Normal&quot;,
+      &quot;count&quot;: 1017
+    },
+    {
+      &quot;actual&quot;: &quot;Reconnaissance&quot;,
+      &quot;predicted&quot;: &quot;Exploits&quot;,
+      &quot;count&quot;: 627
+    },
+    {
+      &quot;actual&quot;: &quot;Reconnaissance&quot;,
+      &quot;predicted&quot;: &quot;DoS&quot;,
+      &quot;count&quot;: 493
+    }
+  ],
+  &quot;backend&quot;: &quot;blend&quot;,
+  &quot;components&quot;: [
+    {
+      &quot;metric_value&quot;: 0.6384355638186887,
+      &quot;backend&quot;: &quot;lgbm&quot;
+    },
+    {
+      &quot;metric_value&quot;: 0.6274238916890986,
+      &quot;backend&quot;: &quot;lgbm&quot;
+    }
+  ]
+}</pre></section>
+<section><h2>Воспроизводимый конфиг</h2><pre>{
+  &quot;features&quot;: {},
+  &quot;model&quot;: {
+    &quot;backend&quot;: &quot;blend&quot;,
+    &quot;weight&quot;: 0.75,
+    &quot;components&quot;: [
+      {
+        &quot;features&quot;: {
+          &quot;numeric_impute&quot;: &quot;median&quot;,
+          &quot;missing_indicators&quot;: true,
+          &quot;cat_encoding&quot;: &quot;native&quot;,
+          &quot;rare_threshold&quot;: 0.0,
+          &quot;log_skew&quot;: true,
+          &quot;clip_quantile&quot;: 0.0,
+          &quot;onehot_max_card&quot;: 15,
+          &quot;target_smoothing&quot;: 20.0,
+          &quot;target_hierarchy&quot;: false,
+          &quot;generated_features&quot;: [],
+          &quot;categorical_combinations&quot;: []
+        },
+        &quot;model&quot;: {
+          &quot;backend&quot;: &quot;lgbm&quot;,
+          &quot;n_estimators&quot;: 900,
+          &quot;learning_rate&quot;: 0.04,
+          &quot;depth&quot;: 6,
+          &quot;num_leaves&quot;: 127,
+          &quot;subsample&quot;: 0.9,
+          &quot;colsample_bytree&quot;: 0.9,
+          &quot;min_child_samples&quot;: 30,
+          &quot;reg_lambda&quot;: 5.0,
+          &quot;class_weight&quot;: null,
+          &quot;class_weight_power&quot;: 0.3,
+          &quot;decision_prior_beta&quot;: 0.1
+        }
+      },
+      {
+        &quot;features&quot;: {
+          &quot;numeric_impute&quot;: &quot;median&quot;,
+          &quot;missing_indicators&quot;: true,
+          &quot;cat_encoding&quot;: &quot;count&quot;,
+          &quot;rare_threshold&quot;: 0.0,
+          &quot;log_skew&quot;: false,
+          &quot;clip_quantile&quot;: 0.0,
+          &quot;onehot_max_card&quot;: 15,
+          &quot;target_smoothing&quot;: 20.0,
+          &quot;target_hierarchy&quot;: false,
+          &quot;generated_features&quot;: [],
+          &quot;categorical_combinations&quot;: []
+        },
+        &quot;model&quot;: {
+          &quot;backend&quot;: &quot;lgbm&quot;,
+          &quot;n_estimators&quot;: 800,
+          &quot;learning_rate&quot;: 0.04,
+          &quot;depth&quot;: 6,
+          &quot;num_leaves&quot;: 63,
+          &quot;subsample&quot;: 0.9,
+          &quot;colsample_bytree&quot;: 0.75,
+          &quot;min_child_samples&quot;: 20,
+          &quot;reg_lambda&quot;: 8.0,
+          &quot;class_weight&quot;: null,
+          &quot;decision_prior_beta&quot;: 0.2
+        }
+      }
+    ]
+  }
+}</pre></section>
+<footer>Offline report · данные задачи не загружаются во внешние сервисы этим отчётом · seed 42</footer></html>

@@ -130,6 +130,23 @@ class PatchValidationTest(unittest.TestCase):
             with self.subTest(hyp=hyp), self.assertRaises(ValueError):
                 _apply_hypothesis(hyp, self.feat, self.model)
 
+    def test_target_hierarchy_requires_strict_boolean_and_target_combinations(self):
+        patch_features = {"cat_encoding": "target", "categorical_combinations": [["cat", "x"]], "target_hierarchy": True}
+        before = copy.deepcopy(self.feat)
+        features, _ = self.apply({"features": patch_features})
+        self.assertTrue(features["target_hierarchy"])
+        self.assertEqual(self.feat, before)
+        for bad in (1, "true", None):
+            with self.subTest(value=bad), self.assertRaises(ValueError):
+                self.apply({"features": {**patch_features, "target_hierarchy": bad}})
+        for invalid in ({"target_hierarchy": True}, {**patch_features, "categorical_combinations": []},
+                        {**patch_features, "cat_encoding": "native"}):
+            with self.subTest(features=invalid), self.assertRaises(ValueError):
+                self.apply({"features": invalid})
+        without_flag = {k: v for k, v in features.items() if k != "target_hierarchy"}
+        self.assertEqual(_config_key(without_flag, self.model), _config_key({**without_flag, "target_hierarchy": False}, self.model))
+        self.assertNotEqual(_config_key(without_flag, self.model), _config_key(features, self.model))
+
 
 class TemporalCombinationsTest(unittest.TestCase):
     def setUp(self):
@@ -573,6 +590,42 @@ class ResearchTest(unittest.TestCase):
         self.assertEqual(weights,[.25,.5,.75]*3)
         self.assertEqual(len([e for e in state.events if e["kind"]=="blend"]),3)
 
+    def test_hierarchical_encoder_can_blend_with_same_backend_and_encoding(self):
+        weights = []
+        features, model = default_configs("multiclass", "macro_f1")
+        features.update(cat_encoding="target", categorical_combinations=[["cat", "x"]], target_hierarchy=False)
+        model["backend"] = "lgbm"
+        class Evaluator:
+            def evaluate(self, feat, cfg):
+                return result(.55, feature_config=copy.deepcopy(feat), model_config=copy.deepcopy(cfg))
+            def blend(self, first, second, weight=.5):
+                weights.append(weight)
+                return result(.65, model_config={"backend": "blend", "weight": weight})
+        llm = SimpleNamespace(propose=lambda *a, **kw: {"changes": {"features": {"target_hierarchy": True}}})
+        base = result(.6, feature_config=features, model_config=model)
+        with patch("agent.research._portfolio", return_value=[]):
+            state = AutoResearch(task(), llm, lambda: 1000, evaluator=Evaluator(), base_eval=base, max_iters=1).run()
+        self.assertEqual(weights, [.25, .5, .75])
+        self.assertEqual(state.best_score, .65)
+
+    def test_hierarchy_portfolio_gets_one_extra_bounded_blend_pair(self):
+        blended = []
+        class Evaluator:
+            def evaluate(self, feat, model):
+                return result(.49, feature_config=copy.deepcopy(feat), model_config=copy.deepcopy(model))
+            def blend(self, first, second, weight=.5):
+                blended.append((second.feature_config.get("target_hierarchy", False), weight))
+                return result(.4)
+        portfolio = [{"source": "portfolio", "changes": {"features": {"cat_encoding": encoding}}}
+                     for encoding in ("count", "ordinal", "onehot")]
+        portfolio.append({"source": "portfolio", "changes": {"features": {
+            "cat_encoding": "target", "categorical_combinations": [["cat", "x"]], "target_hierarchy": True}}})
+        agent, _ = self.research([], Evaluator())
+        with patch("agent.research._portfolio", return_value=portfolio):
+            state = agent.run()
+        self.assertEqual(blended, [(False, w) for w in (.25, .5, .75)] * 3 + [(True, w) for w in (.25, .5, .75)])
+        self.assertEqual(len([e for e in state.events if e["kind"] == "blend"]), 4)
+
     def test_cached_prior_search_is_separate_from_llm_patch_and_respects_paired_gate(self):
         requested=[]
         class Evaluator:
@@ -687,8 +740,13 @@ class ResearchTest(unittest.TestCase):
             candidates=_portfolio(reg_task,{"strategy":"expanding_time","column":"x"})
         encoded=[h for h in candidates if h["changes"].get("features",{}).get("categorical_combinations")==groups
                  and h["changes"]["features"].get("cat_encoding")=="target"]
-        self.assertEqual([h["changes"]["features"]["target_smoothing"] for h in encoded],[2.,.1,10.])
+        ordinary = [h for h in encoded if not h["changes"]["features"].get("target_hierarchy")]
+        self.assertEqual([h["changes"]["features"]["target_smoothing"] for h in ordinary],[2.,.1,10.])
         self.assertTrue(all(h["changes"]["model"]["min_child_samples"]==30 for h in encoded))
+        hierarchical = [h for h in encoded if h["changes"]["features"].get("target_hierarchy")]
+        self.assertEqual(len(hierarchical), 1)
+        self.assertLess(encoded.index(ordinary[1]), encoded.index(hierarchical[0]))
+        self.assertLess(encoded.index(hierarchical[0]), encoded.index(ordinary[2]))
 
     def test_imbalanced_f1_portfolio_contains_active_sqrt_weight_candidate(self):
         candidates=_portfolio(task())

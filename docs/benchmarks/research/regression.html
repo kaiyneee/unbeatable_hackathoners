@@ -1,0 +1,267 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>AutoResearch · platform-task</title><style>
+:root{color-scheme:dark;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0d1016;color:#edf1f7}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1200px;padding:48px 28px}header{border-top:4px solid #f4434b;padding-top:24px}
+.eyebrow,small{letter-spacing:.12em;color:#98a3b4;font-size:11px}h1{font-size:clamp(28px,5vw,52px);letter-spacing:-.04em;margin:12px 0}
+p{color:#aeb8c7;line-height:1.7}.status{display:inline-block;background:#232c3b;border:1px solid #3c4b60;padding:6px 12px;border-radius:30px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:32px 0}
+article,section{background:#151b25;border:1px solid #283140;border-radius:14px;padding:22px}strong{display:block;font-size:22px;margin-top:12px;overflow-wrap:anywhere}
+section{margin:16px 0}h2{font-size:18px;margin-top:0}svg{width:100%;max-height:210px}polyline{fill:none;stroke:#70e1bc;stroke-width:3}circle{fill:#70e1bc}svg text{fill:#b2c1d4;font-size:25px}.axis{stroke:#303c4d}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:12px 8px;border-bottom:1px solid #283140;vertical-align:top}th{color:#98a3b4;font-weight:500}
+.scroll{overflow:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#bdd1e9;line-height:1.6;font-size:12px}footer{padding:20px 0;color:#748297;font-size:12px}
+</style><header><div class="eyebrow">UNBEATABLE HACKATHONERS / AUTONOMOUS ML LAB</div>
+<h1>Исследование, которое можно проверить.</h1><p>platform-task · regression · <span class="status">completed</span></p></header>
+<div class="cards"><article><small>TRAIN / TEST</small><strong>53,308 / 22,449</strong></article><article><small>BEST VALIDATION</small><strong>rmse · 41.679619</strong></article><article><small>ELAPSED</small><strong>74.9 s</strong></article><article><small>CHECKPOINTS</small><strong>6</strong></article></div><section><h2>Сохранённые улучшения</h2><svg viewBox="0 0 1000 210" role="img" aria-label="Best validation checkpoints"><path d="M35 185 H965" class="axis"/><polyline points="35.0,175.0 221.0,123.7 407.0,55.8 593.0,43.0 779.0,38.4 965.0,35.0"/><circle cx="35.0" cy="175.0" r="5"><title>51.05428391682752</title></circle><circle cx="221.0" cy="123.7" r="5"><title>47.619381418779305</title></circle><circle cx="407.0" cy="55.8" r="5"><title>43.07560357922656</title></circle><circle cx="593.0" cy="43.0" r="5"><title>42.21585808031397</title></circle><circle cx="779.0" cy="38.4" r="5"><title>41.90911349698299</title></circle><circle cx="965.0" cy="35.0" r="5"><title>41.67961874568839</title></circle><text x="35.0" y="201.0" text-anchor="start">51.054</text><text x="221.0" y="149.7" text-anchor="start">47.619</text><text x="407.0" y="81.8" text-anchor="start">43.076</text><text x="593.0" y="69.0" text-anchor="start">42.216</text><text x="779.0" y="64.4" text-anchor="start">41.909</text><text x="965.0" y="61.0" text-anchor="end">41.680</text></svg><p>Метрика рассчитана на внутренней валидации. Качество скрытого теста и место в рейтинге неизвестны.</p></section>
+<section><h2>Журнал решений</h2><div class="scroll"><table><thead><tr><th>Время</th><th>Событие</th><th>Источник</th><th>Метрика</th><th>Решение</th><th>Обоснование</th></tr></thead><tbody><tr><td>0.001s</td><td>safety_written</td><td></td><td></td><td></td><td></td></tr><tr><td>0.782s</td><td>safety_validation</td><td></td><td>58.398308192186356</td><td></td><td></td></tr><tr><td>5.8s</td><td>checkpoint</td><td></td><td>51.05428391682752</td><td></td><td>core</td></tr><tr><td>6.197s</td><td>baseline</td><td>core</td><td>51.05428391682752</td><td></td><td></td></tr><tr><td>8.096s</td><td>llm_first_proposal</td><td>scheduler</td><td></td><td></td><td></td></tr><tr><td>16.284s</td><td>llm</td><td></td><td></td><td></td><td></td></tr><tr><td>16.286s</td><td>experiment_started</td><td>live</td><td></td><td></td><td>Целевая переменная имеет сильный правый хвост (skew=4.76, max=993), а текущая модель в линейном пространстве демонстрирует значительный разброс остатков (p95_abs=93.5) и смещение. Применение логарифмического преобразования таргета (log1p) стабилизирует дисперсию, выравнивает масштаб ошибок для зданий с высоким и низким потреблением и часто снижает RMSE в исходном масштабе при обратном преобразовании, особенно для деревьев, которые иначе &#x27;тянут&#x27; среднее к выбросам.</td></tr><tr><td>24.729s</td><td>checkpoint</td><td></td><td>47.619381418779305</td><td></td><td>research</td></tr><tr><td>24.731s</td><td>checkpoint_saved</td><td>live</td><td>47.619381418779305</td><td></td><td></td></tr><tr><td>24.732s</td><td>hypothesis</td><td>live</td><td>47.619381418779305</td><td>accepted</td><td>Целевая переменная имеет сильный правый хвост (skew=4.76, max=993), а текущая модель в линейном пространстве демонстрирует значительный разброс остатков (p95_abs=93.5) и смещение. Применение логарифмического преобразования таргета (log1p) стабилизирует дисперсию, выравнивает масштаб ошибок для зданий с высоким и низким потреблением и часто снижает RMSE в исходном масштабе при обратном преобразовании, особенно для деревьев, которые иначе &#x27;тянут&#x27; среднее к выбросам.</td></tr><tr><td>24.734s</td><td>llm_first_scored</td><td>live</td><td>47.619381418779305</td><td></td><td></td></tr><tr><td>24.735s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=2.0, без меток valid/test; {&quot;columns&quot;: [&quot;building_class&quot;, &quot;State_Factor&quot;, &quot;facility_type&quot;, &quot;floor_area&quot;], &quot;test_coverage&quot;: 0.8002, &quot;recurring_train_fraction&quot;: 0.867, &quot;within_period_collision_fraction&quot;: 0.1372, &quot;groups&quot;: 19801, &quot;interpretation&quot;: &quot;feature fingerprint; entity identity is unverified&quot;, &quot;refinement_column&quot;: &quot;year_built&quot;, &quot;refined_test_coverage&quot;: 0.791}</td></tr><tr><td>31.686s</td><td>checkpoint</td><td></td><td>43.07560357922656</td><td></td><td>research</td></tr><tr><td>31.688s</td><td>checkpoint_saved</td><td>portfolio</td><td>43.07560357922656</td><td></td><td></td></tr><tr><td>31.689s</td><td>hypothesis</td><td>portfolio</td><td>43.07560357922656</td><td>accepted</td><td>Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=2.0, без меток valid/test; {&quot;columns&quot;: [&quot;building_class&quot;, &quot;State_Factor&quot;, &quot;facility_type&quot;, &quot;floor_area&quot;], &quot;test_coverage&quot;: 0.8002, &quot;recurring_train_fraction&quot;: 0.867, &quot;within_period_collision_fraction&quot;: 0.1372, &quot;groups&quot;: 19801, &quot;interpretation&quot;: &quot;feature fingerprint; entity identity is unverified&quot;, &quot;refinement_column&quot;: &quot;year_built&quot;, &quot;refined_test_coverage&quot;: 0.791}</td></tr><tr><td>31.713s</td><td>blend_trial</td><td>blend</td><td>42.21585808031397</td><td></td><td></td></tr><tr><td>31.736s</td><td>blend_trial</td><td>blend</td><td>42.73661974470457</td><td></td><td></td></tr><tr><td>31.759s</td><td>blend_trial</td><td>blend</td><td>44.58954591553342</td><td></td><td></td></tr><tr><td>31.784s</td><td>checkpoint</td><td></td><td>42.21585808031397</td><td></td><td>research</td></tr><tr><td>31.786s</td><td>checkpoint_saved</td><td>blend</td><td>42.21585808031397</td><td></td><td></td></tr><tr><td>31.788s</td><td>blend</td><td>blend</td><td>42.21585808031397</td><td></td><td></td></tr><tr><td>31.79s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=0.1, без меток valid/test; {&quot;columns&quot;: [&quot;building_class&quot;, &quot;State_Factor&quot;, &quot;facility_type&quot;, &quot;floor_area&quot;], &quot;test_coverage&quot;: 0.8002, &quot;recurring_train_fraction&quot;: 0.867, &quot;within_period_collision_fraction&quot;: 0.1372, &quot;groups&quot;: 19801, &quot;interpretation&quot;: &quot;feature fingerprint; entity identity is unverified&quot;, &quot;refinement_column&quot;: &quot;year_built&quot;, &quot;refined_test_coverage&quot;: 0.791}</td></tr><tr><td>38.734s</td><td>hypothesis</td><td>portfolio</td><td>42.27420006162214</td><td>rejected</td><td>Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=0.1, без меток valid/test; {&quot;columns&quot;: [&quot;building_class&quot;, &quot;State_Factor&quot;, &quot;facility_type&quot;, &quot;floor_area&quot;], &quot;test_coverage&quot;: 0.8002, &quot;recurring_train_fraction&quot;: 0.867, &quot;within_period_collision_fraction&quot;: 0.1372, &quot;groups&quot;: 19801, &quot;interpretation&quot;: &quot;feature fingerprint; entity identity is unverified&quot;, &quot;refinement_column&quot;: &quot;year_built&quot;, &quot;refined_test_coverage&quot;: 0.791}</td></tr><tr><td>38.759s</td><td>blend_trial</td><td>blend</td><td>42.00801718676888</td><td></td><td></td></tr><tr><td>38.782s</td><td>blend_trial</td><td>blend</td><td>41.90911349698299</td><td></td><td></td></tr><tr><td>38.805s</td><td>blend_trial</td><td>blend</td><td>41.97867136138838</td><td></td><td></td></tr><tr><td>38.832s</td><td>checkpoint</td><td></td><td>41.90911349698299</td><td></td><td>research</td></tr><tr><td>38.835s</td><td>checkpoint_saved</td><td>blend</td><td>41.90911349698299</td><td></td><td></td></tr><tr><td>38.838s</td><td>blend</td><td>blend</td><td>41.90911349698299</td><td></td><td></td></tr><tr><td>38.841s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; {&quot;columns&quot;: [&quot;building_class&quot;, &quot;State_Factor&quot;, &quot;facility_type&quot;, &quot;floor_area&quot;], &quot;test_coverage&quot;: 0.8002, &quot;recurring_train_fraction&quot;: 0.867, &quot;within_period_collision_fraction&quot;: 0.1372, &quot;groups&quot;: 19801, &quot;interpretation&quot;: &quot;feature fingerprint; entity identity is unverified&quot;, &quot;refinement_column&quot;: &quot;year_built&quot;, &quot;refined_test_coverage&quot;: 0.791}</td></tr><tr><td>48.73s</td><td>hypothesis</td><td>portfolio</td><td>42.982114480418424</td><td>rejected</td><td>Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; {&quot;columns&quot;: [&quot;building_class&quot;, &quot;State_Factor&quot;, &quot;facility_type&quot;, &quot;floor_area&quot;], &quot;test_coverage&quot;: 0.8002, &quot;recurring_train_fraction&quot;: 0.867, &quot;within_period_collision_fraction&quot;: 0.1372, &quot;groups&quot;: 19801, &quot;interpretation&quot;: &quot;feature fingerprint; entity identity is unverified&quot;, &quot;refinement_column&quot;: &quot;year_built&quot;, &quot;refined_test_coverage&quot;: 0.791}</td></tr><tr><td>48.754s</td><td>blend_trial</td><td>blend</td><td>42.222444319796736</td><td></td><td></td></tr><tr><td>48.778s</td><td>blend_trial</td><td>blend</td><td>41.784897058599014</td><td></td><td></td></tr><tr><td>48.802s</td><td>blend_trial</td><td>blend</td><td>41.67961874568839</td><td></td><td></td></tr><tr><td>48.83s</td><td>checkpoint</td><td></td><td>41.67961874568839</td><td></td><td>research</td></tr><tr><td>48.833s</td><td>checkpoint_saved</td><td>blend</td><td>41.67961874568839</td><td></td><td></td></tr><tr><td>48.836s</td><td>blend</td><td>blend</td><td>41.67961874568839</td><td></td><td></td></tr><tr><td>48.84s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {&quot;columns&quot;: [&quot;building_class&quot;, &quot;State_Factor&quot;, &quot;facility_type&quot;, &quot;floor_area&quot;], &quot;test_coverage&quot;: 0.8002, &quot;recurring_train_fraction&quot;: 0.867, &quot;within_period_collision_fraction&quot;: 0.1372, &quot;groups&quot;: 19801, &quot;interpretation&quot;: &quot;feature fingerprint; entity identity is unverified&quot;, &quot;refinement_column&quot;: &quot;year_built&quot;, &quot;refined_test_coverage&quot;: 0.791}</td></tr><tr><td>55.509s</td><td>hypothesis</td><td>portfolio</td><td>43.8725395131319</td><td>rejected</td><td>Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {&quot;columns&quot;: [&quot;building_class&quot;, &quot;State_Factor&quot;, &quot;facility_type&quot;, &quot;floor_area&quot;], &quot;test_coverage&quot;: 0.8002, &quot;recurring_train_fraction&quot;: 0.867, &quot;within_period_collision_fraction&quot;: 0.1372, &quot;groups&quot;: 19801, &quot;interpretation&quot;: &quot;feature fingerprint; entity identity is unverified&quot;, &quot;refinement_column&quot;: &quot;year_built&quot;, &quot;refined_test_coverage&quot;: 0.791}</td></tr><tr><td>55.534s</td><td>blend_trial</td><td>blend</td><td>43.07291768195151</td><td></td><td></td></tr><tr><td>55.558s</td><td>blend_trial</td><td>blend</td><td>42.43622931309471</td><td></td><td></td></tr><tr><td>55.583s</td><td>blend_trial</td><td>blend</td><td>41.96989022339088</td><td></td><td></td></tr><tr><td>55.587s</td><td>blend</td><td>blend</td><td>41.96989022339088</td><td></td><td></td></tr><tr><td>55.591s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>LightGBM с меньшим шагом и умеренной регуляризацией</td></tr><tr><td>62.797s</td><td>hypothesis</td><td>portfolio</td><td>49.909639721617005</td><td>rejected</td><td>LightGBM с меньшим шагом и умеренной регуляризацией</td></tr><tr><td>62.803s</td><td>experiment_started</td><td>portfolio</td><td></td><td></td><td>Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией</td></tr><tr><td>73.552s</td><td>hypothesis</td><td>portfolio</td><td>48.451691011030114</td><td>rejected</td><td>Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией</td></tr><tr><td>73.557s</td><td>hypothesis</td><td>portfolio</td><td>None</td><td>repeated</td><td>Скошенный неотрицательный таргет: проверить log1p на быстрой модели</td></tr><tr><td>73.562s</td><td>research_finished</td><td></td><td>41.67961874568839</td><td></td><td>max_iters</td></tr></tbody></table></div></section>
+<section><h2>Что модель поняла о своих ошибках</h2><pre>{
+  &quot;validation&quot;: {
+    &quot;strategy&quot;: &quot;expanding_time&quot;,
+    &quot;column&quot;: &quot;Year_Factor&quot;,
+    &quot;folds&quot;: 3,
+    &quot;validation_periods&quot;: [
+      &quot;3&quot;,
+      &quot;4&quot;,
+      &quot;5&quot;
+    ],
+    &quot;reason&quot;: &quot;All test periods are strictly later than training periods&quot;
+  },
+  &quot;validated_rows&quot;: 42133,
+  &quot;training_rows&quot;: 53308,
+  &quot;oof_coverage&quot;: 0.7903691753582952,
+  &quot;residual&quot;: {
+    &quot;bias&quot;: -4.330477962796494,
+    &quot;median_abs&quot;: 12.117190672951963,
+    &quot;p95_abs&quot;: 75.08775024279859
+  },
+  &quot;worst_segments&quot;: [
+    {
+      &quot;feature&quot;: &quot;facility_type&quot;,
+      &quot;value&quot;: &quot;Industrial&quot;,
+      &quot;rmse&quot;: 135.8763178473446,
+      &quot;support&quot;: 232
+    },
+    {
+      &quot;feature&quot;: &quot;facility_type&quot;,
+      &quot;value&quot;: &quot;Health_Care_Inpatient&quot;,
+      &quot;rmse&quot;: 96.2587821209802,
+      &quot;support&quot;: 233
+    },
+    {
+      &quot;feature&quot;: &quot;State_Factor&quot;,
+      &quot;value&quot;: &quot;State_11&quot;,
+      &quot;rmse&quot;: 70.4400062209198,
+      &quot;support&quot;: 3191
+    },
+    {
+      &quot;feature&quot;: &quot;State_Factor&quot;,
+      &quot;value&quot;: &quot;State_8&quot;,
+      &quot;rmse&quot;: 57.1665654795877,
+      &quot;support&quot;: 2543
+    },
+    {
+      &quot;feature&quot;: &quot;building_class&quot;,
+      &quot;value&quot;: &quot;Commercial&quot;,
+      &quot;rmse&quot;: 49.26029282514933,
+      &quot;support&quot;: 17299
+    },
+    {
+      &quot;feature&quot;: &quot;building_class&quot;,
+      &quot;value&quot;: &quot;Residential&quot;,
+      &quot;rmse&quot;: 35.453837097862454,
+      &quot;support&quot;: 24834
+    }
+  ],
+  &quot;backend&quot;: &quot;blend&quot;,
+  &quot;components&quot;: [
+    {
+      &quot;metric_value&quot;: 41.90911349698299,
+      &quot;backend&quot;: &quot;blend&quot;
+    },
+    {
+      &quot;metric_value&quot;: 42.982114480418424,
+      &quot;backend&quot;: &quot;lgbm&quot;
+    }
+  ]
+}</pre></section>
+<section><h2>Воспроизводимый конфиг</h2><pre>{
+  &quot;features&quot;: {},
+  &quot;model&quot;: {
+    &quot;backend&quot;: &quot;blend&quot;,
+    &quot;weight&quot;: 0.75,
+    &quot;components&quot;: [
+      {
+        &quot;features&quot;: {},
+        &quot;model&quot;: {
+          &quot;backend&quot;: &quot;blend&quot;,
+          &quot;weight&quot;: 0.5,
+          &quot;components&quot;: [
+            {
+              &quot;features&quot;: {},
+              &quot;model&quot;: {
+                &quot;backend&quot;: &quot;blend&quot;,
+                &quot;weight&quot;: 0.25,
+                &quot;components&quot;: [
+                  {
+                    &quot;features&quot;: {
+                      &quot;numeric_impute&quot;: &quot;median&quot;,
+                      &quot;missing_indicators&quot;: true,
+                      &quot;cat_encoding&quot;: &quot;native&quot;,
+                      &quot;rare_threshold&quot;: 0.0,
+                      &quot;log_skew&quot;: false,
+                      &quot;clip_quantile&quot;: 0.0,
+                      &quot;onehot_max_card&quot;: 15,
+                      &quot;target_smoothing&quot;: 20.0,
+                      &quot;target_hierarchy&quot;: false,
+                      &quot;generated_features&quot;: [],
+                      &quot;categorical_combinations&quot;: []
+                    },
+                    &quot;model&quot;: {
+                      &quot;backend&quot;: &quot;lgbm&quot;,
+                      &quot;n_estimators&quot;: 600,
+                      &quot;learning_rate&quot;: 0.05,
+                      &quot;depth&quot;: 6,
+                      &quot;num_leaves&quot;: 31,
+                      &quot;subsample&quot;: 0.9,
+                      &quot;colsample_bytree&quot;: 0.9,
+                      &quot;min_child_samples&quot;: 20,
+                      &quot;reg_lambda&quot;: 3.0,
+                      &quot;objective&quot;: &quot;regression&quot;,
+                      &quot;target_transform&quot;: &quot;log1p&quot;
+                    }
+                  },
+                  {
+                    &quot;features&quot;: {
+                      &quot;numeric_impute&quot;: &quot;median&quot;,
+                      &quot;missing_indicators&quot;: true,
+                      &quot;cat_encoding&quot;: &quot;target&quot;,
+                      &quot;rare_threshold&quot;: 0.0,
+                      &quot;log_skew&quot;: false,
+                      &quot;clip_quantile&quot;: 0.0,
+                      &quot;onehot_max_card&quot;: 15,
+                      &quot;target_smoothing&quot;: 2.0,
+                      &quot;target_hierarchy&quot;: false,
+                      &quot;generated_features&quot;: [],
+                      &quot;categorical_combinations&quot;: [
+                        [
+                          &quot;building_class&quot;,
+                          &quot;State_Factor&quot;,
+                          &quot;facility_type&quot;,
+                          &quot;floor_area&quot;
+                        ],
+                        [
+                          &quot;building_class&quot;,
+                          &quot;State_Factor&quot;,
+                          &quot;facility_type&quot;,
+                          &quot;floor_area&quot;,
+                          &quot;year_built&quot;
+                        ]
+                      ]
+                    },
+                    &quot;model&quot;: {
+                      &quot;backend&quot;: &quot;lgbm&quot;,
+                      &quot;n_estimators&quot;: 600,
+                      &quot;learning_rate&quot;: 0.05,
+                      &quot;depth&quot;: 6,
+                      &quot;num_leaves&quot;: 31,
+                      &quot;subsample&quot;: 0.9,
+                      &quot;colsample_bytree&quot;: 0.9,
+                      &quot;min_child_samples&quot;: 30,
+                      &quot;reg_lambda&quot;: 5.0,
+                      &quot;objective&quot;: &quot;regression&quot;,
+                      &quot;target_transform&quot;: &quot;none&quot;
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              &quot;features&quot;: {
+                &quot;numeric_impute&quot;: &quot;median&quot;,
+                &quot;missing_indicators&quot;: true,
+                &quot;cat_encoding&quot;: &quot;target&quot;,
+                &quot;rare_threshold&quot;: 0.0,
+                &quot;log_skew&quot;: false,
+                &quot;clip_quantile&quot;: 0.0,
+                &quot;onehot_max_card&quot;: 15,
+                &quot;target_smoothing&quot;: 0.1,
+                &quot;target_hierarchy&quot;: false,
+                &quot;generated_features&quot;: [],
+                &quot;categorical_combinations&quot;: [
+                  [
+                    &quot;building_class&quot;,
+                    &quot;State_Factor&quot;,
+                    &quot;facility_type&quot;,
+                    &quot;floor_area&quot;
+                  ],
+                  [
+                    &quot;building_class&quot;,
+                    &quot;State_Factor&quot;,
+                    &quot;facility_type&quot;,
+                    &quot;floor_area&quot;,
+                    &quot;year_built&quot;
+                  ]
+                ]
+              },
+              &quot;model&quot;: {
+                &quot;backend&quot;: &quot;lgbm&quot;,
+                &quot;n_estimators&quot;: 600,
+                &quot;learning_rate&quot;: 0.05,
+                &quot;depth&quot;: 6,
+                &quot;num_leaves&quot;: 31,
+                &quot;subsample&quot;: 0.9,
+                &quot;colsample_bytree&quot;: 0.9,
+                &quot;min_child_samples&quot;: 30,
+                &quot;reg_lambda&quot;: 5.0,
+                &quot;objective&quot;: &quot;regression&quot;,
+                &quot;target_transform&quot;: &quot;none&quot;
+              }
+            }
+          ]
+        }
+      },
+      {
+        &quot;features&quot;: {
+          &quot;numeric_impute&quot;: &quot;median&quot;,
+          &quot;missing_indicators&quot;: true,
+          &quot;cat_encoding&quot;: &quot;target&quot;,
+          &quot;rare_threshold&quot;: 0.0,
+          &quot;log_skew&quot;: false,
+          &quot;clip_quantile&quot;: 0.0,
+          &quot;onehot_max_card&quot;: 15,
+          &quot;target_smoothing&quot;: 0.1,
+          &quot;target_hierarchy&quot;: true,
+          &quot;generated_features&quot;: [],
+          &quot;categorical_combinations&quot;: [
+            [
+              &quot;building_class&quot;,
+              &quot;State_Factor&quot;,
+              &quot;facility_type&quot;,
+              &quot;floor_area&quot;
+            ],
+            [
+              &quot;building_class&quot;,
+              &quot;State_Factor&quot;,
+              &quot;facility_type&quot;,
+              &quot;floor_area&quot;,
+              &quot;year_built&quot;
+            ]
+          ]
+        },
+        &quot;model&quot;: {
+          &quot;backend&quot;: &quot;lgbm&quot;,
+          &quot;n_estimators&quot;: 600,
+          &quot;learning_rate&quot;: 0.05,
+          &quot;depth&quot;: 6,
+          &quot;num_leaves&quot;: 31,
+          &quot;subsample&quot;: 0.9,
+          &quot;colsample_bytree&quot;: 0.9,
+          &quot;min_child_samples&quot;: 30,
+          &quot;reg_lambda&quot;: 5.0,
+          &quot;objective&quot;: &quot;regression&quot;,
+          &quot;target_transform&quot;: &quot;none&quot;
+        }
+      }
+    ]
+  }
+}</pre></section>
+<footer>Offline report · данные задачи не загружаются во внешние сервисы этим отчётом · seed 42</footer></html>

@@ -15,6 +15,7 @@ DEFAULT_FEATURE_CONFIG: dict = {
     "clip_quantile": 0.0,
     "onehot_max_card": 15,
     "target_smoothing": 20.0,
+    "target_hierarchy": False,     # combo TE shrinks through source-column prefixes
     "generated_features": [],
     "categorical_combinations": [],
 }
@@ -54,6 +55,15 @@ class FeaturePipeline:
                 name += "_"
             self.combinations.append((name, list(columns)))
             self.cat_cols.append(name)
+        hierarchy = self.cfg["target_hierarchy"]
+        if type(hierarchy) is not bool:
+            raise ValueError("target_hierarchy must be a boolean")
+        if hierarchy and (self.cfg["cat_encoding"] != "target" or not self.combinations):
+            raise ValueError("target_hierarchy requires target encoding and categorical combinations")
+        self.hierarchy_levels = list(dict.fromkeys(tuple(columns[:depth])
+                                                  for _, columns in self.combinations
+                                                  for depth in range(1, len(columns) + 1))) if hierarchy else []
+        self.hierarchy_levels.sort(key=lambda group: (len(group), group))
 
     def _augment(self, X: pd.DataFrame) -> pd.DataFrame:
         if not self.combinations:
@@ -79,6 +89,59 @@ class FeaturePipeline:
         s = X[column].astype("string").fillna("__missing__")
         rare = self.state.get("rare", {}).get(column, set())
         return s.where(~s.isin(rare), "__rare__") if rare else s
+
+    def _hierarchy_keys(self, X: pd.DataFrame) -> dict:
+        """Use the same collision-safe source representation as combinations."""
+        parts = {}
+        for column in dict.fromkeys(c for group in self.hierarchy_levels for c in group):
+            if column in self.num_cols:
+                values = _numeric(X[column]).map(lambda v: format(v, ".12g") if pd.notna(v) else "__missing__")
+            else:
+                values = X[column].astype("string").fillna("__missing__")
+            values = values.astype("string")
+            parts[column] = values.str.len().astype(str) + ":" + values
+        keys = {}
+        for group in self.hierarchy_levels:
+            key = parts[group[0]]
+            for column in group[1:]:
+                key = key + "|" + parts[column]
+            keys[group] = key
+        return keys
+
+    def _hierarchy_table(self, keys: dict, target: np.ndarray) -> dict:
+        """Train-only EB estimates: each child shrinks to its trained parent."""
+        prior = target.mean(axis=0)
+        mappings = {}
+        columns = list(range(target.shape[1]))
+        for group in self.hierarchy_levels:
+            frame = pd.DataFrame(target, columns=columns)
+            frame["category"] = keys[group].to_numpy()
+            if len(group) > 1:
+                frame["parent"] = keys[group[:-1]].to_numpy()
+            grouped = frame.groupby("category", sort=False, observed=True)
+            sums, counts = grouped[columns].sum(), grouped.size()
+            parent_keys = grouped["parent"].first() if len(group) > 1 else None
+            table = {}
+            for j in columns:
+                parent_prior = parent_keys.map(mappings[group[:-1]][j]) if parent_keys is not None else prior[j]
+                values = (sums[j] + 2.0 * parent_prior) / (counts + 2.0)
+                table[j] = values.to_dict()
+            mappings[group] = table
+        return {"prior": prior, "mappings": mappings}
+
+    def _hierarchy_values(self, keys: dict, table: dict, index: pd.Index) -> dict:
+        out = {}
+        for name, columns in self.combinations:
+            for j, prior in enumerate(table["prior"]):
+                values = np.full(len(index), prior, dtype=float)
+                for depth in range(1, len(columns) + 1):
+                    group = tuple(columns[:depth])
+                    mapped = keys[group].map(table["mappings"][group][j]).to_numpy(dtype=float, na_value=np.nan)
+                    known = np.isfinite(mapped)
+                    values[known] = mapped[known]
+                output_name = name if len(table["prior"]) == 1 else f"{name}__te{j}"
+                out[output_name] = pd.Series(values.astype("float32"), index=index)
+        return out
 
     @staticmethod
     def _target_table(s: pd.Series, target: np.ndarray, smoothing: float):
@@ -136,6 +199,8 @@ class FeaturePipeline:
                 self.native_columns.append(c)
             else:
                 st["enc"][c] = ("ordinal", {v: i for i, v in enumerate(sorted(s.unique().tolist()))})
+        if cfg["target_hierarchy"]:
+            st["hierarchy"] = self._hierarchy_table(self._hierarchy_keys(X), target)
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
@@ -171,6 +236,8 @@ class FeaturePipeline:
                     out[f"{c}__oh{j}"] = (s == value).astype("int8")
             else:
                 out[c] = s.map(table).fillna(-1).astype("float32")
+        if cfg["target_hierarchy"]:
+            out.update(self._hierarchy_values(self._hierarchy_keys(X), st["hierarchy"], X.index))
         result = pd.DataFrame(out, index=X.index)
         if cfg.get("generated_features"):
             from .expressions import apply_program
@@ -198,6 +265,7 @@ class FeaturePipeline:
                     result[c if target.shape[1] == 1 else f"{c}__te{j}"] = 0.0
             return result
         splitter = KFold(n_splits=min(5, len(X)), shuffle=True, random_state=42)
+        hierarchy_keys = self._hierarchy_keys(X) if self.cfg["target_hierarchy"] else None
         for fit_idx, held_idx in splitter.split(X):
             for c in self.cat_cols:
                 s = self._category(X, c)
@@ -207,6 +275,13 @@ class FeaturePipeline:
                     name = c if len(table) == 1 else f"{c}__te{j}"
                     values = s.iloc[held_idx].map(mapping).fillna(prior[j]).to_numpy("float32")
                     result.iloc[held_idx, result.columns.get_loc(name)] = values
+            if hierarchy_keys is not None:
+                fit_keys = {group: values.iloc[fit_idx] for group, values in hierarchy_keys.items()}
+                held_keys = {group: values.iloc[held_idx] for group, values in hierarchy_keys.items()}
+                table = self._hierarchy_table(fit_keys, target[fit_idx])
+                values = self._hierarchy_values(held_keys, table, X.index[held_idx])
+                for name, column in values.items():
+                    result.iloc[held_idx, result.columns.get_loc(name)] = column.to_numpy("float32")
         return result
 
     def _target_matrix(self, y: pd.Series) -> np.ndarray:
