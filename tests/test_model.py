@@ -355,3 +355,121 @@ def test_temporal_oof_metric_ignores_unvalidated_early_rows(monkeypatch):
     assert np.isnan(ev.oof_predictions[~ev.oof_mask]).all()
     expected = np.sqrt(np.mean((ev.y_true[ev.oof_mask] - ev.oof_predictions[ev.oof_mask]) ** 2))
     assert ev.metric_value == pytest.approx(expected)
+
+
+def positive_regression_task():
+    task = task_data(n=120)
+    task.train["target"] = np.maximum(0, task.train["x"] * 2 + 2)
+    assert (task.train.target == 0).any() and (task.train.target > 0).any()
+    return task
+
+
+def test_real_tweedie_fits_zero_including_targets_and_full_refit_without_mutating_hypothesis(monkeypatch):
+    if not module._HAS_LGBM:
+        pytest.skip("LightGBM runtime unavailable")
+    monkeypatch.setenv("ML_THREADS", "1")
+    monkeypatch.setenv("FULL_REFIT", "1")
+    task = positive_regression_task()
+    features, config = default_configs("regression", "rmse")
+    config.update(backend="lgbm", objective="tweedie", n_estimators=30,
+                  num_leaves=7, min_child_samples=3)
+    original_config = config.copy()
+    evaluator = HoldoutEvaluator(task)
+    fitted_parameters = []
+    original_fit = evaluator._fit
+
+    def recording_fit(model, *args, **kwargs):
+        fitted_parameters.append(model.get_params())
+        return original_fit(model, *args, **kwargs)
+
+    monkeypatch.setattr(evaluator, "_fit", recording_fit)
+    evaluated = evaluator.evaluate(features, config)
+    assert len(fitted_parameters) == 4  # Three validation fits and the all-data refit.
+    assert all(p["objective"] == "tweedie" and p["tweedie_variance_power"] == 1.7
+               and p["metric"] == "rmse" for p in fitted_parameters)
+    assert evaluated.diagnostics["full_refit"]
+    assert evaluated.model_config["objective"] == "tweedie"
+    assert evaluated.model_config["tweedie_variance_power"] == 1.7
+    assert evaluated.metric_name == "rmse"
+    assert config == original_config and "tweedie_variance_power" not in config
+    assert np.isfinite(evaluated.oof_predictions).all()
+    assert np.isfinite(evaluated.test_predictions).all()
+    assert (evaluated.oof_predictions >= 0).all() and (evaluated.test_predictions >= 0).all()
+    assert np.allclose(evaluated.predict_test(task.test.iloc[::-1]), evaluated.test_predictions[::-1])
+
+
+@pytest.mark.parametrize("value", [True, "1.7", None, float("nan"), float("inf"), 1.0, 2.0])
+def test_tweedie_rejects_invalid_likelihood_coefficients_before_fit(monkeypatch, value):
+    evaluator = HoldoutEvaluator(positive_regression_task())
+    features, config = default_configs("regression", "rmse")
+    config.update(backend="lgbm", objective="tweedie", tweedie_variance_power=value)
+    monkeypatch.setattr(evaluator, "_fit", lambda *a, **k: pytest.fail("Invalid coefficient must not train"))
+    with pytest.raises(ValueError, match="tweedie_variance_power"):
+        evaluator.evaluate(features, config)
+
+
+@pytest.mark.parametrize("targets", [np.zeros(120), np.full(120, -1.0),
+                                     np.r_[np.nan, np.ones(119)], np.r_[np.inf, np.ones(119)]])
+def test_tweedie_rejects_invalid_target_support_before_fit(monkeypatch, targets):
+    task = positive_regression_task()
+    task.train["target"] = targets
+    evaluator = HoldoutEvaluator(task)
+    features, config = default_configs("regression", "rmse")
+    config.update(backend="lgbm", objective="tweedie")
+    monkeypatch.setattr(evaluator, "_fit", lambda *a, **k: pytest.fail("Invalid targets must not train"))
+    with pytest.raises(ValueError, match="finite, nonnegative targets"):
+        evaluator.evaluate(features, config)
+
+
+@pytest.mark.parametrize("backend", ["catboost", "histgb"])
+def test_tweedie_does_not_silently_change_objective_on_other_backends(monkeypatch, backend):
+    evaluator = HoldoutEvaluator(positive_regression_task())
+    features, config = default_configs("regression", "rmse")
+    config.update(backend=backend, objective="tweedie")
+    monkeypatch.setattr(evaluator, "_fit", lambda *a, **k: pytest.fail("Unsupported backend must not train"))
+    with pytest.raises(ValueError, match="requires the available LightGBM"):
+        evaluator.evaluate(features, config)
+
+
+def test_tweedie_rejects_unavailable_lightgbm_and_unsupported_task_or_transform(monkeypatch):
+    features, config = default_configs("regression", "rmse")
+    config.update(backend="lgbm", objective="tweedie")
+    evaluator = HoldoutEvaluator(positive_regression_task())
+    monkeypatch.setattr(evaluator, "_fit", lambda *a, **k: pytest.fail("Invalid request must not train"))
+    with pytest.raises(ValueError, match="target_transform='none'"):
+        evaluator.evaluate(features, {**config, "target_transform": "log1p"})
+    with pytest.raises(ValueError, match="only to regression"):
+        HoldoutEvaluator(task_data(True)).evaluate(features, config)
+    monkeypatch.setattr(module, "_HAS_LGBM", False)
+    with pytest.raises(ValueError, match="fallback is not supported"):
+        evaluator.evaluate(features, config)
+
+
+def test_tweedie_preserves_training_deadline_callback(monkeypatch):
+    if not module._HAS_LGBM:
+        pytest.skip("LightGBM runtime unavailable")
+    monkeypatch.setenv("ML_THREADS", "1")
+    monkeypatch.setenv("FULL_REFIT", "0")
+    checks = [0]
+
+    def remaining():
+        checks[0] += 1
+        return 100 if checks[0] < 8 else 0
+
+    features, config = default_configs("regression", "rmse")
+    config.update(backend="lgbm", objective="tweedie", n_estimators=100, min_child_samples=3)
+    with pytest.raises(TimeoutError, match="deadline"):
+        HoldoutEvaluator(positive_regression_task(), seconds_left=remaining).evaluate(features, config)
+    assert checks[0] >= 8
+
+
+def test_tweedie_factory_has_explicit_objective_power_and_rmse_metric():
+    if not module._HAS_LGBM:
+        pytest.skip("LightGBM runtime unavailable")
+    cfg = {"objective": "tweedie", "tweedie_variance_power": 1.99}
+    params = module._build_lgbm("regression", 1, cfg).get_params()
+    assert params["objective"] == "tweedie" and params["tweedie_variance_power"] == 1.99
+    assert params["metric"] == "rmse" and cfg == {"objective": "tweedie", "tweedie_variance_power": 1.99}
+    assert module._build_lgbm("regression", 1, {**cfg, "tweedie_variance_power": 1.01}).get_params()["tweedie_variance_power"] == 1.01
+    ordinary = module._build_lgbm("regression", 1, {"objective": "regression"}).get_params()
+    assert ordinary["objective"] == "regression" and "tweedie_variance_power" not in ordinary
