@@ -611,6 +611,7 @@ class AutoResearch:
             self._accept(state, base_eval, feat0, model0, 0, "core")
         # Ансамбль может стать итогом, но JSON-патчи всегда меняют одиночную модель.
         single_feat, single_model, single_eval = copy.deepcopy(feat0), copy.deepcopy(model0), base_eval
+        portfolio_eval = base_eval
         seen = {_config_key(feat0, model0)}
         # A tiny prediction-result cache avoids fitting the same model just to
         # change a decision-prior coefficient. The evaluator bounds raw caches.
@@ -726,7 +727,7 @@ class AutoResearch:
                     continue
             seen.add(key)
             previous_eval, previous_feat, previous_model = state.best_eval, state.best_feat, state.best_model
-            previous_single = single_eval
+            previous_single = portfolio_eval
             self._emit(state, "experiment_started", **common, features=new_feat, model=new_model,
                        experiment_cap_seconds=experiment_cap)
             evaluation_started = time.monotonic()
@@ -774,6 +775,8 @@ class AutoResearch:
             improved = self._accept(state, ev, new_feat, new_model, iteration, source) if eligible else False
             if (not eligible or improved) and is_better(ev, single_eval):
                 single_feat, single_model, single_eval = new_feat, new_model, ev
+            if source == "portfolio" and is_better(ev, portfolio_eval):
+                portfolio_eval = ev
             entry = {**common, "status": "accepted" if improved else "rejected", "accepted": improved,
                      "metric_name": ev.metric_name, "metric_value": ev.metric_value, "score": ev.score,
                      "fold_scores": ev.fold_scores, "seconds": ev.seconds, "training_seconds": training_seconds,
@@ -794,7 +797,7 @@ class AutoResearch:
             if blend_attempts < blend_limit and diverse and callable(getattr(self.evaluator, "blend", None)) and self.seconds_left() > 1:
                 blend_attempts += 1
                 self._blend_grid(state, previous_eval, ev, iteration, blend_attempts)
-            # An early LLM-derived ensemble can hide a useful standalone anchor.
+            # A stronger LLM solo can hide a useful portfolio ensemble component.
             # Keep one bounded rescue comparison; never retrain or replace the gate.
             anchor_feat, anchor_model = previous_single.feature_config, previous_single.model_config
             anchor_diverse = (anchor_model.get("backend") != new_model.get("backend")
@@ -802,12 +805,12 @@ class AutoResearch:
                               or anchor_model.get("target_transform") != new_model.get("target_transform")
                               or anchor_feat.get("cat_encoding") != new_feat.get("cat_encoding")
                               or bool(anchor_feat.get("target_hierarchy")) != bool(new_feat.get("target_hierarchy")))
-            if (self.task.task_type == "regression" and not single_anchor_used
-                    and previous_model.get("backend") == "blend" and previous_single is not previous_eval
+            if (source == "portfolio" and not single_anchor_used and previous_single is not previous_eval
                     and is_better(previous_single, base_eval) and anchor_diverse
                     and callable(getattr(self.evaluator, "blend", None)) and self.seconds_left() > 1):
                 single_anchor_used = True
                 self._emit(state, "single_anchor_blend", iteration=iteration, source="scheduler",
+                           anchor_source="portfolio",
                            metric_name=previous_single.metric_name, metric_value=previous_single.metric_value,
                            selection_scope="reused_fixed_cv", maximum_pairs=1)
                 self._blend_grid(state, previous_single, ev, iteration, "single_anchor")

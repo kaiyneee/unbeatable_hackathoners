@@ -107,6 +107,8 @@ def test_bounded_single_anchor_is_available_after_a_better_ensemble_without_more
                                       "categorical_combinations": [["kind", "x"]]}}},
         {"changes": {"model": {"objective": "tweedie", "tweedie_variance_power": 1.7}}},
     ]
+    for hypothesis in hypotheses:
+        hypothesis["source"] = "portfolio"
     with patch("agent.research._portfolio", return_value=hypotheses):
         state = AutoResearch(current, SimpleNamespace(), lambda: 1000,
                              evaluator=Evaluator(), base_eval=baseline, max_iters=4).run()
@@ -115,6 +117,48 @@ def test_bounded_single_anchor_is_available_after_a_better_ensemble_without_more
     assert sum(e["kind"] == "single_anchor_blend" for e in state.events) == 1
     assert sum(e["kind"] == "blend_trial" and e.get("pair") == "single_anchor" for e in state.events) == 3
     assert len(mixtures) <= 3 * (6 + 1)
+
+
+def test_portfolio_anchor_survives_a_stronger_llm_solo_for_classification(monkeypatch):
+    monkeypatch.setenv("LLM_FIRST", "1")
+    current = SimpleNamespace(task_type="multiclass", eval_metric="macro_f1", target_col="target", id_col="id",
+                              train=pd.DataFrame({"x": [1., 2., 3.], "kind": ["a", "b", "a"], "target": ["a", "b", "a"]}),
+                              test=pd.DataFrame({"x": [4.], "kind": ["a"]}), num_cols=["x"], cat_cols=["kind"], feature_cols=["x", "kind"])
+    features, model = default_configs("multiclass", "macro_f1")
+
+    def scored(score, f, m):
+        return EvalResult(score, "macro_f1", score, lambda _: ["a"], fold_scores=[score] * 3,
+                          feature_config=copy.deepcopy(f), model_config=copy.deepcopy(m), seconds=.01)
+
+    fits, pairs = [], []
+
+    class LLM:
+        mode = "live"
+
+        def propose(self, context, **kwargs):
+            return {"source": "live", "changes": {"model": {"num_leaves": 63}}}
+
+    class Evaluator:
+        def evaluate(self, f, m):
+            fits.append((f, m))
+            return scored(.6 if f["cat_encoding"] == "count" else .7 if m["num_leaves"] == 63 else .69, f, m)
+
+        def blend(self, first, second, weight):
+            pairs.append((first, second))
+            score = .71 if first.model_config.get("class_weight_power") == .3 else .699
+            return scored(score, {}, {"backend": "blend"})
+
+    portfolio = [
+        {"source": "portfolio", "changes": {"model": {"class_weight_power": .3}}},
+        {"source": "portfolio", "changes": {"features": {"cat_encoding": "count"}}},
+    ]
+    with patch("agent.research._portfolio", return_value=portfolio):
+        state = AutoResearch(current, LLM(), lambda: 1000, evaluator=Evaluator(),
+                             base_eval=scored(.5, features, model), max_iters=3).run()
+    assert len(fits) == 3 and state.best_score == .71
+    assert sum(e["kind"] == "single_anchor_blend" for e in state.events) == 1
+    assert all(e["anchor_source"] == "portfolio" for e in state.events if e["kind"] == "single_anchor_blend")
+    assert any(a.model_config.get("class_weight_power") == .3 and b.feature_config["cat_encoding"] == "count" for a, b in pairs)
 
 
 def test_next_llm_context_explains_invalid_feature_names_before_a_repair(monkeypatch):
