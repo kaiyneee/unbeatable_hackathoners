@@ -24,17 +24,17 @@ from zipfile import ZipFile
 
 try:
     from .benchmark import _stop_process, check_submission, classify_run
-    from .package_solution import validate_archive
+    from .package_solution import ARCHIVE_NAMES, validate_archive
 except ImportError:  # Direct invocation: python scripts/smoke_package.py
     from benchmark import _stop_process, check_submission, classify_run
-    from package_solution import validate_archive
+    from package_solution import ARCHIVE_NAMES, validate_archive
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _tiny_task(directory: Path) -> Path:
-    directory.mkdir()
+    directory.mkdir(parents=True, exist_ok=True)
     rng = random.Random(42)
     train = []
     test = []
@@ -77,23 +77,30 @@ def _run_solution(command: list[str], directory: Path, env: dict, log_path: Path
     return process.returncode, timed_out
 
 
+def _copy_platform_files(archive_path: Path, task_dir: Path) -> list[str]:
+    """Mirror platform copying: root Python files and requirements.txt only."""
+    names = validate_archive(archive_path)
+    task_dir.mkdir(parents=True, exist_ok=False)
+    copied = []
+    with ZipFile(archive_path) as archive:
+        for name in names:
+            # Keep the actual platform filter explicit, independently of validation.
+            if len(Path(name).parts) != 1 or not (name.endswith(".py") or name == "requirements.txt"):
+                continue
+            with archive.open(name) as source, (task_dir / name).open("wb") as destination:
+                shutil.copyfileobj(source, destination)
+            copied.append(name)
+    return copied
+
+
 def smoke_archive(archive_path: Path, python: Path, budget: float = 10) -> dict:
     archive_path = archive_path.resolve()
     validate_archive(archive_path)
     run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ")
     run_dir = ROOT / "tasks" / "packaged-smoke" / run_id
-    package_dir = run_dir / "extracted"
-    package_dir.mkdir(parents=True)
-    with ZipFile(archive_path) as archive:
-        for name in archive.namelist():
-            target = package_dir / name
-            if not target.resolve().is_relative_to(package_dir.resolve()):
-                raise ValueError(f"Unsafe archive path: {name}")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(name) as source, target.open("wb") as destination:
-                shutil.copyfileobj(source, destination)
-
-    task = _tiny_task(package_dir / "smoke-task")
+    package_dir = run_dir / "platform-task"
+    copied = _copy_platform_files(archive_path, package_dir)
+    task = _tiny_task(package_dir)
     env = dict(os.environ)
     env.update({"PYTHONPATH": "", "LLM_MODE": "mock", "OPENAI_API_KEY": "", "OPENAI_MODEL": "",
                 "OPENAI_BASE_URL": "", "TIME_BUDGET_SECONDS": str(budget), "TIME_BUFFER_SECONDS": "0.1",
@@ -106,22 +113,35 @@ def smoke_archive(archive_path: Path, python: Path, budget: float = 10) -> dict:
     provenance = '''
 import json
 from pathlib import Path
-import solution,pipeline,agent
+import solution,automl_data,automl_features,automl_model,automl_artifacts,automl_expressions,automl_llm,automl_research
 root=Path.cwd().resolve()
-paths={module.__name__:str(Path(module.__file__).resolve()) for module in [solution,pipeline,agent]}
+modules=[solution,automl_data,automl_features,automl_model,automl_artifacts,automl_expressions,automl_llm,automl_research]
+paths={module.__name__:str(Path(module.__file__).resolve()) for module in modules}
 assert all(Path(path).is_relative_to(root) for path in paths.values()), paths
+assert not (root/'pipeline').exists() and not (root/'agent').exists()
+# Exercise imports deferred inside methods, which a core-only run would miss.
+import pandas as pd
+features,model=automl_model.default_configs('regression','rmse')
+program=[{'name':'feat_probe','expression':'abs(col("x")) + 1'}]
+features['generated_features']=program
+frame=pd.DataFrame({'x':[1.,2.,3.,4.]})
+pipeline=automl_features.FeaturePipeline([],['x'],features,'regression')
+result=pipeline.fit_transform(frame,pd.Series([2.,4.,6.,8.]))
+assert result['feat_probe'].tolist()==[2.,3.,4.,5.]
+automl_research._apply_hypothesis({'changes':{'features':{'generated_features':program}}},features,model,['x'])
 print(json.dumps(paths))
 '''
     imported = subprocess.run([str(python), "-s", "-c", provenance], cwd=package_dir, env=env,
                               capture_output=True, text=True, timeout=10, check=True)
     imports = json.loads(imported.stdout.strip())
     log_path = run_dir / "solution.log"
-    command = [str(python), "-s", str(package_dir / "solution.py"), str(task)]
+    command = [str(python), "-s", "solution.py", "task.md"]
     started = time.monotonic()
     exit_code, timed_out = _run_solution(command, package_dir, env, log_path, budget)
     report_path = task.parent / "run_artifacts" / "report.json"
     result = {"archive": str(archive_path), "archive_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
               "workspace": str(run_dir), "cwd": str(package_dir), "imports": imports,
+              "platform_copied_files": copied, "platform_copy_emulated": True,
               "command": command, "exit_code": exit_code, "timed_out": timed_out,
               "report_path": str(report_path), "log_path": str(log_path),
               "wall_seconds": round(time.monotonic() - started, 3)}

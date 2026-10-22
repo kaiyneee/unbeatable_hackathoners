@@ -2,10 +2,13 @@
 
 import os
 import subprocess
+from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
 from scripts import smoke_package
+from scripts.package_solution import ARCHIVE_NAMES
 
 
 @pytest.mark.parametrize("interrupted", [False, True])
@@ -42,3 +45,31 @@ def test_packaged_process_cleanup_on_timeout_or_cancellation(tmp_path, monkeypat
     assert calls["stopped"]
     assert calls["start_new_session"] == (os.name == "posix")
     assert calls["cwd"] == tmp_path
+
+
+def test_platform_copy_puts_only_flat_python_next_to_task_inputs(tmp_path):
+    archive_path = tmp_path / "flat.zip"
+    with ZipFile(archive_path, "w") as archive:
+        for name in ARCHIVE_NAMES:
+            archive.writestr(name, "" if name == "requirements.txt" else "VALUE = 1\n")
+    task_dir = tmp_path / "platform-task"
+    assert smoke_package._copy_platform_files(archive_path, task_dir) == ARCHIVE_NAMES
+    task = smoke_package._tiny_task(task_dir)
+    assert task.parent == task_dir
+    assert (task_dir / "solution.py").is_file()
+    assert (task_dir / "train.csv").is_file()
+    assert (task_dir / "test.csv").is_file()
+    assert not (task_dir / "pipeline").exists()
+    assert not (task_dir / "agent").exists()
+    assert not (task_dir / "smoke-task").exists()
+
+
+def test_smoke_rejects_old_nested_distribution_before_copying(tmp_path):
+    archive_path = tmp_path / "old-layout.zip"
+    with ZipFile(archive_path, "w") as archive:
+        archive.writestr("solution.py", "from pipeline.model import main\n")
+        archive.writestr("pipeline/model.py", "def main(): pass\n")
+        archive.writestr("requirements.txt", "")
+    with pytest.raises(ValueError, match="flat runtime"):
+        smoke_package._copy_platform_files(archive_path, tmp_path / "task")
+    assert not (tmp_path / "task").exists()

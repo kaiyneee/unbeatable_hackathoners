@@ -1,0 +1,118 @@
+{
+  "format": "platform-flat-v1",
+  "archive_sha256": "dca61c064f74ceb53374186eaf2733cbfbfaf84d1300a39a6ad4057241d7b0ec",
+  "runs": [
+    {
+      "task": "regression",
+      "command": [
+        ".venv/bin/python",
+        "-s",
+        "solution.py",
+        "task.md"
+      ],
+      "cwd": "tasks/flat-public-smoke/1792698862575164000/regression",
+      "exit_code": 0,
+      "wall_seconds": 16.662,
+      "contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "site_eui"
+        ],
+        "actual_columns": [
+          "id",
+          "site_eui"
+        ],
+        "expected_rows": 22449,
+        "actual_rows": 22449,
+        "id_column": "id"
+      },
+      "quality_ready": true,
+      "copied_files": [
+        "automl_artifacts.py",
+        "automl_data.py",
+        "automl_expressions.py",
+        "automl_features.py",
+        "automl_llm.py",
+        "automl_model.py",
+        "automl_research.py",
+        "requirements.txt",
+        "solution.py"
+      ],
+      "runtime_source_sha256": {
+        "solution.py": "f196534a275d36063610f44b3707c17a960a9985db014e8def35605ffe388829",
+        "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+        "automl_data.py": "c454c3e16dbbeb191f21804258c7421f47a621fc47da15b1a1e0e52b3c8e4935",
+        "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+        "automl_features.py": "dea3cf5f12f9a2d007bbc7a6696c60eac495259b15e1228295c803391c99f0f6",
+        "automl_llm.py": "6e9e55d1bb38f910a7f68789386ee9df1b76f8d2c7dc32d136072b2105104cf7",
+        "automl_model.py": "9641ef96adc50d4529c07b2cd8ab5f0bbd3a1983c370ee2cd52ee473238bc325",
+        "automl_research.py": "28b4e9b8cd58bdba29cb5d08e75eaf2ce60f683b84f62a8cc4da206a032d6ae0"
+      },
+      "metric": {
+        "name": "rmse",
+        "value": 43.07560357922656
+      },
+      "research_iterations": 1,
+      "llm_mode": "mock",
+      "tokens_used": 0
+    },
+    {
+      "task": "classification",
+      "command": [
+        ".venv/bin/python",
+        "-s",
+        "solution.py",
+        "task.md"
+      ],
+      "cwd": "tasks/flat-public-smoke/1792698862575164000/classification",
+      "exit_code": 0,
+      "wall_seconds": 63.326,
+      "contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "attack_cat"
+        ],
+        "actual_columns": [
+          "id",
+          "attack_cat"
+        ],
+        "expected_rows": 41166,
+        "actual_rows": 41166,
+        "id_column": "id"
+      },
+      "quality_ready": true,
+      "copied_files": [
+        "automl_artifacts.py",
+        "automl_data.py",
+        "automl_expressions.py",
+        "automl_features.py",
+        "automl_llm.py",
+        "automl_model.py",
+        "automl_research.py",
+        "requirements.txt",
+        "solution.py"
+      ],
+      "runtime_source_sha256": {
+        "solution.py": "f196534a275d36063610f44b3707c17a960a9985db014e8def35605ffe388829",
+        "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+        "automl_data.py": "c454c3e16dbbeb191f21804258c7421f47a621fc47da15b1a1e0e52b3c8e4935",
+        "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+        "automl_features.py": "dea3cf5f12f9a2d007bbc7a6696c60eac495259b15e1228295c803391c99f0f6",
+        "automl_llm.py": "6e9e55d1bb38f910a7f68789386ee9df1b76f8d2c7dc32d136072b2105104cf7",
+        "automl_model.py": "9641ef96adc50d4529c07b2cd8ab5f0bbd3a1983c370ee2cd52ee473238bc325",
+        "automl_research.py": "28b4e9b8cd58bdba29cb5d08e75eaf2ce60f683b84f62a8cc4da206a032d6ae0"
+      },
+      "metric": {
+        "name": "macro_f1",
+        "value": 0.6020590656225642
+      },
+      "research_iterations": 0,
+      "llm_mode": "mock",
+      "tokens_used": 0
+    }
+  ]
+}
