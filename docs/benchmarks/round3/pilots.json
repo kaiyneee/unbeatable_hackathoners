@@ -3193,6 +3193,29 @@
         "sample_submission.csv": "4d23642fcff01e49b0ef5a9f018b2381c12fad97282fa586285ad49b01e9623e"
       },
       "limitations": "Both splits use the same public dataset. Confirmation was frozen before evaluation and no coefficients or model parameters were retuned on seed2026."
+    },
+    "integration_invalid_features": {
+      "archive_sha256": "3f1b7d4151ae57cfb12467086dad203c538ae046bc4766cc11be2c11504654a9",
+      "note": "Intermediate integration run, not the final archive. Valid JSON is not evidence of an evaluated live model.",
+      "live_verified": false,
+      "best_metric": {
+        "name": "rmse",
+        "value": 41.54525114785275
+      },
+      "invalid_hypotheses": [
+        {
+          "iteration": 1,
+          "source": "live",
+          "status": "invalid",
+          "error": "Feature names must start with feat_ and contain ASCII letters/digits/_"
+        },
+        {
+          "iteration": 2,
+          "source": "live",
+          "status": "invalid",
+          "error": "Feature names must start with feat_ and contain ASCII letters/digits/_"
+        }
+      ]
     }
   }
 }
