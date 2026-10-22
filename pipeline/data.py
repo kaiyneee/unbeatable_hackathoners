@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 import os
 import re
 from dataclasses import dataclass, field
@@ -230,7 +231,8 @@ def discover(task_path: Path) -> TaskData:
     """Собрать всё о задаче из её папки. task_path — путь к task.md (или к папке)."""
     task_path = Path(task_path).resolve()
     task_dir = task_path.parent if task_path.is_file() else task_path
-    task_md = task_path.read_text(encoding="utf-8") if task_path.is_file() else ""
+    task_md_path = task_path if task_path.is_file() else task_dir / "task.md"
+    task_md = task_md_path.read_text(encoding="utf-8") if task_md_path.is_file() else ""
 
     train_p = _find(task_dir, "train.csv")
     test_p = _find(task_dir, "test.csv")
@@ -248,13 +250,30 @@ def discover(task_path: Path) -> TaskData:
     data_dict = _read_csv(dict_p) if dict_p else None
 
     id_col, target_col, output_cols = _pick_id_and_target(train, test, sample)
+    if train.empty or test.empty or sample.empty:
+        raise ValueError("train, test и sample_submission должны содержать строки")
+    if target_col not in train or not output_cols:
+        raise ValueError("Не удалось определить таргет и формат ответа")
+    if id_col not in test or id_col not in sample:
+        raise ValueError("Идентификатор отсутствует в test или sample_submission")
+    if test[id_col].isna().any() or sample[id_col].isna().any():
+        raise ValueError("Пустые идентификаторы недопустимы")
+    if test[id_col].duplicated().any() or sample[id_col].duplicated().any():
+        raise ValueError("Идентификаторы test/sample_submission должны быть уникальными")
+    if len(test) != len(sample) or set(test[id_col]) != set(sample[id_col]):
+        raise ValueError("Идентификаторы sample_submission не совпадают с test")
     train = train[train[target_col].notna()].reset_index(drop=True)
+    if len(train) < 2:
+        raise ValueError("Для обучения нужно не менее двух непустых таргетов")
     task_type, metric, needs_proba = _infer_task(train, target_col, task_md, sample, output_cols)
 
     feature_cols = [c for c in train.columns if c not in (id_col, target_col) and c in test.columns]
     cat_cols, num_cols = _split_column_types(train, feature_cols)
 
-    output_path = _resolve_output_path(task_dir, task_md, sample_p.name)
+    output_path = _resolve_output_path(task_dir, task_md, sample_p.name).resolve()
+    input_paths = [p.resolve() for p in (train_p, test_p, sample_p, dict_p) if p is not None]
+    if output_path in input_paths:
+        raise ValueError("Путь ответа совпадает с входными данными; перезапись запрещена")
 
     log.info("Задача: тип=%s метрика=%s%s id=%s target=%s признаков=%d (кат=%d, числ=%d)",
              task_type, metric, " (вероятности)" if needs_proba else "", id_col, target_col,
@@ -313,27 +332,52 @@ def _cast_like_train(values: pd.Series, task: TaskData) -> pd.Series:
 
 
 def write_submission(predictions, task: TaskData) -> Path:
-    """Записать предсказания в формате sample_submission: ровно те же колонки и порядок id.
-
-    predictions — в порядке строк test. Выравниваем по id, чтобы точно совпасть
-    с ожидаемым форматом независимо от сортировки.
-    """
-    out = _format_output(predictions, task)
-    out.insert(0, task.id_col, task.test[task.id_col].values)
-
-    # Порядок строк и колонок берём из sample_submission — так безопаснее для проверяющей системы.
-    order = task.sample_submission[[task.id_col]].merge(out, on=task.id_col, how="left")
+    """Проверить контракт и атомарно заменить ответ. При ошибке старый файл цел."""
+    preds = np.asarray(predictions)
+    if preds.ndim not in (1, 2) or len(preds) != len(task.test):
+        raise ValueError("Число предсказаний не совпадает с test или неверна размерность")
+    if preds.ndim == 2:
+        n_classes = task.train[task.target_col].nunique()
+        if preds.shape[1] != n_classes or not task.needs_proba:
+            raise ValueError("Неверная форма вероятностей")
+    out = _format_output(preds, task)
+    if set(out.columns) != set(task.output_cols):
+        raise ValueError("Колонки предсказаний не совпадают с шаблоном")
     for col in task.output_cols:
-        if order[col].isna().any():
-            # Подстраховка от пропусков после merge (если id вдруг не совпали) — значение из sample.
-            order[col] = order[col].fillna(task.sample_submission[col])
-            log.warning("Часть id не совпала при merge, пропуски в %s заполнены из sample_submission", col)
-        order[col] = _cast_like_train(order[col], task)
-    order = order[list(task.sample_submission.columns)]
-
+        out[col] = _cast_like_train(out[col], task)
+        if out[col].isna().any():
+            raise ValueError("Пропуски в предсказаниях недопустимы")
+        if task.task_type == "regression" or task.needs_proba:
+            values = pd.to_numeric(out[col], errors="raise").to_numpy(dtype=float)
+            if not np.isfinite(values).all():
+                raise ValueError("Предсказания должны быть конечными числами")
+            if task.needs_proba and ((values < 0).any() or (values > 1).any()):
+                raise ValueError("Вероятности должны лежать в [0,1]")
+            out[col] = values
+        else:
+            allowed = set(task.train[task.target_col].astype(str))
+            if not out[col].astype(str).isin(allowed).all():
+                raise ValueError("Предсказан неизвестный класс")
+    if task.needs_proba and len(task.output_cols) > 1:
+        if not np.allclose(out[task.output_cols].sum(axis=1), 1.0, atol=1e-5):
+            raise ValueError("Вероятности классов должны суммироваться в 1")
+    out.insert(0, task.id_col, task.test[task.id_col].values)
+    # Официальный контракт требует порядок test. Шаблон определяет имена и порядок колонок.
+    out = out[list(task.sample_submission.columns)]
     task.output_path.parent.mkdir(parents=True, exist_ok=True)
-    order.to_csv(task.output_path, index=False, encoding="utf-8")
-    log.info("Сабмит записан: %s (%d строк)", task.output_path, len(order))
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".tmp", prefix=".submission-",
+                                         dir=task.output_path.parent, encoding="utf-8", delete=False) as f:
+            temporary = Path(f.name)
+            out.to_csv(f, index=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary, task.output_path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    log.info("Сабмит записан: %s (%d строк)", task.output_path, len(out))
     return task.output_path
 
 
@@ -345,7 +389,8 @@ def write_trivial_submission(task: TaskData) -> Path:
     """
     y = task.train[task.target_col]
     if task.task_type == "regression":
-        value = pd.to_numeric(y, errors="coerce").median()
+        value = (pd.to_numeric(y, errors="coerce").median() if task.eval_metric in {"mae", "mape"}
+                 else pd.to_numeric(y, errors="coerce").mean())
         return write_submission([value] * len(task.test), task)
     if task.needs_proba:
         classes = sorted(y.astype("string").unique().tolist())
