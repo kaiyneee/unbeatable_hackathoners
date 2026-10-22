@@ -215,9 +215,15 @@ def _build_lgbm(task_type: str, n_classes: int, cfg: dict):
                   min_child_samples=int(cfg.get("min_child_samples", 20)),
                   reg_lambda=float(cfg.get("reg_lambda", 3.0)), random_state=SEED,
                   n_jobs=cpu_threads(), verbosity=-1, deterministic=True, force_col_wise=True)
+    if cfg.get("objective") == "tweedie":
+        if task_type != "regression":
+            raise ValueError("Tweedie objective applies only to regression")
+        params.update(tweedie_variance_power=_bounded_coefficient(
+            cfg.get("tweedie_variance_power", 1.7), "tweedie_variance_power", 1.01, 1.99),
+            metric="rmse")
     if task_type == "regression":
         objective = cfg.get("objective", "regression")
-        return lgb.LGBMRegressor(objective=objective if objective in ("l1", "huber") else "regression", **params)
+        return lgb.LGBMRegressor(objective=objective if objective in ("l1", "huber", "tweedie") else "regression", **params)
     return lgb.LGBMClassifier(objective="multiclass" if n_classes > 2 else "binary",
                               class_weight=cfg.get("class_weight"), **params)
 
@@ -519,6 +525,19 @@ class HoldoutEvaluator:
         started = time.monotonic()
         self._check_deadline()
         backend = self._backend(model_config)
+        if model_config.get("objective") == "tweedie":
+            if self.task_type != "regression":
+                raise ValueError("Tweedie objective applies only to regression")
+            if model_config.get("backend", "catboost") != "lgbm" or backend != "lgbm":
+                raise ValueError("Tweedie objective requires the available LightGBM backend; fallback is not supported")
+            if model_config.get("target_transform", "none") != "none":
+                raise ValueError("Tweedie objective requires target_transform='none'")
+            target = self.y.to_numpy(dtype=float)
+            if not np.isfinite(target).all() or np.any(target < 0) or not np.any(target > 0):
+                raise ValueError("Tweedie objective requires finite, nonnegative targets with at least one positive value")
+            # Record the effective likelihood coefficient without changing the caller's hypothesis.
+            model_config = {**copy.deepcopy(model_config), "tweedie_variance_power": _bounded_coefficient(
+                model_config.get("tweedie_variance_power", 1.7), "tweedie_variance_power", 1.01, 1.99)}
         if self.task_type == "regression" and any(key in model_config for key in ("class_weight_power", "decision_prior_beta")):
             raise ValueError("Class coefficients apply only to classification")
         power = model_config.get("class_weight_power")

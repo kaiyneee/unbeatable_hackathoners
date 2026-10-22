@@ -1,0 +1,3221 @@
+{
+  "schema_version": 1,
+  "scope": "Public participant tasks, reused fixed CV; no hidden score",
+  "experiments": {
+    "xgboost_regression": {
+      "schema_version": 1,
+      "status": "completed",
+      "description": "New-family XGBoost diversity pilot; fixed two recipes and three mixture weights",
+      "maximum_seconds": 300,
+      "threads": 4,
+      "processes": 1,
+      "full_refit": false,
+      "xgboost_version": "2.1.4",
+      "rounds_maximum": 900,
+      "early_stopping_rounds": 60,
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ],
+        "target_hierarchy": true
+      },
+      "predeclared_candidates": [
+        {
+          "label": "xgb_hist_depthwise6",
+          "parameters": {
+            "objective": "reg:squarederror",
+            "tree_method": "hist",
+            "device": "cpu",
+            "nthread": 4,
+            "eta": 0.05,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_weight": 30,
+            "lambda": 5.0,
+            "max_bin": 256,
+            "seed": 42,
+            "eval_metric": "rmse",
+            "verbosity": 0,
+            "grow_policy": "depthwise",
+            "max_depth": 6
+          }
+        },
+        {
+          "label": "xgb_hist_lossguide31",
+          "parameters": {
+            "objective": "reg:squarederror",
+            "tree_method": "hist",
+            "device": "cpu",
+            "nthread": 4,
+            "eta": 0.05,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_weight": 30,
+            "lambda": 5.0,
+            "max_bin": 256,
+            "seed": 42,
+            "eval_metric": "rmse",
+            "verbosity": 0,
+            "grow_policy": "lossguide",
+            "max_depth": 0,
+            "max_leaves": 31
+          }
+        }
+      ],
+      "predeclared_candidate_blend_weights": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "fold_index_sha256": [
+        "9581c2ba048a6d195122237bc248c247ae44e184e61d857882682f022dc9bf54",
+        "7de8258fb8eb556ad4f3f840f02886e264a22ae178d63852510b2bf4867dcc4f",
+        "b204bbfdde7a65085b492a92bebf91a72e9225aa046f1082fc27c1e3aafa35d0"
+      ],
+      "validation": {
+        "strategy": "expanding_time",
+        "column": "Year_Factor",
+        "folds": 3,
+        "validation_periods": [
+          "3",
+          "4",
+          "5"
+        ],
+        "reason": "All test periods are strictly later than training periods"
+      },
+      "sources": [
+        {
+          "url": "https://arxiv.org/abs/1603.02754",
+          "title": "XGBoost: A Scalable Tree Boosting System",
+          "why": "A distinct regularized tree implementation can produce complementary residuals; this is a hypothesis, not a paper guarantee on our task."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/dmlc/xgboost/v2.1.4/doc/treemethod.rst",
+          "why": "Official pinned2.1.4 hist documentation recommends hist for squarederror's constant Hessian."
+        },
+        {
+          "url": "https://raw.githubusercontent.com/dmlc/xgboost/v2.1.4/doc/parameter.rst",
+          "why": "Official CPU histogram, depthwise/lossguide, max_leaves, L2 and min_child_weight parameters."
+        }
+      ],
+      "source_sha256": {
+        "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec"
+      },
+      "reference": {
+        "rmse": 41.67961874568839,
+        "fold_rmse": [
+          50.507173825679395,
+          32.927454084758246,
+          41.4168470042843
+        ],
+        "reconstruction": "0.75 * previous41.909 cached champion +0.25 hierarchy replacement; exact masks/fold hashes verified"
+      },
+      "trials": [
+        {
+          "label": "xgb_hist_depthwise6",
+          "status": "scored",
+          "rmse": 42.50740562465994,
+          "fold_rmse": [
+            51.43099542463933,
+            34.86594550405262,
+            41.555337678047344
+          ],
+          "best_iterations": [
+            34,
+            60,
+            23
+          ],
+          "seconds": 1.1604882910032757,
+          "paired_gate_vs_reference": false,
+          "residual_correlation_with_reference": 0.9562690550783335,
+          "predictions_file": "xgb_hist_depthwise6.npz",
+          "parameters": {
+            "objective": "reg:squarederror",
+            "tree_method": "hist",
+            "device": "cpu",
+            "nthread": 4,
+            "eta": 0.05,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_weight": 30,
+            "lambda": 5.0,
+            "max_bin": 256,
+            "seed": 42,
+            "eval_metric": "rmse",
+            "verbosity": 0,
+            "grow_policy": "depthwise",
+            "max_depth": 6
+          }
+        },
+        {
+          "label": "xgb_hist_lossguide31",
+          "status": "scored",
+          "rmse": 42.26336386668088,
+          "fold_rmse": [
+            51.43435518464092,
+            34.69113000714327,
+            41.080771613566846
+          ],
+          "best_iterations": [
+            34,
+            63,
+            34
+          ],
+          "seconds": 2.3571913330233656,
+          "paired_gate_vs_reference": false,
+          "residual_correlation_with_reference": 0.9541987444625228,
+          "predictions_file": "xgb_hist_lossguide31.npz",
+          "parameters": {
+            "objective": "reg:squarederror",
+            "tree_method": "hist",
+            "device": "cpu",
+            "nthread": 4,
+            "eta": 0.05,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_weight": 30,
+            "lambda": 5.0,
+            "max_bin": 256,
+            "seed": 42,
+            "eval_metric": "rmse",
+            "verbosity": 0,
+            "grow_policy": "lossguide",
+            "max_depth": 0,
+            "max_leaves": 31
+          }
+        }
+      ],
+      "blends": [
+        {
+          "candidate": "xgb_hist_depthwise6",
+          "candidate_weight": 0.25,
+          "rmse": 41.54036469210407,
+          "fold_rmse": [
+            50.490592267038885,
+            33.03110542906348,
+            41.046879910220305
+          ],
+          "paired_fold_improvements": [
+            0.016581558640510252,
+            -0.10365134430523426,
+            0.36996709406399475
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false
+        },
+        {
+          "candidate": "xgb_hist_depthwise6",
+          "candidate_weight": 0.5,
+          "rmse": 41.633565918630296,
+          "fold_rmse": [
+            50.64027173210407,
+            33.395144021517154,
+            40.94620707937029
+          ],
+          "paired_fold_improvements": [
+            -0.13309790642467334,
+            -0.4676899367589087,
+            0.4706399249140105
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false
+        },
+        {
+          "candidate": "xgb_hist_depthwise6",
+          "candidate_weight": 0.75,
+          "rmse": 41.957673384373,
+          "fold_rmse": [
+            50.95474706769043,
+            34.011209733847444,
+            41.11680662751147
+          ],
+          "paired_fold_improvements": [
+            -0.4475732420110319,
+            -1.0837556490891984,
+            0.30004037677282724
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false
+        },
+        {
+          "candidate": "xgb_hist_lossguide31",
+          "candidate_weight": 0.25,
+          "rmse": 41.46610169163182,
+          "fold_rmse": [
+            50.48865626423981,
+            32.98450606102014,
+            40.90173144589256
+          ],
+          "paired_fold_improvements": [
+            0.018517561439587382,
+            -0.05705197626189573,
+            0.5151155583917415
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false
+        },
+        {
+          "candidate": "xgb_hist_lossguide31",
+          "candidate_weight": 0.5,
+          "rmse": 41.493213872824356,
+          "fold_rmse": [
+            50.63826675653521,
+            33.30326291415684,
+            40.67181094077422
+          ],
+          "paired_fold_improvements": [
+            -0.13109293085581442,
+            -0.3758088293985935,
+            0.7450360635100779
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false
+        },
+        {
+          "candidate": "xgb_hist_lossguide31",
+          "candidate_weight": 0.75,
+          "rmse": 41.76048662038693,
+          "fold_rmse": [
+            50.95452437291279,
+            33.87633797245212,
+            40.731915319154695
+          ],
+          "paired_fold_improvements": [
+            -0.4473505472333983,
+            -0.9488838876938743,
+            0.6849316851296052
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false
+        }
+      ],
+      "limitations": [
+        "The same public CV was reused for base model tuning, early stopping and mixture selection; not an independent test or Boosters score.",
+        "FULL_REFIT=0 test caches are development evidence, not the final freshest-period submission.",
+        "No IDs, external training data, pretrained weights, test labels, API calls, dotenv reads or runtime edits.",
+        "A negative300second two-recipe pilot does not prove that all XGBoost configurations are ineffective."
+      ],
+      "elapsed_seconds": 8.586433374963235,
+      "best_gate_eligible_blend": null,
+      "source_sha256_end": {
+        "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec"
+      },
+      "runtime_source_unchanged": true
+    },
+    "xgboost_classification": {
+      "schema_version": 1,
+      "threads": 4,
+      "full_refit": false,
+      "maximum_seconds": 595,
+      "xgboost_version": "2.1.4",
+      "selection_note": "Fixed grouped CV reused for all model and blend selection; no independent test claim.",
+      "validation": {
+        "strategy": "grouped_duplicates",
+        "folds": 3,
+        "seed": 42,
+        "duplicate_row_fraction": 0.4477928595870879,
+        "groups": 54228
+      },
+      "fold_sha256": "71e327562495f691457d40b3e18044f0aac2e44aebfde023ad3cc5b7a81a8d79",
+      "reference": {
+        "metric_value": 0.6402634532388072,
+        "fold_scores": [
+          0.6411545284053332,
+          0.6345694740498956,
+          0.6475091807037512
+        ],
+        "features": {},
+        "model": {
+          "backend": "blend",
+          "weight": 0.75,
+          "components": [
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "native",
+                "rare_threshold": 0.0,
+                "log_skew": true,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 20.0,
+                "generated_features": [],
+                "categorical_combinations": []
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 900,
+                "learning_rate": 0.04,
+                "depth": 6,
+                "num_leaves": 127,
+                "subsample": 0.9,
+                "colsample_bytree": 0.9,
+                "min_child_samples": 30,
+                "reg_lambda": 5.0,
+                "class_weight": null,
+                "class_weight_power": 0.3,
+                "decision_prior_beta": 0.1
+              }
+            },
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "count",
+                "rare_threshold": 0.0,
+                "log_skew": false,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 20.0,
+                "generated_features": [],
+                "categorical_combinations": []
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 800,
+                "learning_rate": 0.04,
+                "depth": 6,
+                "num_leaves": 63,
+                "subsample": 0.9,
+                "colsample_bytree": 0.75,
+                "min_child_samples": 20,
+                "reg_lambda": 8.0,
+                "class_weight": null,
+                "class_weight_power": 0.0,
+                "decision_prior_beta": 0.2
+              }
+            }
+          ]
+        },
+        "seconds": 0.0,
+        "best_iterations": null,
+        "per_class": [
+          {
+            "class": "Analysis",
+            "f1": 0.24177396280400573,
+            "support": 1000
+          },
+          {
+            "class": "Backdoor",
+            "f1": 0.1950439648281375,
+            "support": 873
+          },
+          {
+            "class": "DoS",
+            "f1": 0.4360056258790436,
+            "support": 6132
+          },
+          {
+            "class": "Exploits",
+            "f1": 0.717136958017894,
+            "support": 16696
+          },
+          {
+            "class": "Fuzzers",
+            "f1": 0.7426543499817337,
+            "support": 9092
+          },
+          {
+            "class": "Generic",
+            "f1": 0.9891268700017659,
+            "support": 20000
+          },
+          {
+            "class": "Normal",
+            "f1": 0.9216145017777204,
+            "support": 28000
+          },
+          {
+            "class": "Reconnaissance",
+            "f1": 0.8304272458448048,
+            "support": 5245
+          },
+          {
+            "class": "Shellcode",
+            "f1": 0.7007518796992481,
+            "support": 567
+          },
+          {
+            "class": "Worms",
+            "f1": 0.628099173553719,
+            "support": 65
+          }
+        ]
+      },
+      "sources": [
+        {
+          "title": "XGBoost: A Scalable Tree Boosting System",
+          "url": "https://arxiv.org/abs/1603.02754",
+          "hypothesis": "A different regularized histogram booster can yield complementary errors despite similar solo score."
+        },
+        {
+          "title": "XGBoost 2.1.4 categorical documentation",
+          "url": "https://raw.githubusercontent.com/dmlc/xgboost/v2.1.4/doc/tutorials/categorical.rst",
+          "implementation": "Native pandas categories with one train-derived mapping reused on validation/test."
+        },
+        {
+          "title": "XGBoost 2.1.4 parameter documentation",
+          "url": "https://raw.githubusercontent.com/dmlc/xgboost/v2.1.4/doc/parameter.rst",
+          "implementation": "CPU histogram; regularization, row/column subsampling, 60-round early stopping."
+        }
+      ],
+      "source_sha256": {
+        "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec",
+        "pipeline/expressions.py": "9470187c3e0f68d6168e41338bd9315d089bff34755bc6f5265f5ca8237b9a26",
+        "tasks/research-round3-classification/search.py": "79eb995863472d550b01463d12fcf994bbf1fa69ba55e7b54bbabc201ff4a69e"
+      },
+      "cache_sha256": {
+        "tasks/tuning-classification/native_power03_leaves127.npz": "4e830b7b56fa576c4256dbc4f887fa061b3551859c2e78a31af72815d92a3563",
+        "tasks/tuning-classification/reference_count_none.npz": "1d15ba37d74bbb304ccdfa3407f18f3998c139ee84907b474b580032a335cfa9"
+      },
+      "models": [
+        {
+          "name": "xgboost_native_power03",
+          "metric_value": 0.6335723423052,
+          "fold_scores": [
+            0.6312565218465431,
+            0.6305907496267269,
+            0.6368560657077479
+          ],
+          "seconds": 71.02709141699597,
+          "best_iterations": [
+            546,
+            502,
+            560
+          ],
+          "delta_vs_reference": -0.006691110933607192,
+          "fold_differences": [
+            -0.009898006558790029,
+            -0.003978724423168711,
+            -0.010653114996003299
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        }
+      ],
+      "postprocess": [
+        {
+          "name": "xgboost_native_power03_beta-0.2",
+          "metric_value": 0.6171141921329916,
+          "fold_scores": [
+            0.6210088430260864,
+            0.6116134262765589,
+            0.6207770884929092
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            546,
+            502,
+            560
+          ],
+          "delta_vs_reference": -0.02314926110581561,
+          "fold_differences": [
+            -0.02014568537924677,
+            -0.022956047773336707,
+            -0.02673209221084194
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta-0.1",
+          "metric_value": 0.6301235366078394,
+          "fold_scores": [
+            0.6357749709214853,
+            0.6256201759840736,
+            0.6313644967230294
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            546,
+            502,
+            560
+          ],
+          "delta_vs_reference": -0.010139916630967805,
+          "fold_differences": [
+            -0.0053795574838478855,
+            -0.008949298065822009,
+            -0.016144683980721775
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.1",
+          "metric_value": 0.6385646391115141,
+          "fold_scores": [
+            0.6333872294488314,
+            0.6379128000497121,
+            0.6432515626688797
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            546,
+            502,
+            560
+          ],
+          "delta_vs_reference": -0.0016988141272931134,
+          "fold_differences": [
+            -0.007767298956501745,
+            0.00334332599981646,
+            -0.004257618034871458
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.2",
+          "metric_value": 0.6333806044052102,
+          "fold_scores": [
+            0.6291792593094074,
+            0.6337052930353495,
+            0.6346694544036551
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            546,
+            502,
+            560
+          ],
+          "delta_vs_reference": -0.006882848833597022,
+          "fold_differences": [
+            -0.011975269095925722,
+            -0.000864181014546106,
+            -0.01283972630009611
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        }
+      ],
+      "blends": [
+        {
+          "name": "xgboost_native_power03*0.25+reference*0.75",
+          "metric_value": 0.6385666934343054,
+          "fold_scores": [
+            0.6419530731739549,
+            0.6361623075496763,
+            0.6395749739743349
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0016967598045017906,
+          "fold_differences": [
+            0.000798544768621734,
+            0.001592833499780677,
+            -0.007934206729416249
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03*0.5+reference*0.5",
+          "metric_value": 0.6373890142583201,
+          "fold_scores": [
+            0.6355191132898226,
+            0.6352446497524271,
+            0.6417603670949565
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.002874438980487115,
+          "fold_differences": [
+            -0.005635415115510578,
+            0.0006751757025315053,
+            -0.005748813608794645
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03*0.75+reference*0.25",
+          "metric_value": 0.6357469463620598,
+          "fold_scores": [
+            0.6309014292668992,
+            0.6331451603923025,
+            0.6426237205387018
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.004516506876747428,
+          "fold_differences": [
+            -0.010253099138433974,
+            -0.0014243136575931015,
+            -0.004885460165049427
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta-0.2*0.25+reference*0.75",
+          "metric_value": 0.6367393212660979,
+          "fold_scores": [
+            0.6350046499848442,
+            0.6350489196264633,
+            0.6400773052979261
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.003524131972709288,
+          "fold_differences": [
+            -0.0061498784204889745,
+            0.00047944557656764974,
+            -0.007431875405825128
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta-0.2*0.5+reference*0.5",
+          "metric_value": 0.6354472697579252,
+          "fold_scores": [
+            0.6406800497130294,
+            0.6295984905634037,
+            0.6392106598407273
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.004816183480881975,
+          "fold_differences": [
+            -0.00047447869230377027,
+            -0.004970983486491942,
+            -0.00829852086302385
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta-0.2*0.75+reference*0.25",
+          "metric_value": 0.6260103719154805,
+          "fold_scores": [
+            0.6323121412915869,
+            0.6187702185072884,
+            0.6312491411646108
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0142530813233267,
+          "fold_differences": [
+            -0.008842387113746297,
+            -0.015799255542607193,
+            -0.016260039539140347
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta-0.1*0.25+reference*0.75",
+          "metric_value": 0.6379498823242422,
+          "fold_scores": [
+            0.6376648083191608,
+            0.6352366608800809,
+            0.6418827038894108
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0023135709145649663,
+          "fold_differences": [
+            -0.003489720086172321,
+            0.0006671868301852957,
+            -0.005626476814340364
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta-0.1*0.5+reference*0.5",
+          "metric_value": 0.6364769435485274,
+          "fold_scores": [
+            0.6400838724943927,
+            0.6308379906920999,
+            0.6421911402135101
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0037865096902798268,
+          "fold_differences": [
+            -0.0010706559109404656,
+            -0.0037314833577957174,
+            -0.005318040490241094
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta-0.1*0.75+reference*0.25",
+          "metric_value": 0.6344346298376496,
+          "fold_scores": [
+            0.6379756304585374,
+            0.6323703609682227,
+            0.6338303262612318
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.005828823401157535,
+          "fold_differences": [
+            -0.0031788979467957112,
+            -0.0021991130816728655,
+            -0.013678854442519373
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.1*0.25+reference*0.75",
+          "metric_value": 0.6389237136340595,
+          "fold_scores": [
+            0.6390451640857984,
+            0.6361204295007388,
+            0.6432787197944895
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0013397396047476473,
+          "fold_differences": [
+            -0.00210936431953479,
+            0.0015509554508431611,
+            -0.004230460909261713
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.1*0.5+reference*0.5",
+          "metric_value": 0.640871977252787,
+          "fold_scores": [
+            0.6380036492330758,
+            0.639772863433522,
+            0.6456647694878155
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.0006085240139798165,
+          "fold_differences": [
+            -0.003150879172257315,
+            0.005203389383626411,
+            -0.001844411215935704
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.1*0.75+reference*0.25",
+          "metric_value": 0.6396056595536109,
+          "fold_scores": [
+            0.635749036133985,
+            0.6379554395136069,
+            0.6451571360488275
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0006577936851962507,
+          "fold_differences": [
+            -0.005405492271348122,
+            0.0033859654637112824,
+            -0.0023520446549236684
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.2*0.25+reference*0.75",
+          "metric_value": 0.6400008807855141,
+          "fold_scores": [
+            0.6373644774105531,
+            0.6368209725454208,
+            0.6475563232113714
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0002625724532930862,
+          "fold_differences": [
+            -0.0037900509947800254,
+            0.002251498495525195,
+            4.714250762016814e-05
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.2*0.5+reference*0.5",
+          "metric_value": 0.6402104205139877,
+          "fold_scores": [
+            0.6361263119191488,
+            0.6390677225689296,
+            0.6453687313972756
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -5.303272481949062e-05,
+          "fold_differences": [
+            -0.005028216486184345,
+            0.0044982485190340205,
+            -0.0021404493064756114
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.2*0.75+reference*0.25",
+          "metric_value": 0.6380363124607122,
+          "fold_scores": [
+            0.6316609410423389,
+            0.638985604529504,
+            0.6420166747224556
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.002227140778094938,
+          "fold_differences": [
+            -0.009493587362994216,
+            0.004416130479608427,
+            -0.005492505981295581
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        }
+      ],
+      "errors": [],
+      "elapsed_seconds": 92.95355458400445,
+      "leaders": [
+        {
+          "name": "xgboost_native_power03_beta+0.1*0.5+reference*0.5",
+          "metric_value": 0.640871977252787,
+          "fold_scores": [
+            0.6380036492330758,
+            0.639772863433522,
+            0.6456647694878155
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.0006085240139798165,
+          "fold_differences": [
+            -0.003150879172257315,
+            0.005203389383626411,
+            -0.001844411215935704
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.2*0.5+reference*0.5",
+          "metric_value": 0.6402104205139877,
+          "fold_scores": [
+            0.6361263119191488,
+            0.6390677225689296,
+            0.6453687313972756
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -5.303272481949062e-05,
+          "fold_differences": [
+            -0.005028216486184345,
+            0.0044982485190340205,
+            -0.0021404493064756114
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.2*0.25+reference*0.75",
+          "metric_value": 0.6400008807855141,
+          "fold_scores": [
+            0.6373644774105531,
+            0.6368209725454208,
+            0.6475563232113714
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0002625724532930862,
+          "fold_differences": [
+            -0.0037900509947800254,
+            0.002251498495525195,
+            4.714250762016814e-05
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.1*0.75+reference*0.25",
+          "metric_value": 0.6396056595536109,
+          "fold_scores": [
+            0.635749036133985,
+            0.6379554395136069,
+            0.6451571360488275
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0006577936851962507,
+          "fold_differences": [
+            -0.005405492271348122,
+            0.0033859654637112824,
+            -0.0023520446549236684
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.1*0.25+reference*0.75",
+          "metric_value": 0.6389237136340595,
+          "fold_scores": [
+            0.6390451640857984,
+            0.6361204295007388,
+            0.6432787197944895
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0013397396047476473,
+          "fold_differences": [
+            -0.00210936431953479,
+            0.0015509554508431611,
+            -0.004230460909261713
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03*0.25+reference*0.75",
+          "metric_value": 0.6385666934343054,
+          "fold_scores": [
+            0.6419530731739549,
+            0.6361623075496763,
+            0.6395749739743349
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0016967598045017906,
+          "fold_differences": [
+            0.000798544768621734,
+            0.001592833499780677,
+            -0.007934206729416249
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.1",
+          "metric_value": 0.6385646391115141,
+          "fold_scores": [
+            0.6333872294488314,
+            0.6379128000497121,
+            0.6432515626688797
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            546,
+            502,
+            560
+          ],
+          "delta_vs_reference": -0.0016988141272931134,
+          "fold_differences": [
+            -0.007767298956501745,
+            0.00334332599981646,
+            -0.004257618034871458
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta+0.2*0.75+reference*0.25",
+          "metric_value": 0.6380363124607122,
+          "fold_scores": [
+            0.6316609410423389,
+            0.638985604529504,
+            0.6420166747224556
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.002227140778094938,
+          "fold_differences": [
+            -0.009493587362994216,
+            0.004416130479608427,
+            -0.005492505981295581
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03_beta-0.1*0.25+reference*0.75",
+          "metric_value": 0.6379498823242422,
+          "fold_scores": [
+            0.6376648083191608,
+            0.6352366608800809,
+            0.6418827038894108
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0023135709145649663,
+          "fold_differences": [
+            -0.003489720086172321,
+            0.0006671868301852957,
+            -0.005626476814340364
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "xgboost_native_power03*0.5+reference*0.5",
+          "metric_value": 0.6373890142583201,
+          "fold_scores": [
+            0.6355191132898226,
+            0.6352446497524271,
+            0.6417603670949565
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.002874438980487115,
+          "fold_differences": [
+            -0.005635415115510578,
+            0.0006751757025315053,
+            -0.005748813608794645
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        }
+      ]
+    },
+    "tweedie_regression": {
+      "schema_version": 1,
+      "status": "completed",
+      "description": "Distribution likelihood diversity pilot, frozen powers1.3/1.7; not an optimizer sweep",
+      "maximum_seconds": 280,
+      "previous_xgb_pilot_seconds": 8.586433374963235,
+      "threads": 4,
+      "processes": 1,
+      "full_refit": false,
+      "validation": {
+        "strategy": "expanding_time",
+        "column": "Year_Factor",
+        "folds": 3,
+        "validation_periods": [
+          "3",
+          "4",
+          "5"
+        ],
+        "reason": "All test periods are strictly later than training periods"
+      },
+      "fold_index_sha256": [
+        "9581c2ba048a6d195122237bc248c247ae44e184e61d857882682f022dc9bf54",
+        "7de8258fb8eb556ad4f3f840f02886e264a22ae178d63852510b2bf4867dcc4f",
+        "b204bbfdde7a65085b492a92bebf91a72e9225aa046f1082fc27c1e3aafa35d0"
+      ],
+      "features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ],
+        "target_hierarchy": true
+      },
+      "base_model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "tweedie",
+        "target_transform": "none"
+      },
+      "powers_predeclared": [
+        1.3,
+        1.7
+      ],
+      "sources": [
+        {
+          "url": "https://arxiv.org/abs/1508.06378",
+          "title": "Insurance Premium Prediction via Gradient Tree-Boosted Tweedie Compound Poisson Models",
+          "relevance": "Positive skewed target distribution motivates Tweedie likelihood as diversity, not a task-specific performance guarantee."
+        },
+        {
+          "url": "https://lightgbm.readthedocs.io/en/v4.6.0/Parameters.html",
+          "relevance": "Official objective=tweedie and variance power range1..2; use metric=rmse for the actual task."
+        }
+      ],
+      "reference": {
+        "rmse": 41.67961874568839,
+        "fold_rmse": [
+          50.507173825679395,
+          32.927454084758246,
+          41.4168470042843
+        ]
+      },
+      "trials": [
+        {
+          "power": 1.3,
+          "rmse": 42.62373536051866,
+          "fold_rmse": [
+            52.2373403983564,
+            34.46453723402867,
+            41.468586361584926
+          ],
+          "seconds": 6.452904624980874,
+          "best_iterations": [
+            38,
+            59,
+            35
+          ],
+          "paired_gate_vs_reference": false,
+          "model": {
+            "backend": "lgbm",
+            "n_estimators": 600,
+            "learning_rate": 0.05,
+            "depth": 6,
+            "num_leaves": 31,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_samples": 30,
+            "reg_lambda": 5.0,
+            "objective": "tweedie",
+            "target_transform": "none",
+            "tweedie_variance_power": 1.3
+          },
+          "predictions_file": "lgb_tweedie_1.3.npz"
+        },
+        {
+          "power": 1.7,
+          "rmse": 42.521825982761605,
+          "fold_rmse": [
+            51.670976578851764,
+            34.48863080262594,
+            41.6349575571024
+          ],
+          "seconds": 6.19589991599787,
+          "best_iterations": [
+            50,
+            82,
+            44
+          ],
+          "paired_gate_vs_reference": false,
+          "model": {
+            "backend": "lgbm",
+            "n_estimators": 600,
+            "learning_rate": 0.05,
+            "depth": 6,
+            "num_leaves": 31,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_samples": 30,
+            "reg_lambda": 5.0,
+            "objective": "tweedie",
+            "target_transform": "none",
+            "tweedie_variance_power": 1.7
+          },
+          "predictions_file": "lgb_tweedie_1.7.npz"
+        }
+      ],
+      "blends": [
+        {
+          "power": 1.3,
+          "candidate_weight": 0.25,
+          "rmse": 41.56553986213227,
+          "fold_rmse": [
+            50.54474335941151,
+            32.984641785424344,
+            41.09232442439571
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false,
+          "paired_fold_improvements": [
+            -0.03756953373211758,
+            -0.05718770066609835,
+            0.3245225798885869
+          ]
+        },
+        {
+          "power": 1.3,
+          "candidate_weight": 0.5,
+          "rmse": 41.68685602595012,
+          "fold_rmse": [
+            50.849425690745306,
+            33.26420844026969,
+            40.99229809833724
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false,
+          "paired_fold_improvements": [
+            -0.34225186506591143,
+            -0.33675435551144517,
+            0.42454890594706285
+          ]
+        },
+        {
+          "power": 1.3,
+          "candidate_weight": 0.75,
+          "rmse": 42.04152949976132,
+          "fold_rmse": [
+            51.416472489728,
+            33.760630042087556,
+            41.11840641520237
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false,
+          "paired_fold_improvements": [
+            -0.909298664048606,
+            -0.8331759573293098,
+            0.2984405890819275
+          ]
+        },
+        {
+          "power": 1.7,
+          "candidate_weight": 0.25,
+          "rmse": 41.54525114785275,
+          "fold_rmse": [
+            50.42855076597123,
+            32.973000493731945,
+            41.13651827943311
+          ],
+          "paired_gate_vs_reference": true,
+          "all_folds_improve": false,
+          "paired_fold_improvements": [
+            0.07862305970816408,
+            -0.045546408973699215,
+            0.28032872485118787
+          ]
+        },
+        {
+          "power": 1.7,
+          "candidate_weight": 0.5,
+          "rmse": 41.64252028086941,
+          "fold_rmse": [
+            50.59854387873424,
+            33.25297994066454,
+            41.07941319908289
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false,
+          "paired_fold_improvements": [
+            -0.09137005305484536,
+            -0.32552585590629235,
+            0.33743380520140676
+          ]
+        },
+        {
+          "power": 1.7,
+          "candidate_weight": 0.75,
+          "rmse": 41.96981565362565,
+          "fold_rmse": [
+            51.014667878303044,
+            33.76156057749161,
+            41.2464589226378
+          ],
+          "paired_gate_vs_reference": false,
+          "all_folds_improve": false,
+          "paired_fold_improvements": [
+            -0.5074940526236489,
+            -0.8341064927333619,
+            0.1703880816465002
+          ]
+        }
+      ],
+      "limitations": [
+        "Same public temporal CV is reused; no independent test or hidden-score guarantee.",
+        "No runtime edits, secrets, API, externaldata or testlabels; testcaches are FULL_REFIT=0 development outputs.",
+        "Two fixed Tweedie powers do not exhaust likelihood modeling options."
+      ],
+      "source_sha256": {
+        "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec"
+      },
+      "elapsed_seconds": 13.144135250011459,
+      "best_gate_eligible_blend": {
+        "power": 1.7,
+        "candidate_weight": 0.25,
+        "rmse": 41.54525114785275,
+        "fold_rmse": [
+          50.42855076597123,
+          32.973000493731945,
+          41.13651827943311
+        ],
+        "paired_gate_vs_reference": true,
+        "all_folds_improve": false,
+        "paired_fold_improvements": [
+          0.07862305970816408,
+          -0.045546408973699215,
+          0.28032872485118787
+        ]
+      },
+      "source_sha256_end": {
+        "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec"
+      },
+      "runtime_source_unchanged": true
+    },
+    "tweedie_frozen_verification": {
+      "schema_version": 1,
+      "status": "completed",
+      "description": "Fresh frozen-recipe reproduction and extra earlier-period holdout; no retuning",
+      "frozen_power": 1.7,
+      "frozen_weight_tweedie": 0.25,
+      "frozen_model": {
+        "backend": "lgbm",
+        "n_estimators": 600,
+        "learning_rate": 0.05,
+        "depth": 6,
+        "num_leaves": 31,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "objective": "tweedie",
+        "target_transform": "none",
+        "tweedie_variance_power": 1.7
+      },
+      "frozen_features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "target",
+        "rare_threshold": 0.0,
+        "log_skew": false,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 0.1,
+        "generated_features": [],
+        "categorical_combinations": [
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area"
+          ],
+          [
+            "building_class",
+            "State_Factor",
+            "facility_type",
+            "floor_area",
+            "year_built"
+          ]
+        ],
+        "target_hierarchy": true
+      },
+      "threads": 4,
+      "source_sha256": {
+        "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec"
+      },
+      "limitations": [
+        "Year2 is earlier than selection periods3/4/5: this checks backward robustness, not an independent future test.",
+        "All four existing base components were already selected on public data. Earlierholdout early stopping still sees its own labels as is standard here.",
+        "Frozen p1.7 and mixture weight.25 are not retuned on extra holdout. No Boosters or hidden target claim."
+      ],
+      "elapsed_seconds": 37.744590874994174,
+      "fresh_three_fold": {
+        "reference": {
+          "rmse": 41.67961874568839,
+          "fold_rmse": [
+            50.507173825679395,
+            32.927454084758246,
+            41.4168470042843
+          ],
+          "seconds": 0.0,
+          "diagnostics": {
+            "validation": {
+              "strategy": "expanding_time",
+              "column": "Year_Factor",
+              "folds": 3,
+              "validation_periods": [
+                "3",
+                "4",
+                "5"
+              ],
+              "reason": "All test periods are strictly later than training periods"
+            },
+            "validated_rows": 42133,
+            "training_rows": 53308,
+            "oof_coverage": 0.7903691753582952,
+            "residual": {
+              "bias": -4.330477962796494,
+              "median_abs": 12.117190672951963,
+              "p95_abs": 75.08775024279859
+            },
+            "worst_segments": [
+              {
+                "feature": "facility_type",
+                "value": "Industrial",
+                "rmse": 135.8763178473446,
+                "support": 232
+              },
+              {
+                "feature": "facility_type",
+                "value": "Health_Care_Inpatient",
+                "rmse": 96.2587821209802,
+                "support": 233
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_11",
+                "rmse": 70.4400062209198,
+                "support": 3191
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_8",
+                "rmse": 57.1665654795877,
+                "support": 2543
+              },
+              {
+                "feature": "building_class",
+                "value": "Commercial",
+                "rmse": 49.26029282514933,
+                "support": 17299
+              },
+              {
+                "feature": "building_class",
+                "value": "Residential",
+                "rmse": 35.453837097862454,
+                "support": 24834
+              }
+            ],
+            "backend": "blend",
+            "components": [
+              {
+                "metric_value": 41.90911349698299,
+                "backend": "blend"
+              },
+              {
+                "metric_value": 42.982114480418424,
+                "backend": "lgbm"
+              }
+            ]
+          },
+          "test_rows": 22449,
+          "all_test_predictions_finite": true,
+          "test_minimum": 27.13422845375008,
+          "test_maximum": 429.0379390789768
+        },
+        "tweedie": {
+          "rmse": 42.521825982761605,
+          "fold_rmse": [
+            51.670976578851764,
+            34.48863080262594,
+            41.6349575571024
+          ],
+          "seconds": 8.828698666999117,
+          "diagnostics": {
+            "validation": {
+              "strategy": "expanding_time",
+              "column": "Year_Factor",
+              "folds": 3,
+              "validation_periods": [
+                "3",
+                "4",
+                "5"
+              ],
+              "reason": "All test periods are strictly later than training periods"
+            },
+            "validated_rows": 42133,
+            "training_rows": 53308,
+            "oof_coverage": 0.7903691753582952,
+            "top_features": {
+              "__combo_1__": 0.2715873367824587,
+              "energy_star_rating": 0.21433284060113328,
+              "__combo_0__": 0.12527814732692782,
+              "floor_area": 0.09041882237004188,
+              "facility_type": 0.06989381621088939,
+              "year_built": 0.06631929046563194,
+              "building_class": 0.013963045084996304,
+              "State_Factor": 0.011650652870165066,
+              "ELEVATION": 0.009841586597684158,
+              "energy_star_rating__isna": 0.008822616407982263,
+              "november_avg_temp_c": 0.008027346637102735,
+              "days_with_fog": 0.007615176151761518
+            },
+            "residual": {
+              "bias": -3.5180260901145446,
+              "median_abs": 11.511192228127996,
+              "p95_abs": 73.16739670555077
+            },
+            "worst_segments": [
+              {
+                "feature": "facility_type",
+                "value": "Industrial",
+                "rmse": 141.1501431441971,
+                "support": 232
+              },
+              {
+                "feature": "facility_type",
+                "value": "Grocery_store_or_food_market",
+                "rmse": 108.6686438395742,
+                "support": 257
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_11",
+                "rmse": 68.26882101685321,
+                "support": 3191
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_8",
+                "rmse": 61.097068677393196,
+                "support": 2543
+              },
+              {
+                "feature": "building_class",
+                "value": "Commercial",
+                "rmse": 51.624463923509154,
+                "support": 17299
+              },
+              {
+                "feature": "building_class",
+                "value": "Residential",
+                "rmse": 34.80152693503952,
+                "support": 24834
+              }
+            ],
+            "backend": "lgbm",
+            "full_refit": true,
+            "best_iterations": [
+              50,
+              82,
+              44
+            ],
+            "cpu_threads": 4
+          },
+          "test_rows": 22449,
+          "all_test_predictions_finite": true,
+          "test_minimum": 6.902722930457085,
+          "test_maximum": 406.3089130986713
+        },
+        "frozen_mixture": {
+          "rmse": 41.54525114785275,
+          "fold_rmse": [
+            50.42855076597123,
+            32.973000493731945,
+            41.13651827943311
+          ],
+          "seconds": 0.0,
+          "diagnostics": {
+            "validation": {
+              "strategy": "expanding_time",
+              "column": "Year_Factor",
+              "folds": 3,
+              "validation_periods": [
+                "3",
+                "4",
+                "5"
+              ],
+              "reason": "All test periods are strictly later than training periods"
+            },
+            "validated_rows": 42133,
+            "training_rows": 53308,
+            "oof_coverage": 0.7903691753582952,
+            "residual": {
+              "bias": -4.1273649946260065,
+              "median_abs": 11.776641354153057,
+              "p95_abs": 73.27887565052762
+            },
+            "worst_segments": [
+              {
+                "feature": "facility_type",
+                "value": "Industrial",
+                "rmse": 136.92962170053102,
+                "support": 232
+              },
+              {
+                "feature": "facility_type",
+                "value": "Health_Care_Inpatient",
+                "rmse": 96.80251125286495,
+                "support": 233
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_11",
+                "rmse": 69.58390068751059,
+                "support": 3191
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_8",
+                "rmse": 57.61965891174149,
+                "support": 2543
+              },
+              {
+                "feature": "building_class",
+                "value": "Commercial",
+                "rmse": 49.31838201489452,
+                "support": 17299
+              },
+              {
+                "feature": "building_class",
+                "value": "Residential",
+                "rmse": 35.128524325219324,
+                "support": 24834
+              }
+            ],
+            "backend": "blend",
+            "components": [
+              {
+                "metric_value": 42.521825982761605,
+                "backend": "lgbm"
+              },
+              {
+                "metric_value": 41.67961874568839,
+                "backend": "blend"
+              }
+            ]
+          },
+          "test_rows": 22449,
+          "all_test_predictions_finite": true,
+          "test_minimum": 22.07635207292683,
+          "test_maximum": 420.86987721199193
+        },
+        "paired_fold_improvements": [
+          0.07862305970816408,
+          -0.045546408973699215,
+          0.28032872485118787
+        ],
+        "paired_gate": true,
+        "all_folds_improve": false,
+        "distinct_reference_base_models": 4,
+        "full_refit_enabled": true,
+        "reference_exact_metric_match": true,
+        "tweedie_exact_metric_match": true,
+        "mixture_exact_metric_match": true,
+        "reference_full_refit_policy": "FULL_REFIT=1 was enabled; individual reference leaf diagnostics not retained in this completed run. Candidate diagnostic confirms full_refit=true."
+      },
+      "extra_earlier_holdout": {
+        "reference": {
+          "rmse": 48.601431925221746,
+          "fold_rmse": [
+            48.601431925221746
+          ],
+          "seconds": 0.0,
+          "diagnostics": {
+            "validation": {
+              "strategy": "expanding_time",
+              "column": "Year_Factor",
+              "folds": 1,
+              "train_periods": [
+                "1"
+              ],
+              "validation_periods": [
+                "2"
+              ],
+              "reason": "Frozen extra earlier holdout absent from previous3/4/5selection folds"
+            },
+            "validated_rows": 9058,
+            "training_rows": 53308,
+            "oof_coverage": 0.1699182111502964,
+            "residual": {
+              "bias": -3.178206332573729,
+              "median_abs": 18.553577407314016,
+              "p95_abs": 74.13636182018635
+            },
+            "worst_segments": [
+              {
+                "feature": "facility_type",
+                "value": "Commercial_Other",
+                "rmse": 123.71416428532108,
+                "support": 175
+              },
+              {
+                "feature": "facility_type",
+                "value": "Education_Uncategorized",
+                "rmse": 98.55948197589403,
+                "support": 114
+              },
+              {
+                "feature": "building_class",
+                "value": "Commercial",
+                "rmse": 69.32810413152185,
+                "support": 2609
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_1",
+                "rmse": 62.89981505734906,
+                "support": 680
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_6",
+                "rmse": 47.167976852568835,
+                "support": 8364
+              },
+              {
+                "feature": "building_class",
+                "value": "Residential",
+                "rmse": 37.05727084098197,
+                "support": 6449
+              }
+            ],
+            "backend": "blend",
+            "components": [
+              {
+                "metric_value": 48.70881649583824,
+                "backend": "blend"
+              },
+              {
+                "metric_value": 48.63096466169147,
+                "backend": "lgbm"
+              }
+            ]
+          },
+          "test_rows": 22449,
+          "all_test_predictions_finite": true,
+          "test_minimum": 43.18695977842036,
+          "test_maximum": 239.06847468910505
+        },
+        "tweedie": {
+          "rmse": 47.59901829262799,
+          "fold_rmse": [
+            47.59901829262799
+          ],
+          "seconds": 0.7847241249983199,
+          "diagnostics": {
+            "validation": {
+              "strategy": "expanding_time",
+              "column": "Year_Factor",
+              "folds": 1,
+              "train_periods": [
+                "1"
+              ],
+              "validation_periods": [
+                "2"
+              ],
+              "reason": "Frozen extra earlier holdout absent from previous3/4/5selection folds"
+            },
+            "validated_rows": 9058,
+            "training_rows": 53308,
+            "oof_coverage": 0.1699182111502964,
+            "top_features": {
+              "energy_star_rating": 0.22695035460992907,
+              "floor_area": 0.16950354609929077,
+              "facility_type": 0.1595744680851064,
+              "year_built": 0.15886524822695036,
+              "__combo_0__": 0.12836879432624113,
+              "ELEVATION": 0.0375886524822695,
+              "building_class": 0.03546099290780142,
+              "__combo_1__": 0.02553191489361702,
+              "State_Factor": 0.024822695035460994,
+              "energy_star_rating__isna": 0.02127659574468085,
+              "year_built__isna": 0.005673758865248227,
+              "january_min_temp_c": 0.00425531914893617
+            },
+            "residual": {
+              "bias": 0.1322777854528575,
+              "median_abs": 16.88661206629232,
+              "p95_abs": 75.56862186742924
+            },
+            "worst_segments": [
+              {
+                "feature": "facility_type",
+                "value": "Commercial_Other",
+                "rmse": 121.11688517143334,
+                "support": 175
+              },
+              {
+                "feature": "facility_type",
+                "value": "Education_Uncategorized",
+                "rmse": 108.00895627688094,
+                "support": 114
+              },
+              {
+                "feature": "building_class",
+                "value": "Commercial",
+                "rmse": 66.46950785040016,
+                "support": 2609
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_1",
+                "rmse": 62.008016175648564,
+                "support": 680
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_6",
+                "rmse": 46.14817371789165,
+                "support": 8364
+              },
+              {
+                "feature": "building_class",
+                "value": "Residential",
+                "rmse": 37.34758253509351,
+                "support": 6449
+              }
+            ],
+            "backend": "lgbm",
+            "full_refit": false,
+            "best_iterations": [
+              47
+            ],
+            "cpu_threads": 4
+          },
+          "test_rows": 22449,
+          "all_test_predictions_finite": true,
+          "test_minimum": 18.605796481473476,
+          "test_maximum": 312.8652665625253
+        },
+        "frozen_mixture": {
+          "rmse": 48.17267132709199,
+          "fold_rmse": [
+            48.17267132709199
+          ],
+          "seconds": 0.0,
+          "diagnostics": {
+            "validation": {
+              "strategy": "expanding_time",
+              "column": "Year_Factor",
+              "folds": 1,
+              "train_periods": [
+                "1"
+              ],
+              "validation_periods": [
+                "2"
+              ],
+              "reason": "Frozen extra earlier holdout absent from previous3/4/5selection folds"
+            },
+            "validated_rows": 9058,
+            "training_rows": 53308,
+            "oof_coverage": 0.1699182111502964,
+            "residual": {
+              "bias": -2.3505853030670822,
+              "median_abs": 18.03723119615556,
+              "p95_abs": 74.25064173864479
+            },
+            "worst_segments": [
+              {
+                "feature": "facility_type",
+                "value": "Commercial_Other",
+                "rmse": 122.94180869841557,
+                "support": 175
+              },
+              {
+                "feature": "facility_type",
+                "value": "Education_Uncategorized",
+                "rmse": 100.6563076371747,
+                "support": 114
+              },
+              {
+                "feature": "building_class",
+                "value": "Commercial",
+                "rmse": 68.30347735374303,
+                "support": 2609
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_1",
+                "rmse": 62.1966380122037,
+                "support": 680
+              },
+              {
+                "feature": "State_Factor",
+                "value": "State_6",
+                "rmse": 46.767140156868905,
+                "support": 8364
+              },
+              {
+                "feature": "building_class",
+                "value": "Residential",
+                "rmse": 37.040698773142985,
+                "support": 6449
+              }
+            ],
+            "backend": "blend",
+            "components": [
+              {
+                "metric_value": 47.59901829262799,
+                "backend": "lgbm"
+              },
+              {
+                "metric_value": 48.601431925221746,
+                "backend": "blend"
+              }
+            ]
+          },
+          "test_rows": 22449,
+          "all_test_predictions_finite": true,
+          "test_minimum": 37.137746847502534,
+          "test_maximum": 257.1076107346522
+        },
+        "paired_fold_improvements": [
+          0.428760598129756
+        ],
+        "paired_gate": true,
+        "all_folds_improve": true,
+        "distinct_reference_base_models": 4,
+        "full_refit_enabled": false,
+        "validation": {
+          "strategy": "expanding_time",
+          "column": "Year_Factor",
+          "folds": 1,
+          "train_periods": [
+            "1"
+          ],
+          "validation_periods": [
+            "2"
+          ],
+          "reason": "Frozen extra earlier holdout absent from previous3/4/5selection folds"
+        },
+        "train_rows": 2117,
+        "validation_rows": 9058,
+        "fold_index_sha256": "2db77bb2d56f004e90c3754d8856f1cabb811bdd1713452c4ca1066c3b6525eb",
+        "coefficients_frozen_before_evaluation": true
+      },
+      "synthetic_checks": {
+        "positive_including_zero_fits": true,
+        "positive_predictions_finite_and_nonnegative": true,
+        "upstream_negative_target_rejected": {
+          "type": "LightGBMError",
+          "message": "[tweedie]: at least one target label is negative"
+        },
+        "required_runtime_guard": "Before any Tweedie model fit, reject nonfinite/negative labels and all-zero targets; require target_transform=none and variance power1<=p<2. Current runtime has not been edited.",
+        "own_row_target_mutation_excluded_from_all_encoded_columns": true
+      },
+      "source_sha256_end": {
+        "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec"
+      },
+      "runtime_source_unchanged": true
+    },
+    "tweedie_runtime_reproduction": {
+      "runtime_integrated": true,
+      "fold": 1,
+      "rmse": 51.670976578851764,
+      "original_pilot_predictions_exact": true,
+      "runtime_objective": "tweedie",
+      "runtime_power": 1.7,
+      "all_test_predictions_finite": true,
+      "seconds": 1.2561359999817796,
+      "source_sha256": "563abb11d9139632b89abc75419c55f53e8fb6b3afa5ee925620e92ef4609b41"
+    },
+    "semantic_classification": {
+      "schema_version": 1,
+      "method": "CAAFE-inspired numeric AST feature pilot with actual Qwen and fixed model recipe",
+      "source_paper": {
+        "title": "Large Language Models for Automated Data Science: Introducing CAAFE for Context-Aware Automated Feature Engineering",
+        "url": "https://arxiv.org/abs/2305.03403"
+      },
+      "validation": {
+        "strategy": "grouped_duplicates",
+        "folds": 3,
+        "seed": 42,
+        "duplicate_row_fraction": 0.4477928595870879,
+        "groups": 54228
+      },
+      "fold_sha256": "71e327562495f691457d40b3e18044f0aac2e44aebfde023ad3cc5b7a81a8d79",
+      "threads": 4,
+      "full_refit": false,
+      "maximum_training_seconds": 300,
+      "selection_note": "All selection on the same grouped CV; only a frozen second split could strengthen evidence. No independent hidden-test claim.",
+      "source_sha256": {
+        "pipeline/model.py": "af41b16c09be3e3db6095792e483363d74187b9276a3ebba7db8ec947c0bdc39",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec",
+        "pipeline/expressions.py": "9470187c3e0f68d6168e41338bd9315d089bff34755bc6f5265f5ca8237b9a26",
+        "agent/llm.py": "d87fae9a23e3bdda8147a5abde43e12897845240fc9fc30d0c0101671219b39a",
+        "agent/research.py": "dfa0a4ddece0b74aaa73d86c073f9bd2060c5ccf7aca92278a6ec946e323cb8d",
+        "tasks/research-round3-semantic-classification/search.py": "1e648a20c4ec41adc7f293b386b945634f100945da30dc2c9984b04243338824"
+      },
+      "request_sha256": "d1acaec614f4251c8164d748e47521c16a05c9c6ac79226dd4c68eaafb400b56",
+      "request_characters": 10361,
+      "dictionary_rows": 42,
+      "dictionary_characters": 2619,
+      "reference": {
+        "metric_value": 0.6402634532388072,
+        "fold_scores": [
+          0.6411545284053332,
+          0.6345694740498956,
+          0.6475091807037512
+        ],
+        "features": {},
+        "model": {
+          "backend": "blend",
+          "weight": 0.75,
+          "components": [
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "native",
+                "rare_threshold": 0.0,
+                "log_skew": true,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 20.0,
+                "generated_features": [],
+                "categorical_combinations": []
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 900,
+                "learning_rate": 0.04,
+                "depth": 6,
+                "num_leaves": 127,
+                "subsample": 0.9,
+                "colsample_bytree": 0.9,
+                "min_child_samples": 30,
+                "reg_lambda": 5.0,
+                "class_weight": null,
+                "class_weight_power": 0.3,
+                "decision_prior_beta": 0.1
+              }
+            },
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "count",
+                "rare_threshold": 0.0,
+                "log_skew": false,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 20.0,
+                "generated_features": [],
+                "categorical_combinations": []
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 800,
+                "learning_rate": 0.04,
+                "depth": 6,
+                "num_leaves": 63,
+                "subsample": 0.9,
+                "colsample_bytree": 0.75,
+                "min_child_samples": 20,
+                "reg_lambda": 8.0,
+                "class_weight": null,
+                "class_weight_power": 0.0,
+                "decision_prior_beta": 0.2
+              }
+            }
+          ]
+        },
+        "seconds": 0.0,
+        "best_iterations": null
+      },
+      "native_reference": {
+        "metric_value": 0.6384355638186887,
+        "fold_scores": [
+          0.6349976792365971,
+          0.636100427684423,
+          0.645372541032989
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "native",
+          "rare_threshold": 0.0,
+          "log_skew": true,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 900,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 127,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "class_weight": null,
+          "class_weight_power": 0.3,
+          "decision_prior_beta": 0.1
+        },
+        "seconds": 0.0,
+        "best_iterations": []
+      },
+      "frozen_features": {
+        "numeric_impute": "median",
+        "missing_indicators": true,
+        "cat_encoding": "native",
+        "rare_threshold": 0.0,
+        "log_skew": true,
+        "clip_quantile": 0.0,
+        "onehot_max_card": 15,
+        "target_smoothing": 20.0,
+        "target_hierarchy": false,
+        "generated_features": [],
+        "categorical_combinations": []
+      },
+      "frozen_model": {
+        "backend": "lgbm",
+        "n_estimators": 900,
+        "learning_rate": 0.04,
+        "depth": 6,
+        "num_leaves": 127,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "class_weight": null,
+        "class_weight_power": 0.3,
+        "decision_prior_beta": 0.0
+      },
+      "llm_events": [
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 4132,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 3786,
+          "completion_tokens": 346,
+          "total_tokens": 4132,
+          "reasoning_tokens": 0,
+          "request_seconds": 3.467,
+          "content_characters": 1240
+        }
+      ],
+      "validated_hypothesis": {
+        "source": "live",
+        "rationale": "The model struggles with DoS (F1=0.44) and Analysis (F1=0.24). DoS attacks are characterized by high traffic rates and packet volumes relative to duration, while Analysis/Reconnaissance often involve low-volume, high-latency or specific TCP handshake patterns. Creating ratios of volume to time (rate) and TCP handshake components (synack/ackdat) helps isolate these distinct behavioral signatures from the noisy raw counts, potentially improving separation for the underperforming classes.",
+        "changes": {
+          "features": {
+            "generated_features": [
+              {
+                "name": "feat_rate_vs_dur",
+                "expression": "col(\"rate\") / (col(\"dur\") + 1)"
+              },
+              {
+                "name": "feat_bytes_per_pkt_src",
+                "expression": "col(\"sbytes\") / (col(\"spkts\") + 1)"
+              },
+              {
+                "name": "feat_bytes_per_pkt_dst",
+                "expression": "col(\"dbytes\") / (col(\"dpkts\") + 1)"
+              },
+              {
+                "name": "feat_handshake_ratio",
+                "expression": "col(\"synack\") / (col(\"ackdat\") + 1)"
+              },
+              {
+                "name": "feat_jitter_ratio",
+                "expression": "col(\"sjit\") / (col(\"djit\") + 1)"
+              }
+            ]
+          },
+          "model": {}
+        }
+      },
+      "models": [
+        {
+          "name": "qwen_semantic_native_raw",
+          "metric_value": 0.6309971752047498,
+          "fold_scores": [
+            0.636838173066775,
+            0.6288556588924186,
+            0.6299648554657913
+          ],
+          "seconds": 71.42286312498618,
+          "best_iterations": [
+            142,
+            139,
+            153
+          ],
+          "delta_vs_reference": -0.00926627803405733,
+          "fold_differences": [
+            -0.00431635533855812,
+            -0.005713815157477042,
+            -0.0175443252379599
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        }
+      ],
+      "postprocess": [
+        {
+          "name": "qwen_semantic_beta-0.2",
+          "metric_value": 0.6137936457363706,
+          "fold_scores": [
+            0.622428113981145,
+            0.6121038712581888,
+            0.6079711276092248
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            142,
+            139,
+            153
+          ],
+          "delta_vs_reference": -0.02646980750243655,
+          "fold_differences": [
+            -0.01872641442418821,
+            -0.02246560279170684,
+            -0.039538053094526404
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false,
+          "paired_se_gate_vs_native_reference": false
+        },
+        {
+          "name": "qwen_semantic_beta-0.1",
+          "metric_value": 0.6277082671531485,
+          "fold_scores": [
+            0.6263144778995194,
+            0.6289483708161228,
+            0.627981498006951
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            142,
+            139,
+            153
+          ],
+          "delta_vs_reference": -0.012555186085658643,
+          "fold_differences": [
+            -0.014840050505813718,
+            -0.005621103233772851,
+            -0.019527682696800164
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false,
+          "paired_se_gate_vs_native_reference": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.1",
+          "metric_value": 0.6388557807133839,
+          "fold_scores": [
+            0.6381071763852598,
+            0.63918040992336,
+            0.6392079319050271
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            142,
+            139,
+            153
+          ],
+          "delta_vs_reference": -0.001407672525423287,
+          "fold_differences": [
+            -0.003047352020073335,
+            0.004610935873464395,
+            -0.00830124879872407
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false,
+          "paired_se_gate_vs_native_reference": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.2",
+          "metric_value": 0.636572758120816,
+          "fold_scores": [
+            0.6343188948189121,
+            0.6352101981603187,
+            0.6398672650893882
+          ],
+          "seconds": 0.0,
+          "best_iterations": [
+            142,
+            139,
+            153
+          ],
+          "delta_vs_reference": -0.0036906951179911385,
+          "fold_differences": [
+            -0.0068356335864210305,
+            0.000640724110423041,
+            -0.007641915614363004
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false,
+          "paired_se_gate_vs_native_reference": false
+        }
+      ],
+      "blends": [
+        {
+          "name": "qwen_semantic_beta-0.2*0.25+reference*0.75",
+          "metric_value": 0.634540144578261,
+          "fold_scores": [
+            0.6326103512142216,
+            0.6332334009852932,
+            0.6373857973538685
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.005723308660546156,
+          "fold_differences": [
+            -0.008544177191111557,
+            -0.0013360730646023722,
+            -0.01012338334988272
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta-0.2*0.5+reference*0.5",
+          "metric_value": 0.6292007869477015,
+          "fold_scores": [
+            0.6326788416735792,
+            0.6262843124967329,
+            0.6305039808466042
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.011062666291105638,
+          "fold_differences": [
+            -0.008475686731753918,
+            -0.008285161553162723,
+            -0.01700519985714699
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta-0.2*0.75+reference*0.25",
+          "metric_value": 0.6235397609791623,
+          "fold_scores": [
+            0.6234532490305422,
+            0.6207250695438008,
+            0.6290386151711459
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.016723692259644873,
+          "fold_differences": [
+            -0.017701279374790935,
+            -0.01384440450609481,
+            -0.018470565532605288
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta-0.1*0.25+reference*0.75",
+          "metric_value": 0.6364657376760148,
+          "fold_scores": [
+            0.6381976816863111,
+            0.6347524155266272,
+            0.6379088555594302
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.003797715562792403,
+          "fold_differences": [
+            -0.002956846719022077,
+            0.00018294147673159067,
+            -0.009600325144320965
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta-0.1*0.5+reference*0.5",
+          "metric_value": 0.6323483599784965,
+          "fold_scores": [
+            0.6330870956227772,
+            0.6320203790218468,
+            0.6325527230690365
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.007915093260310702,
+          "fold_differences": [
+            -0.00806743278255595,
+            -0.0025490950280487867,
+            -0.014956457634714648
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta-0.1*0.75+reference*0.25",
+          "metric_value": 0.6295717248417712,
+          "fold_scores": [
+            0.6323070678767635,
+            0.6279318036054368,
+            0.6296220561185156
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.010691728397036027,
+          "fold_differences": [
+            -0.008847460528569662,
+            -0.006637670444458843,
+            -0.01788712458523556
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.1*0.25+reference*0.75",
+          "metric_value": 0.6413342436189537,
+          "fold_scores": [
+            0.641188400891935,
+            0.6383388067835342,
+            0.646097484052602
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.001070790380146569,
+          "fold_differences": [
+            3.387248660180475e-05,
+            0.003769332733638553,
+            -0.0014116966511491524
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.1*0.5+reference*0.5",
+          "metric_value": 0.6397450230160162,
+          "fold_scores": [
+            0.6385967002523576,
+            0.6382714008174665,
+            0.6433993754119447
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0005184302227909665,
+          "fold_differences": [
+            -0.002557828152975561,
+            0.0037019267675708623,
+            -0.00410980529180649
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.1*0.75+reference*0.25",
+          "metric_value": 0.6399859031139983,
+          "fold_scores": [
+            0.6368491191160731,
+            0.6392044837901192,
+            0.6440374553075541
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.00027755012480890073,
+          "fold_differences": [
+            -0.004305409289260043,
+            0.004635009740223572,
+            -0.0034717253961971117
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "semantic_native_beta+.1*.75+old_count_beta+.2*.25",
+          "metric_value": 0.6406557437360145,
+          "fold_scores": [
+            0.6402671634430306,
+            0.6387214896056995,
+            0.6439183307962534
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.0003922904972073482,
+          "fold_differences": [
+            -0.0008873649623025726,
+            0.004152015555803912,
+            -0.003590849907497806
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.2*0.25+reference*0.75",
+          "metric_value": 0.6415227280703436,
+          "fold_scores": [
+            0.6409793857078722,
+            0.63893684668658,
+            0.6464803247586475
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.0012592748315364277,
+          "fold_differences": [
+            -0.00017514269746099487,
+            0.004367372636684408,
+            -0.0010288559451037127
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.2*0.5+reference*0.5",
+          "metric_value": 0.6432952487486198,
+          "fold_scores": [
+            0.6426614447654369,
+            0.6393945354158249,
+            0.6505234819989045
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.003031795509812585,
+          "fold_differences": [
+            0.001506916360103694,
+            0.004825061365929306,
+            0.0030143012951533432
+          ],
+          "paired_se_gate_passes": true,
+          "all_fold_gains_positive": true
+        },
+        {
+          "name": "qwen_semantic_beta+0.2*0.75+reference*0.25",
+          "metric_value": 0.6394627604207683,
+          "fold_scores": [
+            0.6353476338826205,
+            0.6367066278853202,
+            0.6474757002062035
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.0008006928180388506,
+          "fold_differences": [
+            -0.005806894522712658,
+            0.0021371538354245656,
+            -3.3480497547699883e-05
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        }
+      ],
+      "errors": [],
+      "elapsed_seconds": 94.9933824170148,
+      "tokens_used": 4132,
+      "leaders": [
+        {
+          "name": "qwen_semantic_beta+0.2*0.5+reference*0.5",
+          "metric_value": 0.6432952487486198,
+          "fold_scores": [
+            0.6426614447654369,
+            0.6393945354158249,
+            0.6505234819989045
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.003031795509812585,
+          "fold_differences": [
+            0.001506916360103694,
+            0.004825061365929306,
+            0.0030143012951533432
+          ],
+          "paired_se_gate_passes": true,
+          "all_fold_gains_positive": true
+        },
+        {
+          "name": "qwen_semantic_beta+0.2*0.25+reference*0.75",
+          "metric_value": 0.6415227280703436,
+          "fold_scores": [
+            0.6409793857078722,
+            0.63893684668658,
+            0.6464803247586475
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.0012592748315364277,
+          "fold_differences": [
+            -0.00017514269746099487,
+            0.004367372636684408,
+            -0.0010288559451037127
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.1*0.25+reference*0.75",
+          "metric_value": 0.6413342436189537,
+          "fold_scores": [
+            0.641188400891935,
+            0.6383388067835342,
+            0.646097484052602
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.001070790380146569,
+          "fold_differences": [
+            3.387248660180475e-05,
+            0.003769332733638553,
+            -0.0014116966511491524
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "semantic_native_beta+.1*.75+old_count_beta+.2*.25",
+          "metric_value": 0.6406557437360145,
+          "fold_scores": [
+            0.6402671634430306,
+            0.6387214896056995,
+            0.6439183307962534
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": 0.0003922904972073482,
+          "fold_differences": [
+            -0.0008873649623025726,
+            0.004152015555803912,
+            -0.003590849907497806
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        },
+        {
+          "name": "qwen_semantic_beta+0.1*0.75+reference*0.25",
+          "metric_value": 0.6399859031139983,
+          "fold_scores": [
+            0.6368491191160731,
+            0.6392044837901192,
+            0.6440374553075541
+          ],
+          "seconds": 0.0,
+          "best_iterations": null,
+          "delta_vs_reference": -0.00027755012480890073,
+          "fold_differences": [
+            -0.004305409289260043,
+            0.004635009740223572,
+            -0.0034717253961971117
+          ],
+          "paired_se_gate_passes": false,
+          "all_fold_gains_positive": false
+        }
+      ]
+    },
+    "semantic_frozen_second_split": {
+      "schema_version": 1,
+      "split_seed": 2026,
+      "model_seed": 42,
+      "threads": 4,
+      "full_refit": false,
+      "maximum_seconds": 300,
+      "fold_sha256": "6e865ae80eee9b74a8c7ed33c0f2ca42d19e5db9e3e8ceedb94ee0f115b67db7",
+      "validation": {
+        "strategy": "grouped_duplicates",
+        "folds": 3,
+        "seed": 2026,
+        "duplicate_row_fraction": 0.4477928595870879,
+        "groups": 54228
+      },
+      "frozen_before_validation": true,
+      "first_seed_evidence_sha256": "ad2dc4b90077d874ae4d6f8efc2599164f8645a46177c3e72d4c2d110ffc83fa",
+      "frozen_generated_features": [
+        {
+          "name": "feat_rate_vs_dur",
+          "expression": "col(\"rate\") / (col(\"dur\") + 1)"
+        },
+        {
+          "name": "feat_bytes_per_pkt_src",
+          "expression": "col(\"sbytes\") / (col(\"spkts\") + 1)"
+        },
+        {
+          "name": "feat_bytes_per_pkt_dst",
+          "expression": "col(\"dbytes\") / (col(\"dpkts\") + 1)"
+        },
+        {
+          "name": "feat_handshake_ratio",
+          "expression": "col(\"synack\") / (col(\"ackdat\") + 1)"
+        },
+        {
+          "name": "feat_jitter_ratio",
+          "expression": "col(\"sjit\") / (col(\"djit\") + 1)"
+        }
+      ],
+      "frozen_training_model": {
+        "backend": "lgbm",
+        "n_estimators": 900,
+        "learning_rate": 0.04,
+        "depth": 6,
+        "num_leaves": 127,
+        "subsample": 0.9,
+        "colsample_bytree": 0.9,
+        "min_child_samples": 30,
+        "reg_lambda": 5.0,
+        "class_weight": null,
+        "class_weight_power": 0.3,
+        "decision_prior_beta": 0.0
+      },
+      "frozen_recipe": "0.5 * semantic_native_prior_beta0.2 + 0.5 * (0.75 * original_native_prior_beta0.1 + 0.25 * original_count_prior_beta0.2)",
+      "selection_note": "Frozen recipe selected on split seed42 and checked once on a different grouped split seed2026. Same dataset, not an independent hidden test.",
+      "source_sha256": {
+        "pipeline/model.py": "563abb11d9139632b89abc75419c55f53e8fb6b3afa5ee925620e92ef4609b41",
+        "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+        "pipeline/data.py": "426f8e1f6fc96afcce7b60f28db3fa62076ccfae6b6ca9be297bd1c8d03234ec",
+        "pipeline/expressions.py": "9470187c3e0f68d6168e41338bd9315d089bff34755bc6f5265f5ca8237b9a26",
+        "agent/research.py": "1dc6ecd79525e86b43cf17bc4fb5868663cf69f7181351fff3016970a9083510",
+        "tasks/research-round3-semantic-classification/second_seed.py": "4b1c9736b3e96522b0c09be08bf59374022a942c731e29aae1c9663a3a323e34"
+      },
+      "reference": {
+        "metric_value": 0.6426060905186752,
+        "fold_scores": [
+          0.6535225871655682,
+          0.6368100093527321,
+          0.6391995104451451
+        ],
+        "features": {},
+        "model": {
+          "backend": "blend",
+          "weight": 0.75,
+          "components": [
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "native",
+                "rare_threshold": 0.0,
+                "log_skew": true,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 20.0,
+                "generated_features": [],
+                "categorical_combinations": []
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 900,
+                "learning_rate": 0.04,
+                "depth": 6,
+                "num_leaves": 127,
+                "subsample": 0.9,
+                "colsample_bytree": 0.9,
+                "min_child_samples": 30,
+                "reg_lambda": 5.0,
+                "class_weight": null,
+                "class_weight_power": 0.3,
+                "decision_prior_beta": 0.1
+              }
+            },
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "count",
+                "rare_threshold": 0.0,
+                "log_skew": false,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 20.0,
+                "generated_features": [],
+                "categorical_combinations": []
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 800,
+                "learning_rate": 0.04,
+                "depth": 6,
+                "num_leaves": 63,
+                "subsample": 0.9,
+                "colsample_bytree": 0.75,
+                "min_child_samples": 20,
+                "reg_lambda": 8.0,
+                "class_weight": null,
+                "decision_prior_beta": 0.2
+              }
+            }
+          ]
+        },
+        "seconds": 0.0,
+        "best_iterations": null
+      },
+      "result": {
+        "metric_value": 0.6385868224951323,
+        "fold_scores": [
+          0.6475073811319082,
+          0.6328662367530038,
+          0.6369358811352599
+        ],
+        "features": {},
+        "model": {
+          "backend": "blend",
+          "weight": 0.5,
+          "components": [
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "native",
+                "rare_threshold": 0.0,
+                "log_skew": true,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 20.0,
+                "target_hierarchy": false,
+                "generated_features": [
+                  {
+                    "name": "feat_rate_vs_dur",
+                    "expression": "col(\"rate\") / (col(\"dur\") + 1)"
+                  },
+                  {
+                    "name": "feat_bytes_per_pkt_src",
+                    "expression": "col(\"sbytes\") / (col(\"spkts\") + 1)"
+                  },
+                  {
+                    "name": "feat_bytes_per_pkt_dst",
+                    "expression": "col(\"dbytes\") / (col(\"dpkts\") + 1)"
+                  },
+                  {
+                    "name": "feat_handshake_ratio",
+                    "expression": "col(\"synack\") / (col(\"ackdat\") + 1)"
+                  },
+                  {
+                    "name": "feat_jitter_ratio",
+                    "expression": "col(\"sjit\") / (col(\"djit\") + 1)"
+                  }
+                ],
+                "categorical_combinations": []
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 900,
+                "learning_rate": 0.04,
+                "depth": 6,
+                "num_leaves": 127,
+                "subsample": 0.9,
+                "colsample_bytree": 0.9,
+                "min_child_samples": 30,
+                "reg_lambda": 5.0,
+                "class_weight": null,
+                "class_weight_power": 0.3,
+                "decision_prior_beta": 0.2
+              }
+            },
+            {
+              "features": {},
+              "model": {
+                "backend": "blend",
+                "weight": 0.75,
+                "components": [
+                  {
+                    "features": {
+                      "numeric_impute": "median",
+                      "missing_indicators": true,
+                      "cat_encoding": "native",
+                      "rare_threshold": 0.0,
+                      "log_skew": true,
+                      "clip_quantile": 0.0,
+                      "onehot_max_card": 15,
+                      "target_smoothing": 20.0,
+                      "generated_features": [],
+                      "categorical_combinations": []
+                    },
+                    "model": {
+                      "backend": "lgbm",
+                      "n_estimators": 900,
+                      "learning_rate": 0.04,
+                      "depth": 6,
+                      "num_leaves": 127,
+                      "subsample": 0.9,
+                      "colsample_bytree": 0.9,
+                      "min_child_samples": 30,
+                      "reg_lambda": 5.0,
+                      "class_weight": null,
+                      "class_weight_power": 0.3,
+                      "decision_prior_beta": 0.1
+                    }
+                  },
+                  {
+                    "features": {
+                      "numeric_impute": "median",
+                      "missing_indicators": true,
+                      "cat_encoding": "count",
+                      "rare_threshold": 0.0,
+                      "log_skew": false,
+                      "clip_quantile": 0.0,
+                      "onehot_max_card": 15,
+                      "target_smoothing": 20.0,
+                      "generated_features": [],
+                      "categorical_combinations": []
+                    },
+                    "model": {
+                      "backend": "lgbm",
+                      "n_estimators": 800,
+                      "learning_rate": 0.04,
+                      "depth": 6,
+                      "num_leaves": 63,
+                      "subsample": 0.9,
+                      "colsample_bytree": 0.75,
+                      "min_child_samples": 20,
+                      "reg_lambda": 8.0,
+                      "class_weight": null,
+                      "decision_prior_beta": 0.2
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "seconds": 0.0,
+        "best_iterations": null,
+        "delta_vs_reference": -0.00401926802354291,
+        "fold_differences": [
+          -0.006015206033660014,
+          -0.003943772599728335,
+          -0.002263629309885218
+        ],
+        "paired_se_gate_passes": false,
+        "all_fold_gains_positive": false
+      },
+      "errors": [],
+      "elapsed_seconds": 89.79003074998036,
+      "native_raw": {
+        "metric_value": 0.6324977380274504,
+        "fold_scores": [
+          0.6417042580544798,
+          0.6303312321223427,
+          0.6261701135439128
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "native",
+          "rare_threshold": 0.0,
+          "log_skew": true,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "target_hierarchy": false,
+          "generated_features": [
+            {
+              "name": "feat_rate_vs_dur",
+              "expression": "col(\"rate\") / (col(\"dur\") + 1)"
+            },
+            {
+              "name": "feat_bytes_per_pkt_src",
+              "expression": "col(\"sbytes\") / (col(\"spkts\") + 1)"
+            },
+            {
+              "name": "feat_bytes_per_pkt_dst",
+              "expression": "col(\"dbytes\") / (col(\"dpkts\") + 1)"
+            },
+            {
+              "name": "feat_handshake_ratio",
+              "expression": "col(\"synack\") / (col(\"ackdat\") + 1)"
+            },
+            {
+              "name": "feat_jitter_ratio",
+              "expression": "col(\"sjit\") / (col(\"djit\") + 1)"
+            }
+          ],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 900,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 127,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "class_weight": null,
+          "class_weight_power": 0.3,
+          "decision_prior_beta": 0.0
+        },
+        "seconds": 81.22412095800973,
+        "best_iterations": [
+          153,
+          144,
+          147
+        ]
+      },
+      "native_prior_beta02": {
+        "metric_value": 0.6320977723773604,
+        "fold_scores": [
+          0.6406099461906118,
+          0.6285750105852416,
+          0.6287526054966717
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "native",
+          "rare_threshold": 0.0,
+          "log_skew": true,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "target_hierarchy": false,
+          "generated_features": [
+            {
+              "name": "feat_rate_vs_dur",
+              "expression": "col(\"rate\") / (col(\"dur\") + 1)"
+            },
+            {
+              "name": "feat_bytes_per_pkt_src",
+              "expression": "col(\"sbytes\") / (col(\"spkts\") + 1)"
+            },
+            {
+              "name": "feat_bytes_per_pkt_dst",
+              "expression": "col(\"dbytes\") / (col(\"dpkts\") + 1)"
+            },
+            {
+              "name": "feat_handshake_ratio",
+              "expression": "col(\"synack\") / (col(\"ackdat\") + 1)"
+            },
+            {
+              "name": "feat_jitter_ratio",
+              "expression": "col(\"sjit\") / (col(\"djit\") + 1)"
+            }
+          ],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 900,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 127,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "class_weight": null,
+          "class_weight_power": 0.3,
+          "decision_prior_beta": 0.2
+        },
+        "seconds": 0.0,
+        "best_iterations": [
+          153,
+          144,
+          147
+        ]
+      }
+    },
+    "semantic_verdict": {
+      "schema_version": 1,
+      "method": "CAAFE-inspired genuine Qwen semantic-feature experiment",
+      "verdict": "rejected_by_frozen_second_split_confirmation",
+      "reason": "A first-split ensemble gain reversed on every fold of the frozen second grouped split. Do not deploy the five expressions or blend as a verified improvement.",
+      "source_paper": {
+        "title": "Large Language Models for Automated Data Science: Introducing CAAFE for Context-Aware Automated Feature Engineering",
+        "url": "https://arxiv.org/abs/2305.03403"
+      },
+      "api_requests": 1,
+      "known_token_usage": 4132,
+      "training_candidates": 2,
+      "training_threads": 4,
+      "full_refit": false,
+      "frozen_features": [
+        {
+          "name": "feat_rate_vs_dur",
+          "expression": "col(\"rate\") / (col(\"dur\") + 1)"
+        },
+        {
+          "name": "feat_bytes_per_pkt_src",
+          "expression": "col(\"sbytes\") / (col(\"spkts\") + 1)"
+        },
+        {
+          "name": "feat_bytes_per_pkt_dst",
+          "expression": "col(\"dbytes\") / (col(\"dpkts\") + 1)"
+        },
+        {
+          "name": "feat_handshake_ratio",
+          "expression": "col(\"synack\") / (col(\"ackdat\") + 1)"
+        },
+        {
+          "name": "feat_jitter_ratio",
+          "expression": "col(\"sjit\") / (col(\"djit\") + 1)"
+        }
+      ],
+      "fixed_recipe": "0.5 * semantic_native_prior_beta0.2 + 0.5 * (0.75 * original_native_prior_beta0.1 + 0.25 * original_count_prior_beta0.2)",
+      "split_seed42": {
+        "reference_macro_f1": 0.6402634532388072,
+        "candidate_macro_f1": 0.6432952487486198,
+        "fold_differences": [
+          0.001506916360103694,
+          0.004825061365929306,
+          0.0030143012951533432
+        ],
+        "paired_se_gate_passes": true
+      },
+      "split_seed2026": {
+        "reference_macro_f1": 0.6426060905186752,
+        "candidate_macro_f1": 0.6385868224951323,
+        "fold_differences": [
+          -0.006015206033660014,
+          -0.003943772599728335,
+          -0.002263629309885218
+        ],
+        "paired_se_gate_passes": false
+      },
+      "evidence_sha256": {
+        "results.json": "ad2dc4b90077d874ae4d6f8efc2599164f8645a46177c3e72d4c2d110ffc83fa",
+        "second-seed-2026/results.json": "a7a8d23d267d06d83fe167edaafd3472c770190aa915860fbfdffd239921d9fc"
+      },
+      "input_sha256": {
+        "test.csv": "b825449603931b5f05a8855e3d92b57775221c93ed4730ac6b4c75b9ea608862",
+        "task.md": "eebb55ebb8deb8257a2c012330ecc015e8d3a0bc3619c40da6c2a6ab200709bf",
+        "train.csv": "171a8915070b7575b729a32f70a45d1ad7b6f43c65b4ce12a0a68af30d5cb4e0",
+        "data_dictionary.csv": "13d2651c5fe02b7fc30f0e7290af45606aad5de76c2f7b69217abc270dbbcef4",
+        "sample_submission.csv": "4d23642fcff01e49b0ef5a9f018b2381c12fad97282fa586285ad49b01e9623e"
+      },
+      "limitations": "Both splits use the same public dataset. Confirmation was frozen before evaluation and no coefficients or model parameters were retuned on seed2026."
+    },
+    "integration_invalid_features": {
+      "archive_sha256": "3f1b7d4151ae57cfb12467086dad203c538ae046bc4766cc11be2c11504654a9",
+      "note": "Intermediate integration run, not the final archive. Valid JSON is not evidence of an evaluated live model.",
+      "live_verified": false,
+      "best_metric": {
+        "name": "rmse",
+        "value": 41.54525114785275
+      },
+      "invalid_hypotheses": [
+        {
+          "iteration": 1,
+          "source": "live",
+          "status": "invalid",
+          "error": "Feature names must start with feat_ and contain ASCII letters/digits/_"
+        },
+        {
+          "iteration": 2,
+          "source": "live",
+          "status": "invalid",
+          "error": "Feature names must start with feat_ and contain ASCII letters/digits/_"
+        }
+      ]
+    }
+  }
+}
