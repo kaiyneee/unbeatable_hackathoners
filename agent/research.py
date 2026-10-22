@@ -12,6 +12,7 @@ import copy
 import json
 import logging
 import math
+import os
 import time
 from dataclasses import dataclass, field
 from typing import Callable
@@ -43,11 +44,12 @@ model:
   backend: catboost | lgbm | histgb
   n_estimators: целое 50..5000 (ранняя остановка)
   learning_rate: число 0.005..0.3
-  num_leaves: целое 7..255
-  depth: целое 4..10 (CatBoost)
-  subsample, colsample_bytree: число 0.3..1.0
-  min_child_samples: целое 2..500
-  reg_lambda: число 0..1000"""
+  num_leaves: целое 7..255 (только LightGBM/HistGB)
+  depth: целое 4..10 (только CatBoost; изменение depth не меняет LightGBM)
+  subsample, colsample_bytree: число 0.3..1.0 (только LightGBM/CatBoost)
+  min_child_samples: целое 2..500 (только LightGBM)
+  reg_lambda: число 0..1000
+  HistGB objective=huber эквивалентен regression (squared_error); это не новый эксперимент."""
 _CLASS_WEIGHT_HINT = "\n  class_weight: null | balanced"
 _REGRESSION_HINT = "\n  objective: regression | l1 | huber\n  target_transform: none | log1p"
 
@@ -193,7 +195,16 @@ def _validate_combinations(groups, available_columns=None) -> None:
 
 
 def _config_key(feat: dict, model: dict) -> str:
-    return json.dumps({"f": feat, "m": model}, sort_keys=True, default=str)
+    """Deduplicate effective models without altering the full recorded config."""
+    unused = {
+        "lgbm": {"depth"},
+        "catboost": {"num_leaves", "min_child_samples"},
+        "histgb": {"depth", "subsample", "colsample_bytree", "min_child_samples"},
+    }.get(model.get("backend"), set())
+    effective_model = {key: value for key, value in model.items() if key not in unused}
+    if model.get("backend") == "histgb" and effective_model.get("objective") == "huber":
+        effective_model["objective"] = "regression"  # both map to squared_error
+    return json.dumps({"f": feat, "m": effective_model}, sort_keys=True, default=str)
 
 
 def _history_text(history: list[dict]) -> str:
@@ -344,6 +355,7 @@ class AutoResearch:
         if type(max_iters) is not int or max_iters < 0:
             raise ValueError("max_iters должен быть целым неотрицательным")
         self.max_iters = max_iters
+        self.llm_first = os.environ.get("LLM_FIRST", "0").strip().lower() in {"1", "true", "yes", "on"}
         self.evaluator = evaluator or HoldoutEvaluator(task, seconds_left=seconds_left)
         self.base_eval = base_eval
         self.on_improvement, self.on_event = on_improvement, on_event
@@ -407,6 +419,11 @@ class AutoResearch:
         last_seconds = max(0.0, base_eval.seconds)
         blend_attempts = 0
         llm_before_slow = False
+        early_attempts = 0
+        early_retry_allowed = True
+        early_live_scored = False
+        # Keep at least one portfolio turn when the caller chose a tiny limit.
+        early_limit = min(3, max(1, self.max_iters - 1))
         stop_reason = "max_iters"
         for iteration in range(1, self.max_iters + 1):
             needed = max(1.0, last_seconds * 1.25) + 1.0
@@ -414,8 +431,15 @@ class AutoResearch:
                 stop_reason = "deadline"
                 self._emit(state, "deadline", stage="before_proposal", iteration=iteration, needed_seconds=needed)
                 break
-            llm_slot = bool(queue and queue[0].get("cost_tier") == "slow" and not llm_before_slow)
-            if llm_slot:
+            early_slot = (self.llm_first and getattr(self.llm, "mode", None) == "live"
+                          and early_attempts < early_limit and early_retry_allowed and not early_live_scored)
+            if early_slot:
+                early_attempts += 1
+                early_retry_allowed = False
+                self._emit(state, "llm_first_proposal", iteration=iteration, source="scheduler", attempt=early_attempts)
+            slow_slot = bool(not early_slot and queue and queue[0].get("cost_tier") == "slow" and not llm_before_slow)
+            llm_slot = early_slot or slow_slot
+            if slow_slot:
                 llm_before_slow = True
                 self._emit(state, "llm_before_slow_portfolio", iteration=iteration, source="scheduler")
             if queue and not llm_slot:
@@ -444,7 +468,7 @@ class AutoResearch:
             source = hyp.get("source", "unknown") if isinstance(hyp, dict) else "unknown"
             rationale = str(hyp.get("rationale", "без пояснения"))[:2000] if isinstance(hyp, dict) else "не JSON-объект"
             changes = hyp.get("changes", {}) if isinstance(hyp, dict) else {}
-            common = {"iteration": iteration, "source": source, "cost_tier": hyp.get("cost_tier", "adaptive") if isinstance(hyp, dict) else "invalid", "rationale": rationale, "changes": changes, "accepted": False}
+            common = {"iteration": iteration, "source": source, "cost_tier": hyp.get("cost_tier", "adaptive") if isinstance(hyp, dict) else "invalid", "phase": "early_llm" if early_slot else "regular", "rationale": rationale, "changes": changes, "accepted": False}
             # LLM может занять оставшийся резерв. Не запускаем обучение вслепую.
             if self.seconds_left() <= needed:
                 state.history.append({**common, "status": "deadline", "metric_value": None})
@@ -457,12 +481,14 @@ class AutoResearch:
                 entry = {**common, "status": "invalid", "error": str(exc)[:500], "metric_value": None}
                 state.history.append(entry)
                 self._emit(state, "hypothesis", **entry)
+                early_retry_allowed = bool(early_slot and source == "live")
                 continue
             key = _config_key(new_feat, new_model)
             if key in seen:
                 entry = {**common, "status": "repeated", "metric_value": None}
                 state.history.append(entry)
                 self._emit(state, "hypothesis", **entry)
+                early_retry_allowed = bool(early_slot and source == "live")
                 continue
             # CatBoost can be much slower than LightGBM on multiclass tasks.
             # Do not spend the entire remaining run on a single alternative.
@@ -518,6 +544,10 @@ class AutoResearch:
                      "diagnostics": getattr(ev, "diagnostics", {})}
             state.history.append(entry)
             self._emit(state, "hypothesis", **entry)
+            if early_slot and source == "live" and math.isfinite(ev.score) and math.isfinite(ev.metric_value):
+                early_live_scored = True
+                self._emit(state, "llm_first_scored", iteration=iteration, source="live", metric_name=ev.metric_name,
+                           metric_value=ev.metric_value, accepted=improved)
             # Готовые OOF и test predictions: никакого нового обучения. Проверяем
             # несколько разнообразных пар, признавая дополнительный подбор по CV.
             diverse = (previous_model.get("backend") != new_model.get("backend") or previous_feat.get("cat_encoding") != new_feat.get("cat_encoding"))
@@ -536,6 +566,7 @@ class AutoResearch:
                 except Exception as exc:
                     self._emit(state, "blend_error", iteration=iteration, source="blend", error_type=type(exc).__name__)
         self._emit(state, "research_finished", reason=stop_reason, experiments=len(state.history),
+                   early_live_scored=early_live_scored, early_attempts=early_attempts,
                    accepted=sum(bool(h.get("accepted")) for h in state.history),
                    metric_name=state.best_eval.metric_name, metric_value=state.best_eval.metric_value)
         return state

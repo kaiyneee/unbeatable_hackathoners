@@ -17,8 +17,10 @@ from urllib.parse import urlsplit
 log = logging.getLogger("agent.llm")
 _RETRIES_PER_CALL = 2
 _MAX_CONSECUTIVE_FAILURES = 3
-_MAX_COMPLETION_TOKENS = 768
+_MAX_COMPLETION_TOKENS = 4096
+_REQUEST_TIMEOUT_SECONDS = 120.0
 _MIN_COMPLETION_TOKENS = 128
+_DEFAULT_MODEL = "qwen/qwen3.8-27b"
 
 
 class TokenBudget:
@@ -110,6 +112,9 @@ def _valid_endpoint(value: str) -> bool:
 class LLMClient:
     def __init__(self, budget: TokenBudget, mode: str | None = None):
         self.budget = budget
+        self.reasoning_effort = os.environ.get("LLM_REASONING_EFFORT", "none").strip().lower() or "none"
+        if self.reasoning_effort not in {"auto", "none", "minimal", "low", "medium", "high"}:
+            raise ValueError("LLM_REASONING_EFFORT: ожидается auto, none, minimal, low, medium или high")
         requested = (mode or os.environ.get("LLM_MODE", "")).strip()
         if requested not in ("", "live", "mock", "fallback"):
             raise ValueError("LLM_MODE: ожидается live, mock или fallback")
@@ -119,12 +124,12 @@ class LLMClient:
         self.mode = requested or ("live" if any(configuration.values()) else "mock")
         self._mock_i = 0
         self._client = None
-        self._model = configuration["OPENAI_MODEL"]
+        self._model = configuration["OPENAI_MODEL"] or _DEFAULT_MODEL
         self._failures = 0
         self.last_events: list[dict] = []
         self._startup_failure = None
         if self.mode == "live":
-            missing = [name for name, value in configuration.items() if not value]
+            missing = [name for name in ("OPENAI_API_KEY", "OPENAI_BASE_URL") if not configuration[name]]
             if missing:
                 self.mode = "fallback"
                 self._startup_failure = {"reason": "missing_configuration", "missing_fields": missing}
@@ -140,7 +145,7 @@ class LLMClient:
                     # let the SDK route this competition key to its own default.
                     self._client = OpenAI(api_key=configuration["OPENAI_API_KEY"],
                                           base_url=configuration["OPENAI_BASE_URL"],
-                                          timeout=30, max_retries=0)
+                                          timeout=_REQUEST_TIMEOUT_SECONDS, max_retries=0)
                 except Exception as exc:
                     self.mode = "fallback"
                     self._startup_failure = {"error_type": type(exc).__name__}
@@ -157,7 +162,7 @@ class LLMClient:
         if self._startup_failure:
             self.last_events.append({"kind": "llm_unavailable", "source": "fallback", **self._startup_failure})
             self._startup_failure = None
-        left = float(seconds_left() if callable(seconds_left) else seconds_left) if seconds_left is not None else 30.0
+        left = float(seconds_left() if callable(seconds_left) else seconds_left) if seconds_left is not None else _REQUEST_TIMEOUT_SECONDS
         expires = time.monotonic() + max(0.0, left)
         if self.mode == "live":
             hyp = self._propose_live(context, expires)
@@ -180,7 +185,7 @@ class LLMClient:
         return hyp
 
     def _propose_live(self, context: str, expires: float | None = None) -> dict | None:
-        expires = expires if expires is not None else time.monotonic() + 30.0
+        expires = expires if expires is not None else time.monotonic() + _REQUEST_TIMEOUT_SECONDS
         # Байтовая оценка намеренно консервативна; не выдаём её за точный tokenizer.
         input_reserve = len(SYSTEM_PROMPT.encode("utf-8")) + len(context.encode("utf-8")) + 256
         for attempt in range(1, _RETRIES_PER_CALL + 1):
@@ -195,26 +200,49 @@ class LLMClient:
             reserved = input_reserve + completion_limit
             if not self.budget.reserve(reserved):
                 return None
+            request_started = time.monotonic()
             try:
+                reasoning_options = {} if self.reasoning_effort == "auto" else {
+                    "extra_body": {"reasoning": {"effort": self.reasoning_effort}}
+                }
                 resp = self._client.chat.completions.create(
                     model=self._model,
                     messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": context}],
                     temperature=0.4,
                     max_tokens=completion_limit,
-                    timeout=min(30.0, remaining),
+                    timeout=min(_REQUEST_TIMEOUT_SECONDS, remaining),
+                    **reasoning_options,
                 )
-                usage = resp.usage
-                if usage is not None and usage.prompt_tokens is not None and usage.completion_tokens is not None:
-                    self.budget.settle(reserved, int(usage.prompt_tokens) + int(usage.completion_tokens))
-                content = resp.choices[0].message.content or ""
-                hyp = _extract_json(content)
-                self.last_events.append({"kind": "llm_response", "source": "live", "attempt": attempt, "valid_json_object": hyp is not None, "tokens_used": self.budget.used})
+                usage = getattr(resp, "usage", None)
+                prompt_tokens = getattr(usage, "prompt_tokens", None)
+                completion_tokens = getattr(usage, "completion_tokens", None)
+                total_tokens = getattr(usage, "total_tokens", None)
+                details = getattr(usage, "completion_tokens_details", None)
+                reasoning_tokens = getattr(details, "reasoning_tokens", None)
+                if type(prompt_tokens) is int and type(completion_tokens) is int:
+                    self.budget.settle(reserved, prompt_tokens + completion_tokens)
+                    if total_tokens is None:
+                        total_tokens = prompt_tokens + completion_tokens
+                choice = resp.choices[0]
+                content = choice.message.content or ""
+                finish_reason = getattr(choice, "finish_reason", None)
+                # A length-limited response can contain a superficially valid
+                # prefix. It is not a completed proposal and must not be live evidence.
+                hyp = _extract_json(content) if finish_reason != "length" else None
+                self.last_events.append({"kind": "llm_response", "source": "live", "attempt": attempt,
+                                         "valid_json_object": hyp is not None, "tokens_used": self.budget.used,
+                                         "requested_reasoning_effort": self.reasoning_effort,
+                                         "model_returned": getattr(resp, "model", None), "finish_reason": finish_reason,
+                                         "prompt_tokens": prompt_tokens, "completion_tokens": completion_tokens,
+                                         "total_tokens": total_tokens, "reasoning_tokens": reasoning_tokens,
+                                         "request_seconds": round(time.monotonic() - request_started, 3),
+                                         "content_characters": len(content)})
                 if hyp is not None:
                     return hyp
             except Exception as exc:
                 # При неопределённом исходе запроса резерв остаётся списанным.
                 # Не пишем текст исключения: SDK может включить секретный URL/ключ.
-                self.last_events.append({"kind": "llm_error", "source": "live", "attempt": attempt, "error_type": type(exc).__name__, "tokens_used": self.budget.used})
+                self.last_events.append({"kind": "llm_error", "source": "live", "attempt": attempt, "error_type": type(exc).__name__, "tokens_used": self.budget.used, "requested_reasoning_effort": self.reasoning_effort, "request_seconds": round(time.monotonic() - request_started, 3)})
                 log.warning("LLM запрос %d: %s", attempt, type(exc).__name__)
         return None
 

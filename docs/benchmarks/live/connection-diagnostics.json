@@ -1,0 +1,209 @@
+{
+  "initial_connectivity_probe": {
+    "endpoint": "https://changellenge.up.railway.app/v1",
+    "model_requested": "qwen/qwen3.8-27b",
+    "status": "ok",
+    "model_returned": "qwen/qwen3.8-27b",
+    "finish_reason": "stop",
+    "content": "{\"ok\":true}",
+    "content_characters": 11,
+    "reasoning_field_present": true,
+    "usage": {
+      "completion_tokens": 48,
+      "prompt_tokens": 65,
+      "total_tokens": 113,
+      "completion_tokens_details": {
+        "accepted_prediction_tokens": null,
+        "audio_tokens": 0,
+        "reasoning_tokens": 39,
+        "rejected_prediction_tokens": null,
+        "image_tokens": 0
+      },
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cached_tokens": 0,
+        "video_tokens": 0,
+        "cache_write_tokens": 0,
+        "cache_creation_tokens": 0
+      },
+      "cost": 0.015987574651750002
+    },
+    "wall_seconds": 2.173
+  },
+  "network_probe": [
+    {
+      "endpoint": "https://changellenge.up.railway.app/v1",
+      "status": "error",
+      "causes": [
+        {
+          "type": "APITimeoutError",
+          "message": "Request timed out."
+        },
+        {
+          "type": "ConnectTimeout",
+          "message": "_ssl.c:993: The handshake operation timed out"
+        },
+        {
+          "type": "ConnectTimeout",
+          "message": "_ssl.c:993: The handshake operation timed out"
+        }
+      ],
+      "seconds": 15.266
+    },
+    {
+      "endpoint": "https://api.alfahack-gateway26.ru/v1",
+      "status": "ok",
+      "model_returned": "qwen/qwen3.8-27b",
+      "finish_reason": "stop",
+      "usage": {
+        "completion_tokens": 38,
+        "prompt_tokens": 59,
+        "total_tokens": 97,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": 0,
+          "reasoning_tokens": 32,
+          "rejected_prediction_tokens": null,
+          "image_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": 0,
+          "cached_tokens": 0,
+          "video_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_creation_tokens": 0
+        },
+        "cost": 0.011381256276
+      },
+      "seconds": 1.35
+    }
+  ],
+  "failed_full_runs": [
+    {
+      "case": "regression",
+      "archive_sha256": "1a880daccdd5aa8901a1b0c4f76ba30438cc5d122dab0fd84b1d103d7116e27b",
+      "live_verified": false,
+      "wall_seconds": 69.229,
+      "accounted_tokens": 20151,
+      "events": [
+        {
+          "kind": "llm_error",
+          "source": "live",
+          "attempt": 1,
+          "error_type": "APITimeoutError",
+          "tokens_used": 20151,
+          "request_seconds": 30.258
+        },
+        {
+          "kind": "llm_budget",
+          "source": "live",
+          "remaining_tokens": 11849,
+          "input_reserve": 19383
+        }
+      ]
+    },
+    {
+      "case": "multiclass",
+      "archive_sha256": "1a880daccdd5aa8901a1b0c4f76ba30438cc5d122dab0fd84b1d103d7116e27b",
+      "live_verified": false,
+      "wall_seconds": 501.86,
+      "accounted_tokens": 16455,
+      "events": [
+        {
+          "kind": "llm_error",
+          "source": "live",
+          "attempt": 1,
+          "error_type": "APITimeoutError",
+          "tokens_used": 16455,
+          "request_seconds": 30.131
+        },
+        {
+          "kind": "llm_budget",
+          "source": "live",
+          "remaining_tokens": 15545,
+          "input_reserve": 15687
+        }
+      ]
+    },
+    {
+      "case": "regression",
+      "archive_sha256": "10c4302e7da145d60d4b7f59cedb24db3b2c3a8e21636b88e71dbbf6cd432945",
+      "live_verified": false,
+      "wall_seconds": 98.839,
+      "accounted_tokens": 23758,
+      "events": [
+        {
+          "kind": "llm_error",
+          "source": "live",
+          "attempt": 1,
+          "error_type": "APIConnectionError",
+          "tokens_used": 23758,
+          "request_seconds": 60.391
+        },
+        {
+          "kind": "llm_budget",
+          "source": "live",
+          "remaining_tokens": 8242,
+          "input_reserve": 19662
+        }
+      ]
+    },
+    {
+      "case": "regression",
+      "archive_sha256": "10c4302e7da145d60d4b7f59cedb24db3b2c3a8e21636b88e71dbbf6cd432945",
+      "live_verified": false,
+      "wall_seconds": 154.559,
+      "accounted_tokens": 23758,
+      "events": [
+        {
+          "kind": "llm_error",
+          "source": "live",
+          "attempt": 1,
+          "error_type": "APITimeoutError",
+          "tokens_used": 23758,
+          "request_seconds": 120.111
+        },
+        {
+          "kind": "llm_budget",
+          "source": "live",
+          "remaining_tokens": 8242,
+          "input_reserve": 19662
+        }
+      ]
+    }
+  ],
+  "reasoning_limit_observation": {
+    "source": "fallback",
+    "valid": false,
+    "different": false,
+    "events": [
+      {
+        "kind": "llm_response",
+        "source": "live",
+        "attempt": 1,
+        "valid_json_object": false,
+        "tokens_used": 8898,
+        "model_returned": "qwen/qwen3.8-27b",
+        "finish_reason": "length",
+        "stream": true,
+        "chunks_received": 1372,
+        "prompt_tokens": 4802,
+        "completion_tokens": 4096,
+        "total_tokens": 8898,
+        "reasoning_tokens": 4096,
+        "request_seconds": 69.998,
+        "content_characters": 0
+      },
+      {
+        "kind": "llm_error",
+        "source": "live",
+        "attempt": 2,
+        "error_type": "TimeoutError",
+        "tokens_used": 32000,
+        "request_seconds": 45.006
+      }
+    ],
+    "context_bytes": 18269
+  },
+  "note": "Diagnostic and failed calls are separate from final benchmark totals. Unknown API outcomes retain a conservative reservation; these are not known billed tokens. Cost field units are unverified. No hidden reasoning text is exported."
+}
