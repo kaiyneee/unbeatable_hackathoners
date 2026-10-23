@@ -40,15 +40,19 @@ _METRIC_PATTERNS = [
     ("mae", "regression", r"\bmae\b|mean absolute error|средн\w* абсолютн\w* ошибк"),
     ("mape", "regression", r"\bmape\b|percentage error|процентн\w* ошибк"),
     ("r2", "regression", r"\br2\b|\br\^2\b|r²|коэффициент детерминации"),
+    ("average_precision", "multiclass", r"average[\s_-]*precision(?:[\s_-]*score)?|\bap\b|средн\w*\s+точност"),
+    ("pr_auc", "multiclass", r"\bpr[\s_-]*auc\b|\bauc[\s_-]*pr\b|precision[\s_-]*recall[\s_-]*auc"),
     ("roc_auc", "multiclass", r"roc[\s_-]*auc|\bauc\b|\bgini\b|джини"),
     ("logloss", "multiclass", r"log[\s_-]*loss|кросс[\s-]*энтропи|cross[\s_-]*entropy"),
     ("macro_f1", "multiclass", r"macro[\s_-]*f1|f1[\s_-]*macro|макро[\s_-]*f1"),
+    ("micro_f1", "multiclass", r"micro[\s_-]*f1|f1[\s_-]*micro|микро[\s_-]*f1"),
     ("weighted_f1", "multiclass", r"weighted[\s_-]*f1|f1[\s_-]*weighted|взвешенн\w*\s+f1"),
     ("f1", "multiclass", r"\bf1\b|f-?мер[аы]|f[\s_-]?score"),
+    ("balanced_accuracy", "multiclass", r"balanced[\s_-]*accuracy|сбалансированн\w*\s+точност"),
     ("accuracy", "multiclass", r"\baccuracy\b|доля правильных"),
 ]
 # Метрики, которым нужны вероятности, а не метки.
-PROBA_METRICS = {"roc_auc", "logloss"}
+PROBA_METRICS = {"roc_auc", "logloss", "average_precision", "pr_auc"}
 _POSITIVE_LABELS = {"1", "1.0", "true", "yes", "да", "positive", "pos"}
 _REQUIRED_INPUTS = ("train.csv", "test.csv", "sample_submission.csv")
 _INPUT_NAMES = (*_REQUIRED_INPUTS, "data_dictionary.csv")
@@ -119,10 +123,16 @@ def _csv_mentions(task_md: str) -> list[str]:
 
 
 def _contained_input(path: Path, root: Path) -> Path:
-    resolved = path.resolve()
-    if not resolved.is_relative_to(root):
-        raise ValueError("Путь входного CSV выходит за каталог задачи, в том числе через symlink")
-    return resolved
+    """Keep the task-relative name, allowing organizer-provided data symlinks.
+
+    The platform may mount data elsewhere and expose canonical input names as
+    links. Containment applies to the literal task path, not its physical target.
+    Resolved input paths are still used below to prevent output/input collisions.
+    """
+    absolute = Path(os.path.abspath(path))
+    if not absolute.is_relative_to(root):
+        raise ValueError("Путь входного CSV выходит за каталог задачи")
+    return absolute
 
 
 def resolve_input_paths(task_dir: Path, task_md: str) -> dict[str, Path]:
@@ -131,7 +141,8 @@ def resolve_input_paths(task_dir: Path, task_md: str) -> dict[str, Path]:
     The participant archive has flat CSVs despite stale nested paths in its
     Markdown, so a complete flat layout has priority. Otherwise all required
     files must be explicitly referenced in one directory. Never combine files
-    from different layouts, follow external paths, or search recursively.
+    from different layouts, accept external path references, or search recursively.
+    Existing data symlinks may point to a separate platform-provided mount.
     """
     root = Path(task_dir).resolve()
 
@@ -185,22 +196,38 @@ def _read_csv(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, encoding="utf-8")
 
 
-def _resolve_output_path(task_dir: Path, task_md: str, sample_name: str) -> Path:
-    """Куда писать предсказания.
+def _preserve_id_columns(tables: tuple[tuple[Path, pd.DataFrame], ...], id_col: str) -> None:
+    """Recover literal identifiers if CSV type inference changed any of them.
 
-    Приоритет: явный путь из переменной окружения (если платформа его задаёт),
-    затем имя, упомянутое в task.md, иначе — соглашение submission.csv рядом с задачей.
+    Features and targets retain their normal inferred types. Plain integer IDs
+    keep the previous numeric representation, but ``01``/``1``, literal ``NA``
+    and large or specially formatted numbers must remain distinct CSV values.
+    Restore every available ID column together before validating membership.
+    """
+    recovered = []
+    changed = False
+    for path, frame in tables:
+        if id_col not in frame:
+            continue
+        raw = pd.read_csv(path, encoding="utf-8", usecols=[id_col],
+                          dtype={id_col: "string"}, keep_default_na=False)[id_col]
+        changed = (changed or not frame[id_col].astype("string").equals(raw)
+                   or frame[id_col].nunique(dropna=False) != raw.nunique(dropna=False))
+        recovered.append((frame, raw))
+    if changed:
+        for frame, raw in recovered:
+            frame[id_col] = raw
+
+
+def _resolve_output_path(task_dir: Path, task_md: str, sample_name: str) -> Path:
+    """The platform contract fixes submission.csv beside task.md.
+
+    Retain an explicit environment override for local tools. Filenames in task
+    prose (including old examples) must not redirect the platform's output.
     """
     env_path = os.environ.get("SUBMISSION_PATH")
     if env_path:
         return Path(env_path)
-
-    # В тексте задачи иногда прямо сказано, как назвать файл ответа. sample_submission
-    # тоже содержит слово "submission", но это входной файл — его перезаписывать нельзя.
-    for name in re.findall(r"([A-Za-z0-9_\-]+\.csv)", task_md):
-        low = name.lower()
-        if "submission" in low and "sample" not in low and low != sample_name.lower():
-            return task_dir / name
 
     return task_dir / "submission.csv"
 
@@ -318,7 +345,9 @@ def _split_column_types(train: pd.DataFrame, feature_cols: list[str]) -> tuple[l
 
 def discover(task_path: Path) -> TaskData:
     """Собрать всё о задаче из её папки. task_path — путь к task.md (или к папке)."""
-    task_path = Path(task_path).resolve()
+    # The platform may provide task.md as a symlink, just like its CSVs. The
+    # logical task directory remains the runtime folder where the script runs.
+    task_path = Path(task_path).absolute()
     task_dir = task_path.parent if task_path.is_file() else task_path
     task_md_path = task_path if task_path.is_file() else task_dir / "task.md"
     task_md = task_md_path.read_text(encoding="utf-8") if task_md_path.is_file() else ""
@@ -339,8 +368,10 @@ def discover(task_path: Path) -> TaskData:
         raise ValueError("Не удалось определить таргет и формат ответа")
     if id_col not in test or id_col not in sample:
         raise ValueError("Идентификатор отсутствует в test или sample_submission")
-    if test[id_col].isna().any() or sample[id_col].isna().any():
-        raise ValueError("Пустые идентификаторы недопустимы")
+    _preserve_id_columns(((train_p, train), (test_p, test), (sample_p, sample)), id_col)
+    for frame in (test, sample):
+        if frame[id_col].isna().any() or frame[id_col].astype("string").str.strip().eq("").any():
+            raise ValueError("Пустые идентификаторы и идентификаторы из пробелов недопустимы")
     if test[id_col].duplicated().any() or sample[id_col].duplicated().any():
         raise ValueError("Идентификаторы test/sample_submission должны быть уникальными")
     if len(test) != len(sample) or set(test[id_col]) != set(sample[id_col]):
@@ -349,6 +380,8 @@ def discover(task_path: Path) -> TaskData:
     if len(train) < 2:
         raise ValueError("Для обучения нужно не менее двух непустых таргетов")
     task_type, metric, needs_proba = _infer_task(train, target_col, task_md, sample, output_cols)
+    if metric == "rmsle" and (train[target_col] < 0).any():
+        raise ValueError("RMSLE requires nonnegative target values")
 
     feature_cols = [c for c in train.columns if c not in (id_col, target_col) and c in test.columns]
     cat_cols, num_cols = _split_column_types(train, feature_cols)
@@ -434,6 +467,8 @@ def write_submission(predictions, task: TaskData) -> Path:
             values = pd.to_numeric(out[col], errors="raise").to_numpy(dtype=float)
             if not np.isfinite(values).all():
                 raise ValueError("Предсказания должны быть конечными числами")
+            if task.eval_metric == "rmsle" and task.task_type == "regression":
+                values = np.maximum(values, 0.0)
             if task.needs_proba and ((values < 0).any() or (values > 1).any()):
                 raise ValueError("Вероятности должны лежать в [0,1]")
             out[col] = values

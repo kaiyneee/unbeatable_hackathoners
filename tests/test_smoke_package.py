@@ -90,3 +90,18 @@ def test_nested_smoke_keeps_inputs_below_task_and_checks_output_independently(tm
     invalid = smoke_package.check_submission(tmp_path, output, input_dir=dataset)
     assert not invalid["valid"]
     assert any("order" in message for message in invalid["errors"])
+
+
+def test_symlink_task_keeps_output_in_runtime_directory(tmp_path, monkeypatch):
+    from pipeline.data import discover, write_trivial_submission
+    monkeypatch.delenv("SUBMISSION_PATH", raising=False)
+    runtime = tmp_path / "runtime"
+    task_path = smoke_package._tiny_task(runtime, "symlink")
+    assert task_path.is_symlink() and (runtime / "train.csv").is_symlink()
+    provided = task_path.resolve().parent
+    assert provided != runtime
+    task = discover(task_path)
+    assert task.task_dir == runtime and task.output_path == runtime / "submission.csv"
+    write_trivial_submission(task)
+    assert (runtime / "submission.csv").is_file()
+    assert not (provided / "submission.csv").exists()

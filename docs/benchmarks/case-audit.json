@@ -1,0 +1,1251 @@
+{
+  "schema_version": 1,
+  "verified_at_utc": "2026-10-23T11:23:03.336716+00:00",
+  "sources": {
+    "official_case_sha256": "ed782a34f5bd8893f7175b997ca040cf89bbde63b1e56795ae73defa39c646b3",
+    "fresh_official_case_matches_attachment": true,
+    "baseline_sha256": "ecf66e8d7c054624eeca710c13e2b82c1ac22a03314db8a45ff1778fa16e372d",
+    "fresh_official_baseline_matches_participant_copy": true,
+    "requirements_sha256": "9173b0388532fbd2a709e4f4b3029e3b9ccab685fce43a85261ffa1ba95efbe6",
+    "requirements_match_participant_bytes": true,
+    "current_official_requirement_pins_match": true,
+    "pinned_dependencies": 37
+  },
+  "release": {
+    "archive_sha256": "6a8b4e58b51c51c2cb903b01f52ccb22ef6d79f873ebfd6366115b5c16935295",
+    "bytes": 55993,
+    "files": {
+      "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+      "automl_data.py": "44ab36ab4d9034782829421e67839f25d74d998cdf8d2459e30197ee721b57d5",
+      "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+      "automl_features.py": "d449059f13202aeccb4d757d2365e0ec9d2cde16f6db751aeaffa4e3592cd326",
+      "automl_llm.py": "c9cf385a41c622ca2cba9fbf7000de814885d9c748cab4c0f8ffc7e513e8fa4a",
+      "automl_model.py": "a36f0b5b79f04ef90149ee383eef19826f979551d0607ea1ac09df6dfd631958",
+      "automl_research.py": "074e3742a147a345bf7ccc263b892b457c902f39b170bae9fa2290297e7e9232",
+      "requirements.txt": "9173b0388532fbd2a709e4f4b3029e3b9ccab685fce43a85261ffa1ba95efbe6",
+      "solution.py": "f196534a275d36063610f44b3707c17a960a9985db014e8def35605ffe388829"
+    },
+    "matches_current_sources": true
+  },
+  "tests": {
+    "command": ".venv/bin/python -m pytest -q",
+    "passed": 352,
+    "skipped": 0,
+    "warnings": 13
+  },
+  "platform_observations": [
+    {
+      "filename": "solution.zip",
+      "time_msk": "2026-10-23 00:27",
+      "score": 0,
+      "duration_seconds": 675.5,
+      "status": "Лучшее решение",
+      "archive_sha256": "706b6fd8d05bf4ec996ee4b17fd326dd70eef3a51f48085ebab36760ccca1cf5"
+    },
+    {
+      "filename": "solution-f279c232.zip",
+      "history_time_msk": "2026-10-23 13:24",
+      "upload_card_time_msk": "2026-10-23 13:23",
+      "score": null,
+      "status": "Ошибка скоринга сабмита. Попробуйте позже",
+      "remaining_attempts_observed": 2,
+      "archive_sha256": "f279c2325da1a8cef094115be853d6eeeccc8b418d171266f4ec44cb6546ec2e"
+    }
+  ],
+  "packaged_smokes": [
+    {
+      "archive_sha256": "6a8b4e58b51c51c2cb903b01f52ccb22ef6d79f873ebfd6366115b5c16935295",
+      "data_layout": "symlink",
+      "smoke_passed": true,
+      "contract_valid": true,
+      "quality_ready": true,
+      "exit_code": 0,
+      "wall_seconds": 1.498
+    },
+    {
+      "archive_sha256": "6a8b4e58b51c51c2cb903b01f52ccb22ef6d79f873ebfd6366115b5c16935295",
+      "data_layout": "nested",
+      "smoke_passed": true,
+      "contract_valid": true,
+      "quality_ready": true,
+      "exit_code": 0,
+      "wall_seconds": 1.27
+    },
+    {
+      "archive_sha256": "6a8b4e58b51c51c2cb903b01f52ccb22ef6d79f873ebfd6366115b5c16935295",
+      "data_layout": "flat",
+      "smoke_passed": true,
+      "contract_valid": true,
+      "quality_ready": true,
+      "exit_code": 0,
+      "wall_seconds": 1.27
+    }
+  ],
+  "live_runs": [
+    {
+      "task": "regression",
+      "archive_sha256": "6a8b4e58b51c51c2cb903b01f52ccb22ef6d79f873ebfd6366115b5c16935295",
+      "runtime_source_hashes_match": true,
+      "input_sha256": {
+        "task.md": "33f743ead4840336856cb9db8e25867f44512231beebff927326e8580e14d9d0",
+        "train.csv": "096dac951cf44fade5417ddd0465c41beee3009663dbea34e8d464a4d3c7f775",
+        "test.csv": "a7c64db92a07e1a5b1e7f637bdd434da7a5e98a1676c854ec6a645c9e5827095",
+        "sample_submission.csv": "0016b18d58c47bbbe842556b4957ba215b3ad50121c9923260537d936a09eae1",
+        "data_dictionary.csv": "ffd7a8574fa4b203c43915e26a53e4072637c0dce8f1e6e7bcf93374a89a26a3"
+      },
+      "exit_code": 0,
+      "contract_valid": true,
+      "live_verified": true,
+      "llm_first": false,
+      "max_iters": 16,
+      "time_budget_seconds": 600,
+      "threads": 4,
+      "cv_folds": 3,
+      "local_token_budget": 32000,
+      "wall_seconds": 258.078,
+      "tokens_used": 19097,
+      "model_requested": "qwen/qwen3.8-27b",
+      "test_rows": 22449,
+      "submission_sha256": "f699163429da9b03558215b88c1ccc5f6453e8e06ec378f3ba2ee36c11a81d0f",
+      "validation_metric_not_platform_score": {
+        "name": "rmse",
+        "value": 39.156473009693336
+      },
+      "best": {
+        "metric_name": "rmse",
+        "metric_value": 39.156473009693336,
+        "score": -39.156473009693336,
+        "fold_scores": [
+          -47.77682643704748,
+          -33.75544192464591,
+          -36.96467402559639
+        ],
+        "seconds": 10.49861566600157,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "target_hierarchy": false,
+          "generated_features": [
+            {
+              "name": "feat_area_age",
+              "expression": "log1p(abs(col(\"floor_area\"))) / (abs(col(\"year_built\")) + 1)"
+            }
+          ],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "objective": "l1",
+          "target_transform": "log1p"
+        },
+        "diagnostics": {
+          "validation": {
+            "strategy": "expanding_time",
+            "column": "Year_Factor",
+            "folds": 3,
+            "validation_periods": [
+              "3",
+              "4",
+              "5"
+            ],
+            "reason": "All test periods are strictly later than training periods"
+          },
+          "validated_rows": 42133,
+          "training_rows": 53308,
+          "oof_coverage": 0.7903691753582952,
+          "top_features": {
+            "__combo_1__": 0.17012876849779876,
+            "energy_star_rating": 0.13658961283969068,
+            "facility_type": 0.10860105205412163,
+            "year_built": 0.09577141392711386,
+            "floor_area": 0.09325296117017698,
+            "__combo_0__": 0.08646574599182842,
+            "feat_area_age": 0.06356723107157715,
+            "building_class": 0.026854742674275123,
+            "ELEVATION": 0.02088033260464507,
+            "days_with_fog": 0.017276494252621843,
+            "State_Factor": 0.017124961202676918,
+            "energy_star_rating__isna": 0.010611477549962986
+          },
+          "residual": {
+            "bias": 0.1950954405529777,
+            "median_abs": 9.383439043488554,
+            "p95_abs": 57.96451637739468
+          },
+          "worst_segments": [
+            {
+              "feature": "facility_type",
+              "value": "Industrial",
+              "rmse": 135.90923317300314,
+              "support": 232
+            },
+            {
+              "feature": "facility_type",
+              "value": "Health_Care_Inpatient",
+              "rmse": 98.92773316944354,
+              "support": 233
+            },
+            {
+              "feature": "State_Factor",
+              "value": "State_8",
+              "rmse": 56.13562565841653,
+              "support": 2543
+            },
+            {
+              "feature": "State_Factor",
+              "value": "State_11",
+              "rmse": 54.16125915983205,
+              "support": 3191
+            },
+            {
+              "feature": "building_class",
+              "value": "Commercial",
+              "rmse": 46.29216517394628,
+              "support": 17299
+            },
+            {
+              "feature": "building_class",
+              "value": "Residential",
+              "rmse": 33.29409558041902,
+              "support": 24834
+            }
+          ],
+          "backend": "lgbm",
+          "full_refit": true,
+          "best_iterations": [
+            477,
+            101,
+            109
+          ],
+          "cpu_threads": 4
+        }
+      },
+      "evaluated_live_hypotheses": 4,
+      "llm_events": [
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 5432,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 5074,
+          "completion_tokens": 358,
+          "total_tokens": 5432,
+          "reasoning_tokens": 0,
+          "request_seconds": 17.275,
+          "content_characters": 1202
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 10694,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 5119,
+          "completion_tokens": 143,
+          "total_tokens": 5262,
+          "reasoning_tokens": 0,
+          "request_seconds": 28.462,
+          "content_characters": 500
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 15313,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 4326,
+          "completion_tokens": 293,
+          "total_tokens": 4619,
+          "reasoning_tokens": 0,
+          "request_seconds": 62.083,
+          "content_characters": 1149
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 19097,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 3600,
+          "completion_tokens": 184,
+          "total_tokens": 3784,
+          "reasoning_tokens": 0,
+          "request_seconds": 4.82,
+          "content_characters": 727
+        }
+      ],
+      "experiments": [
+        {
+          "iteration": 1,
+          "source": "portfolio",
+          "status": "accepted",
+          "metric_name": "rmse",
+          "metric_value": 47.619381418779305,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "target_transform": "log1p"
+            }
+          },
+          "rationale": "Скошенный неотрицательный таргет: рано проверить log1p независимо от ответа Qwen"
+        },
+        {
+          "iteration": 2,
+          "source": "portfolio",
+          "status": "accepted",
+          "metric_name": "rmse",
+          "metric_value": 43.07560357922656,
+          "changes": {
+            "features": {
+              "cat_encoding": "target",
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ],
+              "target_smoothing": 2.0
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "num_leaves": 31,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0
+            }
+          },
+          "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=2.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+        },
+        {
+          "iteration": 3,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 42.27420006162214,
+          "changes": {
+            "features": {
+              "cat_encoding": "target",
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ],
+              "target_smoothing": 0.1
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "num_leaves": 31,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0
+            }
+          },
+          "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=0.1, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+        },
+        {
+          "iteration": 4,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 42.982114480418424,
+          "changes": {
+            "features": {
+              "cat_encoding": "target",
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ],
+              "target_smoothing": 0.1,
+              "target_hierarchy": true
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "num_leaves": 31,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0
+            }
+          },
+          "rationale": "Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+        },
+        {
+          "iteration": 5,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 42.521825982761605,
+          "changes": {
+            "features": {
+              "cat_encoding": "target",
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ],
+              "target_smoothing": 0.1,
+              "target_hierarchy": true
+            },
+            "model": {
+              "backend": "lgbm",
+              "objective": "tweedie",
+              "tweedie_variance_power": 1.7,
+              "target_transform": "none",
+              "n_estimators": 600,
+              "num_leaves": 31,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0
+            }
+          },
+          "rationale": "Tweedie likelihood как дополнение квадратичной модели для скошенного неотрицательного таргета; проверять RMSE и кешированные смеси"
+        },
+        {
+          "iteration": 6,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 43.8725395131319,
+          "changes": {
+            "features": {
+              "cat_encoding": "target",
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ],
+              "target_smoothing": 10.0
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "num_leaves": 31,
+              "min_child_samples": 30,
+              "reg_lambda": 5.0
+            }
+          },
+          "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+        },
+        {
+          "iteration": 7,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 49.909639721617005,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 700,
+              "num_leaves": 31,
+              "learning_rate": 0.035,
+              "reg_lambda": 5.0,
+              "min_child_samples": 30
+            }
+          },
+          "rationale": "LightGBM с меньшим шагом и умеренной регуляризацией"
+        },
+        {
+          "iteration": 8,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 48.451691011030114,
+          "changes": {
+            "features": {
+              "cat_encoding": "count"
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 800,
+              "num_leaves": 63,
+              "learning_rate": 0.04,
+              "colsample_bytree": 0.75,
+              "reg_lambda": 8.0
+            }
+          },
+          "rationale": "Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией"
+        },
+        {
+          "iteration": 9,
+          "source": "live",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 42.5805713714053,
+          "changes": {
+            "features": {
+              "cat_encoding": "target",
+              "target_smoothing": 10.0,
+              "generated_features": [
+                {
+                  "name": "feat_area_temp_interaction",
+                  "expression": "col(\"floor_area\") * (col(\"august_avg_temp_c\") - col(\"january_avg_temp_c\"))"
+                }
+              ]
+            },
+            "model": {
+              "backend": "lgbm",
+              "objective": "tweedie",
+              "tweedie_variance_power": 1.6,
+              "n_estimators": 1000,
+              "learning_rate": 0.05,
+              "num_leaves": 63,
+              "subsample": 0.8,
+              "colsample_bytree": 0.8,
+              "reg_lambda": 10.0,
+              "min_child_samples": 50
+            }
+          },
+          "rationale": "Диагностика показывает высокий RMSE для сегментов Industrial и Health_Care_Inpatient, а также для Commercial. Таргет имеет сильный правый хвост (skew=4.76, max=993). Использование объектива Tweedie (variance_power ~1.5-1.7) в LightGBM позволяет модели лучше учитывать гетероскедастичность и тяжелые хвосты распределения ошибок, чем стандартная MSE. Это может снизить влияние выбросов в сегментах с высоким потреблением энергии и улучшить общую оценку RMSE, особенно если ошибки в этих сегментах не симметричны. Также добавляем генерируемый признак, связывающий площадь и погодные условия (через температуру), чтобы дать модели более явный сигнал о нагрузке на HVAC, что особенно важно для коммерческих зданий."
+        },
+        {
+          "iteration": 10,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 47.50855684069165,
+          "changes": {
+            "features": {
+              "cat_encoding": "native",
+              "categorical_combinations": [
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area"
+                ],
+                [
+                  "building_class",
+                  "State_Factor",
+                  "facility_type",
+                  "floor_area",
+                  "year_built"
+                ]
+              ]
+            },
+            "model": {
+              "backend": "catboost",
+              "n_estimators": 400,
+              "depth": 6
+            }
+          },
+          "rationale": "Те же временные feature fingerprints как нативные категории CatBoost; идентичность объектов не доказана"
+        },
+        {
+          "iteration": 11,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 49.31252683656132,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "catboost",
+              "n_estimators": 400,
+              "depth": 6
+            }
+          },
+          "rationale": "Другой алгоритм: ограниченный CatBoost400 с нативными категориями"
+        },
+        {
+          "iteration": 12,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 49.03782032926184,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "catboost",
+              "n_estimators": 300,
+              "depth": 8,
+              "reg_lambda": 5.0
+            }
+          },
+          "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+        },
+        {
+          "iteration": 13,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 49.16822022097832,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "catboost",
+              "n_estimators": 900,
+              "depth": 6
+            }
+          },
+          "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+        },
+        {
+          "iteration": 14,
+          "source": "live",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 40.54400071059989,
+          "changes": {
+            "features": {},
+            "model": {
+              "target_transform": "log1p"
+            }
+          },
+          "rationale": "Диагностика показывает сильный положительный bias (-5.97) и высокие ошибки в сегментах Industrial/Health_Care. Таргет имеет сильный правосторонний сдвиг (skew=4.76). Применение log1p к таргету сгладит влияние выбросов, улучшит сходимость градиентного бустинга и, вероятно, снизит систематическое смещение предсказаний, особенно в сложных сегментах. Остальные параметры сохраняются, чтобы изолировать эффект трансформации."
+        },
+        {
+          "iteration": 15,
+          "source": "live",
+          "status": "accepted",
+          "metric_name": "rmse",
+          "metric_value": 39.156473009693336,
+          "changes": {
+            "features": {
+              "generated_features": [
+                {
+                  "name": "feat_area_age",
+                  "expression": "log1p(abs(col(\"floor_area\"))) / (abs(col(\"year_built\")) + 1)"
+                }
+              ]
+            },
+            "model": {
+              "objective": "l1"
+            }
+          },
+          "rationale": "Диагностика показывает, что худшие сегменты (Industrial, Health_Care_Inpatient) имеют RMSE в 3-4 раза выше среднего, а bias положительный (+2.1), что указывает на систематическое занижение предсказаний для зданий с высоким энергопотреблением. Текущий лучший конфиг использует log1p трансформацию таргета, которая сглаживает влияние выбросов, но может усугублять занижение для высоких значений. Смена objective на l1 (MAE) в сочетании с log1p таргетом может помочь модели лучше адаптироваться к тяжелому правому хвосту распределения, так как L1-потеря менее чувствительна к выбросам, но при log1p трансформации это позволяет более сбалансированно обучаться на разных масштабах энергопотребления. Также добавляем generated_features для взаимодействия floor_area и year_built, так как эти признаки имеют высокую важность и могут помочь модели лучше различать старые и новые здания с разной площадью, что критично для сегментов с высоким энергопотреблением."
+        },
+        {
+          "iteration": 16,
+          "source": "live",
+          "status": "rejected",
+          "metric_name": "rmse",
+          "metric_value": 39.3021413269165,
+          "changes": {
+            "features": {},
+            "model": {
+              "objective": "huber"
+            }
+          },
+          "rationale": "Диагностика показывает, что худшие сегменты (Industrial, Health_Care_Inpatient) имеют RMSE в 3-4 раза выше среднего, а bias положительный (+2.1), что указывает на систематическое занижение предсказаний для зданий с высокими значениями. Текущая модель использует objective='l1', который минимизирует MAE и устойчив к выбросам, но может недооценивать большие ошибки. Переключение на objective='huber' позволит модели более чувствительно реагировать на большие ошибки (через квадратичную часть функции потерь для больших отклонений), сохраняя устойчивость к выбросам. Это должно помочь снизить RMSE в худших сегментах, не ухудшая качество на типичных данных."
+        }
+      ],
+      "report_status": "completed",
+      "research_finish": [
+        {
+          "event": "research_finished",
+          "kind": "research_finished",
+          "elapsed_seconds": 255.105,
+          "reason": "max_iters",
+          "experiments": 16,
+          "early_live_scored": false,
+          "early_attempts": 0,
+          "accepted": 3,
+          "metric_name": "rmse",
+          "metric_value": 39.156473009693336
+        }
+      ]
+    },
+    {
+      "task": "classification",
+      "archive_sha256": "6a8b4e58b51c51c2cb903b01f52ccb22ef6d79f873ebfd6366115b5c16935295",
+      "runtime_source_hashes_match": true,
+      "input_sha256": {
+        "task.md": "eebb55ebb8deb8257a2c012330ecc015e8d3a0bc3619c40da6c2a6ab200709bf",
+        "train.csv": "171a8915070b7575b729a32f70a45d1ad7b6f43c65b4ce12a0a68af30d5cb4e0",
+        "test.csv": "b825449603931b5f05a8855e3d92b57775221c93ed4730ac6b4c75b9ea608862",
+        "sample_submission.csv": "4d23642fcff01e49b0ef5a9f018b2381c12fad97282fa586285ad49b01e9623e",
+        "data_dictionary.csv": "13d2651c5fe02b7fc30f0e7290af45606aad5de76c2f7b69217abc270dbbcef4"
+      },
+      "exit_code": 0,
+      "contract_valid": true,
+      "live_verified": true,
+      "llm_first": false,
+      "max_iters": 16,
+      "time_budget_seconds": 1200,
+      "threads": 4,
+      "cv_folds": 3,
+      "local_token_budget": 32000,
+      "wall_seconds": 1022.056,
+      "tokens_used": 5456,
+      "model_requested": "qwen/qwen3.8-27b",
+      "test_rows": 41166,
+      "submission_sha256": "4406336b7a681a0a8ecbfc0d448236dace808a4b513727ca0432533d92ca346d",
+      "validation_metric_not_platform_score": {
+        "name": "macro_f1",
+        "value": 0.6411977809567013
+      },
+      "best": {
+        "metric_name": "macro_f1",
+        "metric_value": 0.6411977809567013,
+        "score": 0.6411977809567013,
+        "fold_scores": [
+          0.6408519293304132,
+          0.6354605644493233,
+          0.6501687220167686
+        ],
+        "seconds": 0.0,
+        "features": {},
+        "model": {
+          "backend": "blend",
+          "weight": 0.5,
+          "components": [
+            {
+              "features": {},
+              "model": {
+                "backend": "blend",
+                "weight": 0.75,
+                "components": [
+                  {
+                    "features": {
+                      "numeric_impute": "median",
+                      "missing_indicators": true,
+                      "cat_encoding": "native",
+                      "rare_threshold": 0.0,
+                      "log_skew": true,
+                      "clip_quantile": 0.0,
+                      "onehot_max_card": 15,
+                      "target_smoothing": 20.0,
+                      "target_hierarchy": false,
+                      "generated_features": [],
+                      "categorical_combinations": []
+                    },
+                    "model": {
+                      "backend": "lgbm",
+                      "n_estimators": 900,
+                      "learning_rate": 0.04,
+                      "depth": 6,
+                      "num_leaves": 127,
+                      "subsample": 0.9,
+                      "colsample_bytree": 0.9,
+                      "min_child_samples": 30,
+                      "reg_lambda": 5.0,
+                      "class_weight": null,
+                      "class_weight_power": 0.3,
+                      "decision_prior_beta": 0.1
+                    }
+                  },
+                  {
+                    "features": {
+                      "numeric_impute": "median",
+                      "missing_indicators": true,
+                      "cat_encoding": "count",
+                      "rare_threshold": 0.0,
+                      "log_skew": false,
+                      "clip_quantile": 0.0,
+                      "onehot_max_card": 15,
+                      "target_smoothing": 20.0,
+                      "target_hierarchy": false,
+                      "generated_features": [],
+                      "categorical_combinations": []
+                    },
+                    "model": {
+                      "backend": "lgbm",
+                      "n_estimators": 800,
+                      "learning_rate": 0.04,
+                      "depth": 6,
+                      "num_leaves": 63,
+                      "subsample": 0.9,
+                      "colsample_bytree": 0.75,
+                      "min_child_samples": 20,
+                      "reg_lambda": 8.0,
+                      "class_weight": null,
+                      "decision_prior_beta": 0.2
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "native",
+                "rare_threshold": 0.0,
+                "log_skew": true,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 20.0,
+                "target_hierarchy": false,
+                "generated_features": [
+                  {
+                    "name": "feat_pkt_ratio",
+                    "expression": "col(\"spkts\") / (col(\"dpkts\") + 1)"
+                  },
+                  {
+                    "name": "feat_byte_ratio",
+                    "expression": "col(\"sbytes\") / (col(\"dbytes\") + 1)"
+                  }
+                ],
+                "categorical_combinations": []
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 1200,
+                "learning_rate": 0.03,
+                "depth": 6,
+                "num_leaves": 255,
+                "subsample": 0.9,
+                "colsample_bytree": 0.9,
+                "min_child_samples": 30,
+                "reg_lambda": 5.0,
+                "class_weight": null,
+                "class_weight_power": 0.3,
+                "decision_prior_beta": 0.1
+              }
+            }
+          ]
+        },
+        "diagnostics": {
+          "validation": {
+            "strategy": "grouped_duplicates",
+            "folds": 3,
+            "seed": 42,
+            "duplicate_row_fraction": 0.4477928595870879,
+            "groups": 54228
+          },
+          "validated_rows": 87670,
+          "training_rows": 87670,
+          "oof_coverage": 1.0,
+          "per_class": [
+            {
+              "class": "Analysis",
+              "f1": 0.25223983459682975,
+              "support": 1000
+            },
+            {
+              "class": "Backdoor",
+              "f1": 0.1921598770176787,
+              "support": 873
+            },
+            {
+              "class": "DoS",
+              "f1": 0.4363416599516519,
+              "support": 6132
+            },
+            {
+              "class": "Exploits",
+              "f1": 0.717873411651882,
+              "support": 16696
+            },
+            {
+              "class": "Fuzzers",
+              "f1": 0.7435549525101763,
+              "support": 9092
+            },
+            {
+              "class": "Generic",
+              "f1": 0.9891762331272865,
+              "support": 20000
+            },
+            {
+              "class": "Normal",
+              "f1": 0.9218346729592213,
+              "support": 28000
+            },
+            {
+              "class": "Reconnaissance",
+              "f1": 0.8310232368528333,
+              "support": 5245
+            },
+            {
+              "class": "Shellcode",
+              "f1": 0.698741672834937,
+              "support": 567
+            },
+            {
+              "class": "Worms",
+              "f1": 0.6290322580645161,
+              "support": 65
+            }
+          ],
+          "confusions": [
+            {
+              "actual": "Exploits",
+              "predicted": "DoS",
+              "count": 3664
+            },
+            {
+              "actual": "Normal",
+              "predicted": "Fuzzers",
+              "count": 2580
+            },
+            {
+              "actual": "DoS",
+              "predicted": "Exploits",
+              "count": 2572
+            },
+            {
+              "actual": "Fuzzers",
+              "predicted": "Normal",
+              "count": 1011
+            },
+            {
+              "actual": "Reconnaissance",
+              "predicted": "Exploits",
+              "count": 625
+            },
+            {
+              "actual": "Reconnaissance",
+              "predicted": "DoS",
+              "count": 490
+            }
+          ],
+          "backend": "blend",
+          "components": [
+            {
+              "metric_value": 0.6402634532388072,
+              "backend": "blend"
+            },
+            {
+              "metric_value": 0.6379723156966718,
+              "backend": "lgbm"
+            }
+          ]
+        }
+      },
+      "evaluated_live_hypotheses": 1,
+      "llm_events": [
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 5456,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 5188,
+          "completion_tokens": 268,
+          "total_tokens": 5456,
+          "reasoning_tokens": 0,
+          "request_seconds": 5.057,
+          "content_characters": 882
+        }
+      ],
+      "experiments": [
+        {
+          "iteration": 1,
+          "source": "portfolio",
+          "status": "accepted",
+          "metric_name": "macro_f1",
+          "metric_value": 0.6212402357267848,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "lgbm",
+              "class_weight": "balanced",
+              "n_estimators": 600,
+              "num_leaves": 31
+            }
+          },
+          "rationale": "Редкие классы и F1: сначала недорогой LightGBM с balanced весами"
+        },
+        {
+          "iteration": 2,
+          "source": "portfolio",
+          "status": "accepted",
+          "metric_name": "macro_f1",
+          "metric_value": 0.6384355638186887,
+          "changes": {
+            "features": {
+              "cat_encoding": "native",
+              "log_skew": true
+            },
+            "model": {
+              "backend": "lgbm",
+              "class_weight_power": 0.3,
+              "n_estimators": 900,
+              "num_leaves": 127,
+              "reg_lambda": 5.0,
+              "min_child_samples": 30,
+              "learning_rate": 0.04
+            }
+          },
+          "rationale": "Мягкие веса power0.3 и более ёмкие деревья: проверить баланс редких классов без полной balanced-коррекции"
+        },
+        {
+          "iteration": 3,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "macro_f1",
+          "metric_value": 0.6380774957614582,
+          "changes": {
+            "features": {
+              "cat_encoding": "native",
+              "log_skew": true
+            },
+            "model": {
+              "backend": "lgbm",
+              "class_weight_power": 0.5,
+              "n_estimators": 900,
+              "num_leaves": 63,
+              "reg_lambda": 5.0,
+              "min_child_samples": 20,
+              "learning_rate": 0.04
+            }
+          },
+          "rationale": "Умеренные веса inverse-frequency power0.5 и log-признаки: проверить компромисс качества редких и частых классов"
+        },
+        {
+          "iteration": 4,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "macro_f1",
+          "metric_value": 0.6262690472079072,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 700,
+              "num_leaves": 31,
+              "learning_rate": 0.035,
+              "reg_lambda": 5.0,
+              "min_child_samples": 30
+            }
+          },
+          "rationale": "LightGBM с меньшим шагом и умеренной регуляризацией"
+        },
+        {
+          "iteration": 5,
+          "source": "portfolio",
+          "status": "rejected",
+          "metric_name": "macro_f1",
+          "metric_value": 0.6274238916890986,
+          "changes": {
+            "features": {
+              "cat_encoding": "count"
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 800,
+              "num_leaves": 63,
+              "learning_rate": 0.04,
+              "colsample_bytree": 0.75,
+              "reg_lambda": 8.0
+            }
+          },
+          "rationale": "Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией"
+        },
+        {
+          "iteration": 6,
+          "source": "live",
+          "status": "rejected",
+          "metric_name": "macro_f1",
+          "metric_value": 0.6379723156966718,
+          "changes": {
+            "features": {
+              "generated_features": [
+                {
+                  "name": "feat_pkt_ratio",
+                  "expression": "col(\"spkts\") / (col(\"dpkts\") + 1)"
+                },
+                {
+                  "name": "feat_byte_ratio",
+                  "expression": "col(\"sbytes\") / (col(\"dbytes\") + 1)"
+                }
+              ]
+            },
+            "model": {
+              "num_leaves": 255,
+              "n_estimators": 1200,
+              "learning_rate": 0.03
+            }
+          },
+          "rationale": "Анализ ошибок показывает критическую путаницу между классами Exploits и DoS (3899 и 2406 ошибок). Эти классы часто различаются по интенсивности трафика и длительности. Добавление признаков отношения пакетов (spkts/dpkts) и байтов (sbytes/dbytes) поможет модели лучше разделять асимметричные (Exploits) и симметричные/массовые (DoS) потоки. Увеличение num_leaves до 255 позволит LightGBM улавливать более сложные нелинейные зависимости в этих новых отношениях, что критично для редких и сложных классов, таких как Analysis и Backdoor, которые также страдают от низкого F1."
+        },
+        {
+          "iteration": 7,
+          "source": "portfolio",
+          "status": "experiment_timeout",
+          "metric_value": null,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "catboost",
+              "n_estimators": 400,
+              "depth": 6
+            }
+          },
+          "rationale": "Другой алгоритм: ограниченный CatBoost400 с нативными категориями"
+        },
+        {
+          "iteration": 8,
+          "source": "portfolio",
+          "status": "experiment_timeout",
+          "metric_value": null,
+          "changes": {
+            "features": {
+              "cat_encoding": "native"
+            },
+            "model": {
+              "backend": "catboost",
+              "n_estimators": 400,
+              "class_weight": "balanced",
+              "depth": 6
+            }
+          },
+          "rationale": "CatBoost400 с balanced весами: проверить редкие классы после быстрых моделей и LLM"
+        }
+      ],
+      "report_status": "completed",
+      "research_finish": [
+        {
+          "event": "research_finished",
+          "kind": "research_finished",
+          "elapsed_seconds": 1019.488,
+          "reason": "deadline",
+          "experiments": 8,
+          "early_live_scored": false,
+          "early_attempts": 0,
+          "accepted": 2,
+          "metric_name": "macro_f1",
+          "metric_value": 0.6411977809567013
+        }
+      ]
+    }
+  ],
+  "public_data_parity": {
+    "new_archive_sha256": "6a8b4e58b51c51c2cb903b01f52ccb22ef6d79f873ebfd6366115b5c16935295",
+    "old_archive_sha256": "706b6fd8d05bf4ec996ee4b17fd326dd70eef3a51f48085ebab36760ccca1cf5",
+    "fits": 0,
+    "api_calls": 0,
+    "cases": [
+      {
+        "task": "regression",
+        "train_rows": 53308,
+        "test_rows": 22449,
+        "all_four_frames_identical_to_submitted_reader": true,
+        "all_five_real_input_files_symlinked": true,
+        "metadata_identical": true,
+        "output_at_runtime_root": true,
+        "trivial_csv_written": true
+      },
+      {
+        "task": "classification",
+        "train_rows": 87670,
+        "test_rows": 41166,
+        "all_four_frames_identical_to_submitted_reader": true,
+        "all_five_real_input_files_symlinked": true,
+        "metadata_identical": true,
+        "output_at_runtime_root": true,
+        "trivial_csv_written": true
+      }
+    ],
+    "passed": true
+  },
+  "all_checks_passed": true,
+  "limits": [
+    "Real calls and fitting on public inputs were checked with the default portfolio-first order, but time budgets are600/1200seconds rather than a full3-hour platform run.",
+    "No organizer Linux Docker or32GB peak-memory measurement; no private targets or organizer baseline test metrics.",
+    "Restricted feature-code generation is implemented; acceptance as the intended coding-agent remains an organizer interpretation.",
+    "The previous zero and scoringerror causes are not established; no positive platform score is claimed."
+  ]
+}

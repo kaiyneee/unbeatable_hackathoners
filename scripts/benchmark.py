@@ -110,12 +110,12 @@ def check_submission(task_dir: Path, submission: Path, report: dict | None = Non
                                                        for value in sample_values)
                              and any(not float(value).is_integer() for value in sample_values))
         probability_format = task_type != "regression" and (
-            len(predictions) > 1 or fractional_sample or metric in {"roc_auc", "logloss"}
-            or (not metric and bool(re.search(r"roc[\s_-]*auc|log[\s_-]*loss", markdown)))
+            len(predictions) > 1 or fractional_sample or metric in {"roc_auc", "logloss", "average_precision", "pr_auc"}
+            or (not metric and bool(re.search(r"roc[\s_-]*auc|log[\s_-]*loss|pr[\s_-]*auc|auc[\s_-]*pr|average[\s_-]*precision", markdown)))
         )
         regression = task_type == "regression" or (
             not task_type and all(_finite_number(value) for value in values)
-            and (len(set(values)) > 20 or bool(re.search(r"\brmse\b|\bmae\b|\bmse\b|регрессия", markdown)))
+            and (len(set(values)) > 20 or bool(re.search(r"\brmsle\b|\brmse\b|\bmae\b|\bmse\b|\bmape\b|\br2\b|r²|регрессия", markdown)))
         )
         if probability_format:
             bad_probability = any(not _finite_number(row[column]) or not 0 <= float(row[column]) <= 1
@@ -128,6 +128,9 @@ def check_submission(task_dir: Path, submission: Path, report: dict | None = Non
         elif regression:
             if any(not _finite_number(row[column]) for row in rows for column in predictions):
                 errors.append("Regression predictions must be finite numbers")
+            elif (metric == "rmsle" or (not metric and re.search(r"\brmsle\b", markdown))) and any(
+                    float(row[column]) < 0 for row in rows for column in predictions):
+                errors.append("RMSLE predictions must be nonnegative")
         elif target and len(predictions) == 1:
             allowed = {_canonical_label(value) for value in values}
             if any(_canonical_label(row[predictions[0]]) not in allowed for row in rows):

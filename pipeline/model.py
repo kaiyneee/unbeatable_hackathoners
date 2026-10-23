@@ -58,6 +58,40 @@ def _probabilities(pred) -> np.ndarray:
     return values / values.sum(axis=1, keepdims=True)
 
 
+def _regression_predictions(pred, metric: str) -> np.ndarray:
+    """Apply the same RMSLE output domain before validation and submission.
+
+    Predictions below zero become zero; actual targets are never changed.
+    NaNs outside a temporal OOF mask remain NaN until the mask is applied.
+    """
+    values = np.asarray(pred, dtype="float64")
+    return np.maximum(values, 0.0) if metric == "rmsle" else values
+
+
+def _precision_recall_score(y, proba, classes, metric: str) -> float:
+    """Binary positive-class or multiclass macro one-vs-rest PR score.
+
+    Average precision uses sklearn's step-weighted definition. ``pr_auc``
+    instead integrates precision_recall_curve with the trapezoidal rule;
+    these quantities are deliberately distinct. A class with no positives
+    receives zero rather than an artificial trapezoidal endpoint area.
+    """
+    selected = [str(positive_class(list(classes)))] if len(classes) <= 2 else list(classes)
+    values = []
+    for label in selected:
+        actual = y == label
+        if not np.any(actual):
+            values.append(0.0)
+            continue
+        scores = proba[:, list(classes).index(label)]
+        if metric == "average_precision":
+            values.append(float(skm.average_precision_score(actual, scores)))
+        else:
+            precision, recall, _ = skm.precision_recall_curve(actual, scores)
+            values.append(float(skm.auc(recall, precision)))
+    return float(np.mean(values))
+
+
 def _bounded_coefficient(value, name: str, low: float, high: float) -> float:
     if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
         raise ValueError(f"{name} must be a finite number in [{low}, {high}]")
@@ -108,8 +142,10 @@ def report_metric(y_true, pred, metric: str, classes=None) -> tuple[str, float]:
         elif metric == "r2":
             value = skm.r2_score(y, p) if len(y) >= 2 else 0.0
         else:
-            value = np.sqrt(skm.mean_squared_error(np.log1p(np.clip(y, 0, None)),
-                                                   np.log1p(np.clip(p, 0, None))))
+            if np.any(y < 0):
+                raise ValueError("RMSLE requires nonnegative actual targets")
+            value = np.sqrt(skm.mean_squared_error(np.log1p(y),
+                                                   np.log1p(_regression_predictions(p, metric))))
         return metric, float(value)
     proba = _probabilities(pred)
     classes = np.asarray(classes, dtype=str)
@@ -125,10 +161,16 @@ def report_metric(y_true, pred, metric: str, classes=None) -> tuple[str, float]:
             aucs = [skm.roc_auc_score(y == c, proba[:, j]) for j, c in enumerate(classes)
                     if 0 < np.count_nonzero(y == c) < len(y)]
             value = float(np.mean(aucs)) if aucs else 0.5
+    elif metric in ("average_precision", "pr_auc"):
+        value = _precision_recall_score(y, proba, classes, metric)
     elif metric == "logloss":
         value = skm.log_loss(y, proba, labels=list(classes)) if len(classes) > 1 else 0.0
     elif metric == "accuracy":
         value = skm.accuracy_score(y, labels)
+    elif metric == "balanced_accuracy":
+        value = skm.balanced_accuracy_score(y, labels)
+    elif metric == "micro_f1":
+        value = skm.f1_score(y, labels, labels=list(classes), average="micro", zero_division=0)
     elif metric == "f1" and len(classes) == 2:
         value = skm.f1_score(y, labels, pos_label=str(positive_class(list(classes))), zero_division=0)
     else:
@@ -279,7 +321,9 @@ def _temporal_candidate(X: pd.DataFrame, test: pd.DataFrame):
 
 
 def _output_predictions(raw: np.ndarray, task, classes) -> np.ndarray:
-    if task.task_type == "regression" or task.needs_proba:
+    if task.task_type == "regression":
+        return _regression_predictions(raw, task.eval_metric).copy()
+    if task.needs_proba:
         return np.asarray(raw).copy()
     return np.asarray(classes)[np.asarray(raw).argmax(axis=1)]
 
@@ -344,6 +388,8 @@ class HoldoutEvaluator:
         y = task.train[task.target_col]
         self.y = y.astype("float64") if task.task_type == "regression" else y.astype("string")
         self.task_type, self.metric, self.needs_proba = task.task_type, task.eval_metric, task.needs_proba
+        if self.metric == "rmsle" and np.any(self.y.to_numpy() < 0):
+            raise ValueError("RMSLE requires nonnegative actual targets")
         self.cat_cols, self.num_cols = task.cat_cols, task.num_cols
         self.seconds_left = seconds_left or (lambda: float("inf"))
         self.classes = np.array(sorted(self.y.unique().tolist()), dtype=object) if self.task_type != "regression" else None
@@ -495,7 +541,9 @@ class HoldoutEvaluator:
     def _predict(self, model, X, log_target):
         if self.task_type == "regression":
             pred = np.asarray(model.predict(X), dtype=float)
-            return np.expm1(np.clip(pred, -700, 700)) if log_target else pred
+            if log_target:
+                pred = np.expm1(np.clip(pred, -700, 700))
+            return _regression_predictions(pred, self.metric)
         values = np.asarray(model.predict_proba(X))
         proba = np.zeros((len(X), self.n_classes))
         pos = {str(c): i for i, c in enumerate(self.classes)}
@@ -717,6 +765,9 @@ def blend_evaluations(first: EvalResult, second: EvalResult, weight: float = 0.5
         raise ValueError("Blend requires matching prediction shapes")
     oof = weight * first.oof_predictions + (1 - weight) * second.oof_predictions
     test = weight * first.test_predictions + (1 - weight) * second.test_predictions
+    if first.task.task_type == "regression":
+        oof = _regression_predictions(oof, first.metric_name)
+        test = _regression_predictions(test, first.metric_name)
     mask, y, classes = first.oof_mask, first.y_true, first.classes
     name, value = report_metric(y[mask], oof[mask], first.metric_name, classes)
     score = score_higher_better(y[mask], oof[mask], name, classes)
@@ -746,7 +797,9 @@ def train_autogluon(task, time_limit: int) -> np.ndarray | None:
         from autogluon.tabular import TabularPredictor
         metric = {"rmse": "root_mean_squared_error", "mse": "mean_squared_error", "mae": "mean_absolute_error",
                   "r2": "r2", "macro_f1": "f1_macro", "weighted_f1": "f1_weighted", "f1": "f1",
-                  "accuracy": "accuracy", "roc_auc": "roc_auc", "logloss": "log_loss"}.get(task.eval_metric)
+                  "accuracy": "accuracy", "balanced_accuracy": "balanced_accuracy",
+                  "micro_f1": "f1_micro", "average_precision": "average_precision",
+                  "roc_auc": "roc_auc", "logloss": "log_loss"}.get(task.eval_metric)
         if metric is None:
             return None
         problem = "regression" if task.task_type == "regression" else ("binary" if task.train[task.target_col].nunique() == 2 else "multiclass")

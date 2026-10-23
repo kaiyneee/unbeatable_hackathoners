@@ -151,7 +151,7 @@ def export_public(value: dict, path: Path, secrets: tuple[str, ...] = ()) -> Non
 
 def run_live_task(source: Path, archive: Path, run_dir: Path, python: Path,
                   configuration: dict, time_budget: int = 1200, max_iters: int = 8,
-                  token_budget: int = 32000, threads: int = 4) -> dict:
+                  token_budget: int = 32000, threads: int = 4, llm_first: bool = True) -> dict:
     configuration = configured_provider(configuration)
     started = time.monotonic()
     run_dir = run_dir.resolve()
@@ -159,7 +159,7 @@ def run_live_task(source: Path, archive: Path, run_dir: Path, python: Path,
     task_dir = run_dir / "platform-task"
     result = {"source": str(source.resolve()), "archive": str(archive), "workspace": str(task_dir),
               "mode": "live", "time_budget_seconds": time_budget, "max_iters": max_iters,
-              "token_budget": token_budget, "threads": threads,
+              "token_budget": token_budget, "threads": threads, "llm_first": bool(llm_first),
               "provider_model": configuration["OPENAI_MODEL"],
               "endpoint_sha256": hashlib.sha256(configuration["OPENAI_BASE_URL"].encode()).hexdigest(),
               "explicit_endpoint": True, "live_verified": False, "ok": False}
@@ -181,7 +181,8 @@ def run_live_task(source: Path, archive: Path, run_dir: Path, python: Path,
         env.update(configuration)
         env.update({"PYTHONPATH": "", "LLM_MODE": "live", "PYTHONUNBUFFERED": "1",
                     "TIME_BUDGET_SECONDS": str(time_budget), "TIME_BUFFER_SECONDS": "15",
-                    "MAX_ITERS": str(max_iters), "LLM_TOKEN_BUDGET": str(token_budget), "LLM_FIRST": "1",
+                    "MAX_ITERS": str(max_iters), "LLM_TOKEN_BUDGET": str(token_budget),
+                    "LLM_FIRST": "1" if llm_first else "0",
                     "CV_FOLDS": "3", "ML_THREADS": str(threads), "OMP_NUM_THREADS": str(threads),
                     "OPENBLAS_NUM_THREADS": str(threads), "MKL_NUM_THREADS": str(threads),
                     "NUMEXPR_NUM_THREADS": str(threads), "RUN_ARTIFACTS_DIR": str(artifacts),
@@ -239,6 +240,8 @@ def main() -> int:
     parser.add_argument("--max-iters", type=int, default=8)
     parser.add_argument("--token-budget", type=int, default=32000)
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--llm-first", type=int, choices=(0, 1), default=1,
+                        help="1: early API check; 0: use the platform's default portfolio-first order")
     parser.add_argument("--output-dir", type=Path, help="Destination for sanitized summary exports")
     local_python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     parser.add_argument("--python", type=Path, default=local_python if local_python.is_file() else Path(sys.executable))
@@ -259,7 +262,8 @@ def main() -> int:
     for number, source in enumerate(args.tasks, 1):
         print(f"Live task {number}/{len(args.tasks)}: starting isolated platform run", flush=True)
         result = run_live_task(source, args.archive, base / f"task-{number:02d}", python, configuration,
-                               args.time_budget, args.max_iters, args.token_budget, args.threads)
+                               args.time_budget, args.max_iters, args.token_budget, args.threads,
+                               bool(args.llm_first))
         summary["runs"].append(result)
         print(f"  operational_ok={result['ok']} contract_valid={result['contract_valid']} "
               f"live_verified={result['live_verified']} tokens_used={result['tokens_used']} "
