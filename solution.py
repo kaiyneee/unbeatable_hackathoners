@@ -136,20 +136,34 @@ def run_worker(task_arg: str) -> int:
 
 
 def _stop_worker(process):
-    try:
-        if os.name == "posix":
+    # The worker owns a fresh session/process group. Its root may already have
+    # exited while generated/joblib descendants still run in that group.
+    if os.name == "posix":
+        try:
             os.killpg(process.pid, signal.SIGTERM)
-        else:
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass
+        finally:
+            # Waiting for the root does not prove that the group is empty:
+            # descendants may ignore TERM even when the root responds to it.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        process.wait(timeout=2)
+    else:
+        try:
             process.terminate()
-        process.wait(timeout=2)
-    except subprocess.TimeoutExpired:
-        if os.name == "posix":
-            os.killpg(process.pid, signal.SIGKILL)
-        else:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
             process.kill()
-        process.wait(timeout=2)
-    except ProcessLookupError:
-        pass
+            process.wait(timeout=2)
+        except ProcessLookupError:
+            pass
 
 
 def main(task_arg: str) -> int:
@@ -198,14 +212,15 @@ def main(task_arg: str) -> int:
             status = "worker_error"
     except subprocess.TimeoutExpired:
         log.warning("Hard time budget reached; preserving the last atomic checkpoint")
-        _stop_worker(process)
         status = "time_budget_reached"
     except KeyboardInterrupt:
-        _stop_worker(process)
         status = "interrupted"
     finally:
-        if previous_term is not None:
-            signal.signal(signal.SIGTERM, previous_term)
+        try:
+            _stop_worker(process)
+        finally:
+            if previous_term is not None:
+                signal.signal(signal.SIGTERM, previous_term)
     recorder = RunRecorder(directory, {})
     # A worker can spend minutes between events. Final elapsed time must come
     # from the supervisor clock, not the last persisted event timestamp.
