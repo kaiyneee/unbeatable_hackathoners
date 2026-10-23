@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import time
+from uuid import uuid4
 from zipfile import ZipFile
 
 try:
@@ -111,7 +112,7 @@ def smoke_archive(archive_path: Path, python: Path, budget: float = 10,
                   data_layout: str = "flat") -> dict:
     archive_path = archive_path.resolve()
     validate_archive(archive_path)
-    run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ")
+    run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ") + "-" + uuid4().hex[:12]
     run_dir = ROOT / "tasks" / "packaged-smoke" / run_id
     package_dir = run_dir / "platform-task"
     copied = _copy_platform_files(archive_path, package_dir)

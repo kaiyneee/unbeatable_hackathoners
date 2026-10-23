@@ -660,22 +660,25 @@ def _pipeline_context(task, llm, best_eval, seconds_left, history, previous_code
         except PackageNotFoundError:
             pass
     recent = [{key: entry[key] for key in ("iteration", "proposal_type", "code_sha256", "status",
-               "error", "error_type", "metric_name", "metric_value", "rationale") if key in entry}
+               "metric_name", "metric_value") if key in entry}
               for entry in history[-5:]]
+    latest_pipeline = next((entry for entry in reversed(history)
+                            if entry.get("proposal_type") == "python_pipeline"), {})
+    feedback = {key: latest_pipeline[key] for key in ("iteration", "code_sha256", "status", "error_type",
+                "metric_name", "metric_value") if key in latest_pipeline}
+    if latest_pipeline.get("error"):
+        feedback["error"] = str(latest_pipeline["error"])[:350]
     required = "\n\n".join([
         "Write a complete original Python ML pipeline, not a configuration patch or a call to our AutoML runtime.",
-        "Function: fit_predict(X_train, y_train, X_valid, X_test, metadata). Inputs are pandas DataFrames "
-        "containing ONLY features, and a pandas Series y_train. Every input has its own zero-based "
-        "RangeIndex; X_train and y_train are positionally aligned. Use .iloc for positional indexing. "
-        "Fit all preprocessing and estimators using "
-        "X_train/y_train only. Validation labels are unavailable. Return a dict {'valid': predictions, "
-        "'test': predictions}; classification MUST also return 'classes' giving prediction-column order. "
-        "Regression returns finite 1D vectors. Classification returns finite nonnegative 2D probabilities "
-        "whose rows sum to 1. Do not return labels, metrics, estimators, or file paths. "
-        "metadata includes task_type ('regression' or 'classification'), metric, classes, seed, threads, "
-        "numeric_columns, categorical_columns, time_limit_seconds. The parent scores fixed folds and "
-        "averages their test predictions. Each fold is a fresh process. Use training-only inner validation "
-        "if you need early stopping. Never access files, network, environment, subprocesses, or install packages.",
+        "Function: fit_predict(X_train, y_train, X_valid, X_test, metadata). X_* contain ONLY features; "
+        "y_train is a pandas Series. Inputs have separate zero-based RangeIndex; X_train/y_train align "
+        "positionally. Use .iloc for positions. Fit preprocessing/models only on X_train/y_train. "
+        "Validation labels are unavailable. Return {'valid': predictions, 'test': predictions}; "
+        "classification also returns 'classes' in probability-column order. Each fold is a fresh process; "
+        "the parent scores fixed folds. Early stopping requires an INNER split of training data with labels. "
+        "Classification labels may be STRINGS: never blindly cast y_train to int. Encode using LabelEncoder "
+        "or a mapping of metadata['classes'] and decode returned classes. CatBoost on raw DataFrames must "
+        "receive cat_features=metadata['categorical_columns']; LightGBM needs category dtype or an encoder.",
         "Task schema: " + _context_json({"task_type": "regression" if task.task_type == "regression" else "classification",
             "metric": task.eval_metric, "numeric_columns": list(task.num_cols),
             "categorical_columns": list(task.cat_cols), "train_rows": len(task.train), "test_rows": len(task.test),
@@ -689,16 +692,20 @@ def _pipeline_context(task, llm, best_eval, seconds_left, history, previous_code
         f"Current best fixed-CV {best_eval.metric_name}={best_eval.metric_value:.7g}; "
         f"remaining total wall time={seconds_left:.1f}s. Propose a candidate affordable across ALL folds.",
         "Validation scheme: " + _context_json(getattr(best_eval, "diagnostics", {}).get("validation", {})),
-        "Latest experiment results and repair feedback: " + _context_json(recent),
+        "Recent experiment results: " + _context_json(recent),
+        "Latest Python pipeline feedback (fix this error even if portfolio turns followed): " + _context_json(feedback),
     ])
     limit = 24_000
+    used = len(required.encode("utf-8"))
     left = getattr(getattr(llm, "budget", None), "left", None)
     if getattr(llm, "mode", None) == "live" and type(left) is int:
         available = left - len(SYSTEM_PIPELINE_PROMPT.encode("utf-8")) - 256
         # A whole executable program needs a meaningful completion allowance.
-        reserve = min(_MAX_PIPELINE_COMPLETION_TOKENS, max(2048, available // 2))
+        # Required feedback wins over a speculative large answer or old source.
+        reserve = min(_MAX_PIPELINE_COMPLETION_TOKENS, max(2048, available // 3), available - used)
+        if reserve < 2048:
+            return None
         limit = min(limit, available - reserve)
-    used = len(required.encode("utf-8"))
     if used > limit:
         return None
     parts = [required]

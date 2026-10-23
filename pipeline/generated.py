@@ -106,12 +106,12 @@ def validate_source(source: str) -> str:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name not in _ALLOWED_IMPORTS:
-                    raise GeneratedPipelineError(f"Import is outside allowed ML libraries at line {node.lineno}")
+                    raise GeneratedPipelineError(f"Import {alias.name!r} is outside allowed ML libraries at line {node.lineno}")
                 if alias.asname and _forbidden_name(alias.asname):
                     raise GeneratedPipelineError(f"Forbidden import alias at line {node.lineno}")
         if isinstance(node, ast.ImportFrom):
             if node.level or node.module not in _ALLOWED_IMPORTS:
-                raise GeneratedPipelineError(f"Import is outside allowed ML libraries at line {node.lineno}")
+                raise GeneratedPipelineError(f"Import {node.module!r} is outside allowed ML libraries at line {node.lineno}")
             if any(alias.name == "*" or _forbidden_name(alias.name)
                    or (alias.asname and _forbidden_name(alias.asname)) for alias in node.names):
                 raise GeneratedPipelineError(f"Forbidden imported name at line {node.lineno}")

@@ -80,3 +80,22 @@ def test_pipeline_context_keeps_exact_schema_and_complete_contract():
     assert "Validation labels are unavailable" in context
     llm.budget.used=31_000
     assert _pipeline_context(dataset,llm,best,1000,[],"") is None
+
+
+def test_pipeline_repair_keeps_budget_after_long_rationales_and_portfolio_turns():
+    from agent.llm import SYSTEM_PIPELINE_PROMPT
+    dataset=task()
+    dataset.num_cols=[f"numeric_feature_{number}" for number in range(42)]
+    best=EvalResult(-1., "rmse", 1., lambda frame: np.zeros(len(frame)))
+    llm=SimpleNamespace(mode="live", budget=TokenBudget(32_000))
+    llm.budget.used=17_023  # actual failed third classification proposal
+    history=[{"iteration":i,"proposal_type":"python_pipeline","code_sha256":str(i)*64,
+              "rationale":"Очень длинное объяснение. "*80,"status":"error",
+              "error":"invalid literal for int() with base 10: 'Normal'"} for i in range(1,4)]
+    history.extend([{"iteration":4,"source":"portfolio","status":"accepted","metric_value":.6},
+                    {"iteration":5,"source":"portfolio","status":"rejected","metric_value":.59}])
+    context=_pipeline_context(dataset,llm,best,1000,history,"# previous source\n"+"x = 1\n"*2000)
+    assert context is not None and "invalid literal for int()" in context
+    assert "Очень длинное объяснение" not in context
+    assert len(context.encode())+len(SYSTEM_PIPELINE_PROMPT.encode())+256+2048<=llm.budget.left
+    assert "Classification labels may be STRINGS" in context

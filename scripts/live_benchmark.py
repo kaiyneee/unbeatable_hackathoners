@@ -20,6 +20,7 @@ import re
 import shutil
 import sys
 import time
+from uuid import uuid4
 from urllib.parse import urlsplit
 
 try:
@@ -302,7 +303,7 @@ def main() -> int:
     except Exception as error:
         # Configuration validation uses field names only; never echo actual values.
         parser.exit(1, f"Live configuration failed ({type(error).__name__}); check explicit OPENAI settings\n")
-    run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ")
+    run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ") + "-" + uuid4().hex[:12]
     base = ROOT / "tasks" / "live-benchmark" / run_id
     summary = {"schema_version": 1, "run_id": run_id, "mode": "live", "runs": []}
     python = args.python.expanduser().absolute()

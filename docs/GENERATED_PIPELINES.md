@@ -84,6 +84,8 @@ def fit_predict(X_train, y_train, X_valid, X_test, metadata):
 
 Для явного mock-режима есть небольшой тестовый sklearn-пайплайн. Он помечается `source=mock`. При сбое живого API локальный код не выдаётся за написанный Qwen.
 
+Контекст исправления хранит компактные результаты и последнюю ошибку именно Python-пайплайна, даже если после неё запускались встроенные модели. Длинные пояснения прошлых гипотез не входят в обязательную часть. Полный предыдущий исходник и подробная диагностика добавляются только при наличии места; обязательный контракт и минимум 2048 токенов ответа имеют приоритет. На воспроизведённом сбое классификации после расхода 17 023 из 32 000 токенов новый контекст оставил 6527 токенов для ответа вместо прежнего отказа от запроса. Строковые метки классов явно описаны в контракте: их нельзя вслепую приводить к int.
+
 ## Воспроизведение проверки релиза
 
 ```bash
@@ -91,10 +93,10 @@ def fit_predict(X_train, y_train, X_valid, X_test, metadata):
 .venv/bin/python scripts/package_solution.py
 .venv/bin/python scripts/smoke_package.py dist/solution.zip --time-budget 15
 .venv/bin/python scripts/live_benchmark.py 'data/participants/Регрессия/task.md' \
-  --archive dist/solution.zip --time-budget 1200 --max-iters 16 --threads 4 \
+  --archive dist/solution.zip --time-budget 600 --max-iters 16 --threads 4 \
   --llm-first 0 --require-generated-pipeline
 .venv/bin/python scripts/live_benchmark.py 'data/participants/Многоклассовая классификация/task.md' \
-  --archive dist/solution.zip --time-budget 1800 --max-iters 16 --threads 4 \
+  --archive dist/solution.zip --time-budget 1200 --max-iters 16 --threads 4 \
   --llm-first 0 --require-generated-pipeline
 ```
 
