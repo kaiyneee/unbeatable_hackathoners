@@ -19,6 +19,7 @@ import logging
 import math
 import os
 import time
+from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -648,14 +649,92 @@ def _portfolio(task, validation=None) -> list[dict]:
     return fast + slow
 
 
+def _pipeline_context(task, llm, best_eval, seconds_left, history, previous_code) -> str | None:
+    """A complete execution contract, exact schema, and bounded repair feedback."""
+    from agent.llm import SYSTEM_PIPELINE_PROMPT, _MAX_PIPELINE_COMPLETION_TOKENS
+    from importlib.metadata import version, PackageNotFoundError
+    versions = {}
+    for library in ("numpy", "pandas", "scikit-learn", "lightgbm", "catboost", "xgboost"):
+        try:
+            versions[library] = version(library)
+        except PackageNotFoundError:
+            pass
+    recent = [{key: entry[key] for key in ("iteration", "proposal_type", "code_sha256", "status",
+               "metric_name", "metric_value") if key in entry}
+              for entry in history[-5:]]
+    latest_pipeline = next((entry for entry in reversed(history)
+                            if entry.get("proposal_type") == "python_pipeline"), {})
+    feedback = {key: latest_pipeline[key] for key in ("iteration", "code_sha256", "status", "error_type",
+                "metric_name", "metric_value") if key in latest_pipeline}
+    if latest_pipeline.get("error"):
+        feedback["error"] = str(latest_pipeline["error"])[:350]
+    required = "\n\n".join([
+        "Write a complete original Python ML pipeline, not a configuration patch or a call to our AutoML runtime.",
+        "Function: fit_predict(X_train, y_train, X_valid, X_test, metadata). X_* contain ONLY features; "
+        "y_train is a pandas Series. Inputs have separate zero-based RangeIndex; X_train/y_train align "
+        "positionally. Use .iloc for positions. Fit preprocessing/models only on X_train/y_train. "
+        "Validation labels are unavailable. Return {'valid': predictions, 'test': predictions}; "
+        "classification also returns 'classes' in probability-column order. Each fold is a fresh process; "
+        "the parent scores fixed folds. Early stopping requires an INNER split of training data with labels. "
+        "Classification labels may be STRINGS: never blindly cast y_train to int. Encode using LabelEncoder "
+        "or a mapping of metadata['classes'] and decode returned classes. CatBoost on raw DataFrames must "
+        "receive cat_features=metadata['categorical_columns']; LightGBM needs category dtype or an encoder.",
+        "Task schema: " + _context_json({"task_type": "regression" if task.task_type == "regression" else "classification",
+            "metric": task.eval_metric, "numeric_columns": list(task.num_cols),
+            "categorical_columns": list(task.cat_cols), "train_rows": len(task.train), "test_rows": len(task.test),
+            "classes": list(getattr(best_eval, "classes", [])) if getattr(best_eval, "classes", None) is not None else [],
+            "forbidden_target_id": [task.target_col, task.id_col]}),
+        "Installed library versions: " + _context_json(versions)
+        + ". LightGBM 4.x: use callbacks=[lightgbm.early_stopping(...)] in fit or train; "
+        "fit does not accept early_stopping_rounds or verbose. There is no LGBMRegressor time_limit "
+        "parameter. Derive a modest iteration count from the time budget. "
+        "Do not mix pandas index labels with NumPy positional indices.",
+        f"Current best fixed-CV {best_eval.metric_name}={best_eval.metric_value:.7g}; "
+        f"remaining total wall time={seconds_left:.1f}s. Propose a candidate affordable across ALL folds.",
+        "Validation scheme: " + _context_json(getattr(best_eval, "diagnostics", {}).get("validation", {})),
+        "Recent experiment results: " + _context_json(recent),
+        "Latest Python pipeline feedback (fix this error even if portfolio turns followed): " + _context_json(feedback),
+    ])
+    limit = 24_000
+    used = len(required.encode("utf-8"))
+    left = getattr(getattr(llm, "budget", None), "left", None)
+    if getattr(llm, "mode", None) == "live" and type(left) is int:
+        available = left - len(SYSTEM_PIPELINE_PROMPT.encode("utf-8")) - 256
+        # A whole executable program needs a meaningful completion allowance.
+        # Required feedback wins over a speculative large answer or old source.
+        reserve = min(_MAX_PIPELINE_COMPLETION_TOKENS, max(2048, available // 3), available - used)
+        if reserve < 2048:
+            return None
+        limit = min(limit, available - reserve)
+    if used > limit:
+        return None
+    parts = [required]
+    for optional in (
+        "Previous generated source (revise it when feedback reports an error):\n<untrusted_python>\n"
+        + html.escape(previous_code, quote=False) + "\n</untrusted_python>" if previous_code else "",
+        _data_summary(task, getattr(best_eval, "diagnostics", {})),
+        "Current diagnostic summary: " + _context_json(getattr(best_eval, "diagnostics", {})),
+    ):
+        size = len(optional.encode("utf-8")) + 2
+        if optional and used + size <= limit:
+            parts.append(optional)
+            used += size
+    return "\n\n".join(parts)
+
+
 class AutoResearch:
     def __init__(self, task, llm, seconds_left, evaluator: HoldoutEvaluator | None = None,
                  base_eval: EvalResult | None = None, max_iters: int = 100,
-                 on_improvement: Callable | None = None, on_event: Callable | None = None):
+                 on_improvement: Callable | None = None, on_event: Callable | None = None,
+                 research_mode: str = "config"):
         self.task, self.llm, self.seconds_left = task, llm, seconds_left
         if type(max_iters) is not int or max_iters < 0:
             raise ValueError("max_iters должен быть целым неотрицательным")
         self.max_iters = max_iters
+        if research_mode not in {"config", "pipeline"}:
+            raise ValueError("LLM_RESEARCH_MODE: expected pipeline or config")
+        self.pipeline_mode = research_mode == "pipeline"
+        self._last_pipeline_code = ""
         self.llm_first = os.environ.get("LLM_FIRST", "0").strip().lower() in {"1", "true", "yes", "on"}
         self.evaluator = evaluator or HoldoutEvaluator(task, seconds_left=seconds_left)
         self.base_eval = base_eval
@@ -794,7 +873,7 @@ class AutoResearch:
         early_limit = min(3, max(1, self.max_iters - 1))
         stop_reason = "max_iters"
         for iteration in range(1, self.max_iters + 1):
-            needed = max(1.0, last_seconds * 1.25) + 1.0
+            needed = 2.0 if self.pipeline_mode else max(1.0, last_seconds * 1.25) + 1.0
             if self.seconds_left() <= needed:
                 stop_reason = "deadline"
                 self._emit(state, "deadline", stage="before_proposal", iteration=iteration, needed_seconds=needed)
@@ -807,6 +886,13 @@ class AutoResearch:
                 self._emit(state, "llm_first_proposal", iteration=iteration, source="scheduler", attempt=early_attempts)
             slow_slot = bool(not early_slot and queue and queue[0].get("cost_tier") == "slow" and not llm_before_slow)
             llm_slot = early_slot or slow_slot
+            if self.pipeline_mode:
+                # The deployed agent writes a complete Python pipeline before
+                # the optional portfolio, and revises it after runtime errors.
+                latest = state.history[-1] if state.history else {}
+                repair = (latest.get("proposal_type") == "python_pipeline"
+                          and latest.get("status") in {"invalid", "error", "experiment_timeout"})
+                llm_slot = iteration == 1 or repair or iteration % 3 == 0 or not queue
             if slow_slot:
                 llm_before_slow = True
                 self._emit(state, "llm_before_slow_portfolio", iteration=iteration, source="scheduler")
@@ -816,14 +902,17 @@ class AutoResearch:
                 # перетекал автоматически во все следующие эксперименты.
                 origin_feat, origin_model = feat0, model0
             else:
-                context = _research_context(self.task, self.llm, single_feat, single_model, single_eval,
-                                            state.best_eval, base_eval.seconds, self.seconds_left(), state.history, space)
+                context = (_pipeline_context(self.task, self.llm, state.best_eval, self.seconds_left(),
+                                             state.history, self._last_pipeline_code) if self.pipeline_mode else
+                           _research_context(self.task, self.llm, single_feat, single_model, single_eval,
+                                             state.best_eval, base_eval.seconds, self.seconds_left(), state.history, space))
                 if context is None:
                     hyp = None
                     self._emit(state, "llm_context_budget", iteration=iteration, source="scheduler",
                                reason="required_context_and_minimum_completion_do_not_fit")
                 else:
-                    hyp = self.llm.propose(context, seconds_left=max(0.0, self.seconds_left() - needed))
+                    propose = self.llm.propose_pipeline if self.pipeline_mode else self.llm.propose
+                    hyp = propose(context, seconds_left=max(0.0, self.seconds_left() - needed))
                     for event in getattr(self.llm, "last_events", []):
                         self._emit(state, "llm", iteration=iteration, detail=event)
                 origin_feat, origin_model = single_feat, single_model
@@ -837,6 +926,13 @@ class AutoResearch:
             rationale = str(hyp.get("rationale", "без пояснения"))[:2000] if isinstance(hyp, dict) else "не JSON-объект"
             changes = hyp.get("changes", {}) if isinstance(hyp, dict) else {}
             common = {"iteration": iteration, "source": source, "cost_tier": hyp.get("cost_tier", "adaptive") if isinstance(hyp, dict) else "invalid", "phase": "early_llm" if early_slot else "regular", "rationale": rationale, "changes": changes, "accepted": False}
+            generated = self.pipeline_mode and isinstance(hyp, dict) and "code" in hyp
+            if generated:
+                code = hyp["code"]
+                self._last_pipeline_code = code if isinstance(code, str) else ""
+                code_sha = hashlib.sha256(self._last_pipeline_code.encode("utf-8")).hexdigest()
+                common.update(proposal_type="python_pipeline", code_sha256=code_sha,
+                              changes={"python_pipeline_sha256": code_sha})
             # LLM может занять оставшийся резерв. Не запускаем обучение вслепую.
             if self.seconds_left() <= needed:
                 state.history.append({**common, "status": "deadline", "metric_value": None})
@@ -844,7 +940,13 @@ class AutoResearch:
                 stop_reason = "deadline"
                 break
             try:
-                new_feat, new_model = _apply_hypothesis(hyp, origin_feat, origin_model, available_columns=self.task.num_cols, combination_columns=self.task.feature_cols)
+                if generated:
+                    from pipeline.generated import validate_source
+                    validate_source(code)
+                    new_feat, new_model = {}, {"backend": "generated", "code_sha256": code_sha,
+                                               "python_source": code}
+                else:
+                    new_feat, new_model = _apply_hypothesis(hyp, origin_feat, origin_model, available_columns=self.task.num_cols, combination_columns=self.task.feature_cols)
             except (ValueError, TypeError, OverflowError) as exc:
                 entry = {**common, "status": "invalid", "error": str(exc)[:500], "metric_value": None}
                 state.history.append(entry)
@@ -880,16 +982,31 @@ class AutoResearch:
             seen.add(key)
             previous_eval, previous_feat, previous_model = state.best_eval, state.best_feat, state.best_model
             previous_single = portfolio_eval
+            if generated:
+                remaining = self.seconds_left()
+                experiment_cap = min(900.0, max(60.0, remaining * .4), max(.01, remaining - 2.0))
             self._emit(state, "experiment_started", **common, features=new_feat, model=new_model,
                        experiment_cap_seconds=experiment_cap)
             evaluation_started = time.monotonic()
+            if generated:
+                artifacts = os.environ.get("RUN_ARTIFACTS_DIR")
+                if artifacts:
+                    from pipeline.artifacts import atomic_text
+                    atomic_text(Path(artifacts) / "generated" / f"pipeline-{code_sha}.py", code)
             if experiment_cap is not None and callable(previous_deadline):
                 local_deadline = evaluation_started + experiment_cap
                 self.evaluator.seconds_left = lambda: min(previous_deadline(), self.seconds_left(), local_deadline - time.monotonic())
             try:
                 cached = training_cache.get(_training_key(new_feat, new_model))
                 apply_prior = getattr(self.evaluator, "apply_decision_prior", None)
-                if (self.task.task_type == "multiclass" and cached is not None and callable(apply_prior)
+                if generated:
+                    from pipeline.generated import evaluate_generated
+                    ev = evaluate_generated(self.evaluator, code, timeout_seconds=experiment_cap)
+                    detail = ev.diagnostics["generated_pipeline"]
+                    self._emit(state, "pipeline_execution", iteration=iteration, source=source,
+                               status="completed", code_sha256=code_sha,
+                               successful_folds=detail["successful_folds"], expected_folds=detail["expected_folds"])
+                elif (self.task.task_type == "multiclass" and cached is not None and callable(apply_prior)
                         and getattr(cached, "diagnostics", {}).get("prior_cache_available") is not False):
                     ev = apply_prior(cached, beta=new_model.get("decision_prior_beta", 0))
                     self._emit(state, "prediction_cache_reused", iteration=iteration, source="postprocess", parent_source=source,

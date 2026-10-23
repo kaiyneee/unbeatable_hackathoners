@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import time
+from uuid import uuid4
 from zipfile import ZipFile
 
 try:
@@ -111,7 +112,7 @@ def smoke_archive(archive_path: Path, python: Path, budget: float = 10,
                   data_layout: str = "flat") -> dict:
     archive_path = archive_path.resolve()
     validate_archive(archive_path)
-    run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ")
+    run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ") + "-" + uuid4().hex[:12]
     run_dir = ROOT / "tasks" / "packaged-smoke" / run_id
     package_dir = run_dir / "platform-task"
     copied = _copy_platform_files(archive_path, package_dir)
@@ -127,9 +128,9 @@ def smoke_archive(archive_path: Path, python: Path, budget: float = 10,
     provenance = '''
 import json
 from pathlib import Path
-import solution,automl_data,automl_features,automl_model,automl_artifacts,automl_expressions,automl_llm,automl_research
+import solution,automl_data,automl_features,automl_model,automl_artifacts,automl_expressions,automl_generated,automl_llm,automl_research
 root=Path.cwd().resolve()
-modules=[solution,automl_data,automl_features,automl_model,automl_artifacts,automl_expressions,automl_llm,automl_research]
+modules=[solution,automl_data,automl_features,automl_model,automl_artifacts,automl_expressions,automl_generated,automl_llm,automl_research]
 paths={module.__name__:str(Path(module.__file__).resolve()) for module in modules}
 assert all(Path(path).is_relative_to(root) for path in paths.values()), paths
 assert not (root/'pipeline').exists() and not (root/'agent').exists()

@@ -123,7 +123,8 @@ def run_worker(task_arg: str) -> int:
         recorder.report["llm_mode"] = llm.mode
         iters = int(_number("MAX_ITERS", os.environ.get("RESEARCH_MAX_ITERS", 16), 0, 100))
         research = AutoResearch(task, llm, seconds_left=seconds_left, evaluator=evaluator, base_eval=core,
-                                max_iters=iters, on_improvement=checkpoint, on_event=recorder.event)
+                                max_iters=iters, on_improvement=checkpoint, on_event=recorder.event,
+                                research_mode=os.environ.get("LLM_RESEARCH_MODE", "pipeline"))
         research.run()
         recorder.finish("completed" if seconds_left() > 0 else "time_budget_reached",
                         tokens_used=budget.used, llm_mode=llm.mode, output_path=task.output_path)

@@ -22,6 +22,7 @@ def source_tree(tmp_path):
         "pipeline/model.py": "from .features import feature\ndef value():\n    return feature()\n",
         "pipeline/artifacts.py": "VERSION = 1\n",
         "pipeline/expressions.py": "def plus(value):\n    return value + 1\n",
+        "pipeline/generated.py": "from .expressions import plus\nif __name__ == '__main__':\n    print(plus(41))\n",
         "agent/__init__.py": "",
         "agent/llm.py": "MODE = 'mock'\n",
         "agent/research.py": "from pipeline.expressions import plus\nfrom .llm import MODE\ndef check():\n    return plus(0) if MODE == 'mock' else 0\n",
@@ -44,7 +45,7 @@ def test_flat_archive_is_deterministic_and_omits_all_nonruntime_files(source_tre
     assert first.read_bytes() == second.read_bytes()
     assert validate_archive(first) == ARCHIVE_NAMES
     with ZipFile(first) as archive:
-        assert len(archive.namelist()) == 9
+        assert len(archive.namelist()) == 10
         assert all("/" not in name for name in archive.namelist())
         assert archive.read("requirements.txt") == (source_tree / "requirements.txt").read_bytes()
         assert ast.get_docstring(ast.parse(archive.read("solution.py"))) == "Preserved entry-point docstring."
@@ -64,6 +65,19 @@ def test_flattened_entrypoint_runs_after_only_root_files_are_copied(source_tree,
     assert result.stdout.strip() == "42"
     assert not (copied / "pipeline").exists()
     assert not (copied / "agent").exists()
+
+
+def test_flattened_generated_runner_is_also_an_executable_root_module(source_tree, tmp_path):
+    archive_path = build_archive(source_tree, tmp_path / "solution.zip")
+    copied = tmp_path / "platform-task"
+    copied.mkdir()
+    with ZipFile(archive_path) as archive:
+        for name in archive.namelist():
+            (copied / name).write_bytes(archive.read(name))
+    result = subprocess.run([sys.executable, "-s", "automl_generated.py"], cwd=copied,
+                            env=dict(os.environ, PYTHONPATH=""), capture_output=True, text=True, timeout=5)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "42"
 
 def test_deferred_alias_and_literal_dynamic_imports_are_rewritten():
     source = b'''"""module doc"""

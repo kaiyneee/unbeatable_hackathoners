@@ -1,0 +1,3001 @@
+{
+  "schema_version": 1,
+  "purpose": "Real Qwen Python pipeline execution, independent scoring and exact ZIP provenance",
+  "archive_sha256": "80a498982374946b8f2f7493938059ba8da6411744f6c32cde23f98ea5c1bb1a",
+  "archive_bytes": 67021,
+  "archive_files": [
+    "automl_artifacts.py",
+    "automl_data.py",
+    "automl_expressions.py",
+    "automl_features.py",
+    "automl_generated.py",
+    "automl_llm.py",
+    "automl_model.py",
+    "automl_research.py",
+    "requirements.txt",
+    "solution.py"
+  ],
+  "runtime_source_sha256": {
+    "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+    "automl_data.py": "44ab36ab4d9034782829421e67839f25d74d998cdf8d2459e30197ee721b57d5",
+    "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+    "automl_features.py": "d449059f13202aeccb4d757d2365e0ec9d2cde16f6db751aeaffa4e3592cd326",
+    "automl_generated.py": "27239a63092edef9653b31c1ab4a94623064be37526e22c0e76ca47237321e18",
+    "automl_llm.py": "ddd5647b8e86c73075cbc14977dd85771496bd62239399316e74ba13f430be3d",
+    "automl_model.py": "a36f0b5b79f04ef90149ee383eef19826f979551d0607ea1ac09df6dfd631958",
+    "automl_research.py": "5bfd62bc87a15bae198c4d3efe7fd04f29d4535e40efdb980eba8414ac0b6339",
+    "solution.py": "bab457b292d8419e7def255762fc020c3714f40e44ba1b9b6b36b8244538542e"
+  },
+  "pull_request": "https://github.com/kaiyneee/unbeatable_hackathoners/pull/9",
+  "implementation_commit": "68a6c85",
+  "tests": {
+    "command": ".venv/bin/python -m pytest -q",
+    "passed": 446,
+    "skipped": 0,
+    "warnings": 13,
+    "seconds": 33.91,
+    "evidence": "observed successful pytest stdout"
+  },
+  "smokes": [
+    {
+      "archive": "dist/qwen-pipelines-validated.zip",
+      "archive_sha256": "80a498982374946b8f2f7493938059ba8da6411744f6c32cde23f98ea5c1bb1a",
+      "workspace": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f",
+      "cwd": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task",
+      "imports": {
+        "solution": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/solution.py",
+        "automl_data": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/automl_data.py",
+        "automl_features": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/automl_features.py",
+        "automl_model": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/automl_model.py",
+        "automl_artifacts": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/automl_artifacts.py",
+        "automl_expressions": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/automl_expressions.py",
+        "automl_generated": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/automl_generated.py",
+        "automl_llm": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/automl_llm.py",
+        "automl_research": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/automl_research.py"
+      },
+      "platform_copied_files": [
+        "automl_artifacts.py",
+        "automl_data.py",
+        "automl_expressions.py",
+        "automl_features.py",
+        "automl_generated.py",
+        "automl_llm.py",
+        "automl_model.py",
+        "automl_research.py",
+        "requirements.txt",
+        "solution.py"
+      ],
+      "platform_copy_emulated": true,
+      "data_layout": "flat",
+      "command": [
+        ".venv/bin/python",
+        "-s",
+        "solution.py",
+        "task.md"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "report_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/run_artifacts/report.json",
+      "log_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/solution.log",
+      "wall_seconds": 1.535,
+      "report": {
+        "schema_version": 1,
+        "status": "completed",
+        "metadata": {
+          "task": "platform-task",
+          "type": "regression",
+          "metric": "rmse",
+          "target": "target",
+          "train_rows": 144,
+          "test_rows": 16,
+          "features": 3,
+          "categorical_features": [
+            "region"
+          ],
+          "output_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/submission.csv",
+          "seed": 42,
+          "missing_fraction": {
+            "x": 0.0,
+            "z": 0.0,
+            "region": 0.0
+          },
+          "python": "3.12.14",
+          "library_versions": {
+            "numpy": "1.26.4",
+            "pandas": "2.2.3",
+            "scikit-learn": "1.5.2",
+            "lightgbm": "4.6.0",
+            "catboost": "1.2.8",
+            "openai": "1.68.2"
+          },
+          "source_sha256": {
+            "solution.py": "bab457b292d8419e7def255762fc020c3714f40e44ba1b9b6b36b8244538542e",
+            "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+            "automl_data.py": "44ab36ab4d9034782829421e67839f25d74d998cdf8d2459e30197ee721b57d5",
+            "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+            "automl_features.py": "d449059f13202aeccb4d757d2365e0ec9d2cde16f6db751aeaffa4e3592cd326",
+            "automl_generated.py": "27239a63092edef9653b31c1ab4a94623064be37526e22c0e76ca47237321e18",
+            "automl_llm.py": "ddd5647b8e86c73075cbc14977dd85771496bd62239399316e74ba13f430be3d",
+            "automl_model.py": "a36f0b5b79f04ef90149ee383eef19826f979551d0607ea1ac09df6dfd631958",
+            "automl_research.py": "5bfd62bc87a15bae198c4d3efe7fd04f29d4535e40efdb980eba8414ac0b6339"
+          },
+          "target_distribution": {
+            "count": 144.0,
+            "mean": 31.437493384330708,
+            "std": 7.406524578845724,
+            "min": 17.39265724918689,
+            "25%": 25.497178899263382,
+            "50%": 30.923356450869875,
+            "75%": 37.230983801178205,
+            "max": 46.22629358817535
+          }
+        },
+        "events": [
+          {
+            "event": "safety_written",
+            "output_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/submission.csv",
+            "elapsed_seconds": 0.001
+          },
+          {
+            "event": "safety_validation",
+            "metric_name": "rmse",
+            "metric_value": 7.381161794982545,
+            "score": -7.381161794982545,
+            "elapsed_seconds": 0.646
+          },
+          {
+            "event": "checkpoint",
+            "stage": "core",
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981,
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 20,
+              "reg_lambda": 3.0,
+              "objective": "regression",
+              "target_transform": "none"
+            },
+            "elapsed_seconds": 0.705
+          },
+          {
+            "event": "baseline",
+            "kind": "baseline",
+            "elapsed_seconds": 0.708,
+            "source": "core",
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981,
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "native",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 20.0,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": []
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 20,
+              "reg_lambda": 3.0,
+              "objective": "regression",
+              "target_transform": "none"
+            },
+            "diagnostics": {
+              "validation": {
+                "strategy": "random",
+                "folds": 2,
+                "seed": 42
+              },
+              "validated_rows": 144,
+              "training_rows": 144,
+              "oof_coverage": 1.0,
+              "top_features": {
+                "x": 0.5286344389555399,
+                "z": 0.2815161138555634,
+                "region": 0.18984944718889674,
+                "x__isna": 0.0,
+                "z__isna": 0.0,
+                "region__isna": 0.0
+              },
+              "residual": {
+                "bias": 0.016563031633990963,
+                "median_abs": 1.178221048449732,
+                "p95_abs": 3.2365968615656926
+              },
+              "worst_segments": [
+                {
+                  "feature": "region",
+                  "value": "north",
+                  "rmse": 1.7926483145073404,
+                  "support": 72
+                },
+                {
+                  "feature": "region",
+                  "value": "south",
+                  "rmse": 1.684622864967438,
+                  "support": 72
+                }
+              ],
+              "backend": "lgbm",
+              "full_refit": true,
+              "best_iterations": [
+                139,
+                542
+              ],
+              "cpu_threads": 1
+            },
+            "seconds": 0.0553637080010958
+          },
+          {
+            "event": "research_finished",
+            "kind": "research_finished",
+            "elapsed_seconds": 0.71,
+            "reason": "max_iters",
+            "experiments": 0,
+            "early_live_scored": false,
+            "early_attempts": 0,
+            "accepted": 0,
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981
+          }
+        ],
+        "best": {
+          "metric_name": "rmse",
+          "metric_value": 1.7394743712795981,
+          "score": -1.7394743712795981,
+          "fold_scores": [
+            -1.5793078937340037,
+            -1.8860882146566136
+          ],
+          "seconds": 0.0553637080010958,
+          "features": {
+            "numeric_impute": "median",
+            "missing_indicators": true,
+            "cat_encoding": "native",
+            "rare_threshold": 0.0,
+            "log_skew": false,
+            "clip_quantile": 0.0,
+            "onehot_max_card": 15,
+            "target_smoothing": 20.0,
+            "target_hierarchy": false,
+            "generated_features": [],
+            "categorical_combinations": []
+          },
+          "model": {
+            "backend": "lgbm",
+            "n_estimators": 600,
+            "learning_rate": 0.05,
+            "depth": 6,
+            "num_leaves": 31,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_samples": 20,
+            "reg_lambda": 3.0,
+            "objective": "regression",
+            "target_transform": "none"
+          },
+          "diagnostics": {
+            "validation": {
+              "strategy": "random",
+              "folds": 2,
+              "seed": 42
+            },
+            "validated_rows": 144,
+            "training_rows": 144,
+            "oof_coverage": 1.0,
+            "top_features": {
+              "x": 0.5286344389555399,
+              "z": 0.2815161138555634,
+              "region": 0.18984944718889674,
+              "x__isna": 0.0,
+              "z__isna": 0.0,
+              "region__isna": 0.0
+            },
+            "residual": {
+              "bias": 0.016563031633990963,
+              "median_abs": 1.178221048449732,
+              "p95_abs": 3.2365968615656926
+            },
+            "worst_segments": [
+              {
+                "feature": "region",
+                "value": "north",
+                "rmse": 1.7926483145073404,
+                "support": 72
+              },
+              {
+                "feature": "region",
+                "value": "south",
+                "rmse": 1.684622864967438,
+                "support": 72
+              }
+            ],
+            "backend": "lgbm",
+            "full_refit": true,
+            "best_iterations": [
+              139,
+              542
+            ],
+            "cpu_threads": 1
+          }
+        },
+        "elapsed_seconds": 1.404,
+        "submission_sha256": "c38bae398808606aee71257cebfa7660d47add98ff096b33f37cccd8e8e2973a",
+        "stage": "core",
+        "time_budget_seconds": 15.0,
+        "baseline": {
+          "metric_name": "rmse",
+          "metric_value": 7.381161794982545,
+          "score": -7.381161794982545
+        },
+        "llm_mode": "mock",
+        "tokens_used": 0,
+        "output_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-2be8b51d613f/platform-task/submission.csv",
+        "output_sha256": "c38bae398808606aee71257cebfa7660d47add98ff096b33f37cccd8e8e2973a"
+      },
+      "contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "target"
+        ],
+        "actual_columns": [
+          "id",
+          "target"
+        ],
+        "expected_rows": 16,
+        "actual_rows": 16,
+        "id_column": "id"
+      },
+      "report_status": "completed",
+      "contract_valid": true,
+      "quality_ready": true,
+      "ok": true,
+      "cautions": [],
+      "readiness": "ready",
+      "smoke_passed": true
+    },
+    {
+      "archive": "dist/qwen-pipelines-validated.zip",
+      "archive_sha256": "80a498982374946b8f2f7493938059ba8da6411744f6c32cde23f98ea5c1bb1a",
+      "workspace": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee",
+      "cwd": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task",
+      "imports": {
+        "solution": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/solution.py",
+        "automl_data": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/automl_data.py",
+        "automl_features": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/automl_features.py",
+        "automl_model": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/automl_model.py",
+        "automl_artifacts": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/automl_artifacts.py",
+        "automl_expressions": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/automl_expressions.py",
+        "automl_generated": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/automl_generated.py",
+        "automl_llm": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/automl_llm.py",
+        "automl_research": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/automl_research.py"
+      },
+      "platform_copied_files": [
+        "automl_artifacts.py",
+        "automl_data.py",
+        "automl_expressions.py",
+        "automl_features.py",
+        "automl_generated.py",
+        "automl_llm.py",
+        "automl_model.py",
+        "automl_research.py",
+        "requirements.txt",
+        "solution.py"
+      ],
+      "platform_copy_emulated": true,
+      "data_layout": "nested",
+      "command": [
+        ".venv/bin/python",
+        "-s",
+        "solution.py",
+        "task.md"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "report_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/run_artifacts/report.json",
+      "log_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/solution.log",
+      "wall_seconds": 1.51,
+      "report": {
+        "schema_version": 1,
+        "status": "completed",
+        "metadata": {
+          "task": "platform-task",
+          "type": "regression",
+          "metric": "rmse",
+          "target": "target",
+          "train_rows": 144,
+          "test_rows": 16,
+          "features": 3,
+          "categorical_features": [
+            "region"
+          ],
+          "output_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/submission.csv",
+          "seed": 42,
+          "missing_fraction": {
+            "x": 0.0,
+            "z": 0.0,
+            "region": 0.0
+          },
+          "python": "3.12.14",
+          "library_versions": {
+            "numpy": "1.26.4",
+            "pandas": "2.2.3",
+            "scikit-learn": "1.5.2",
+            "lightgbm": "4.6.0",
+            "catboost": "1.2.8",
+            "openai": "1.68.2"
+          },
+          "source_sha256": {
+            "solution.py": "bab457b292d8419e7def255762fc020c3714f40e44ba1b9b6b36b8244538542e",
+            "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+            "automl_data.py": "44ab36ab4d9034782829421e67839f25d74d998cdf8d2459e30197ee721b57d5",
+            "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+            "automl_features.py": "d449059f13202aeccb4d757d2365e0ec9d2cde16f6db751aeaffa4e3592cd326",
+            "automl_generated.py": "27239a63092edef9653b31c1ab4a94623064be37526e22c0e76ca47237321e18",
+            "automl_llm.py": "ddd5647b8e86c73075cbc14977dd85771496bd62239399316e74ba13f430be3d",
+            "automl_model.py": "a36f0b5b79f04ef90149ee383eef19826f979551d0607ea1ac09df6dfd631958",
+            "automl_research.py": "5bfd62bc87a15bae198c4d3efe7fd04f29d4535e40efdb980eba8414ac0b6339"
+          },
+          "target_distribution": {
+            "count": 144.0,
+            "mean": 31.437493384330708,
+            "std": 7.406524578845724,
+            "min": 17.39265724918689,
+            "25%": 25.497178899263382,
+            "50%": 30.923356450869875,
+            "75%": 37.230983801178205,
+            "max": 46.22629358817535
+          }
+        },
+        "events": [
+          {
+            "event": "safety_written",
+            "output_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/submission.csv",
+            "elapsed_seconds": 0.001
+          },
+          {
+            "event": "safety_validation",
+            "metric_name": "rmse",
+            "metric_value": 7.381161794982545,
+            "score": -7.381161794982545,
+            "elapsed_seconds": 0.646
+          },
+          {
+            "event": "checkpoint",
+            "stage": "core",
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981,
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 20,
+              "reg_lambda": 3.0,
+              "objective": "regression",
+              "target_transform": "none"
+            },
+            "elapsed_seconds": 0.704
+          },
+          {
+            "event": "baseline",
+            "kind": "baseline",
+            "elapsed_seconds": 0.706,
+            "source": "core",
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981,
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "native",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 20.0,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": []
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 20,
+              "reg_lambda": 3.0,
+              "objective": "regression",
+              "target_transform": "none"
+            },
+            "diagnostics": {
+              "validation": {
+                "strategy": "random",
+                "folds": 2,
+                "seed": 42
+              },
+              "validated_rows": 144,
+              "training_rows": 144,
+              "oof_coverage": 1.0,
+              "top_features": {
+                "x": 0.5286344389555399,
+                "z": 0.2815161138555634,
+                "region": 0.18984944718889674,
+                "x__isna": 0.0,
+                "z__isna": 0.0,
+                "region__isna": 0.0
+              },
+              "residual": {
+                "bias": 0.016563031633990963,
+                "median_abs": 1.178221048449732,
+                "p95_abs": 3.2365968615656926
+              },
+              "worst_segments": [
+                {
+                  "feature": "region",
+                  "value": "north",
+                  "rmse": 1.7926483145073404,
+                  "support": 72
+                },
+                {
+                  "feature": "region",
+                  "value": "south",
+                  "rmse": 1.684622864967438,
+                  "support": 72
+                }
+              ],
+              "backend": "lgbm",
+              "full_refit": true,
+              "best_iterations": [
+                139,
+                542
+              ],
+              "cpu_threads": 1
+            },
+            "seconds": 0.054045540979132056
+          },
+          {
+            "event": "research_finished",
+            "kind": "research_finished",
+            "elapsed_seconds": 0.709,
+            "reason": "max_iters",
+            "experiments": 0,
+            "early_live_scored": false,
+            "early_attempts": 0,
+            "accepted": 0,
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981
+          }
+        ],
+        "best": {
+          "metric_name": "rmse",
+          "metric_value": 1.7394743712795981,
+          "score": -1.7394743712795981,
+          "fold_scores": [
+            -1.5793078937340037,
+            -1.8860882146566136
+          ],
+          "seconds": 0.054045540979132056,
+          "features": {
+            "numeric_impute": "median",
+            "missing_indicators": true,
+            "cat_encoding": "native",
+            "rare_threshold": 0.0,
+            "log_skew": false,
+            "clip_quantile": 0.0,
+            "onehot_max_card": 15,
+            "target_smoothing": 20.0,
+            "target_hierarchy": false,
+            "generated_features": [],
+            "categorical_combinations": []
+          },
+          "model": {
+            "backend": "lgbm",
+            "n_estimators": 600,
+            "learning_rate": 0.05,
+            "depth": 6,
+            "num_leaves": 31,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_samples": 20,
+            "reg_lambda": 3.0,
+            "objective": "regression",
+            "target_transform": "none"
+          },
+          "diagnostics": {
+            "validation": {
+              "strategy": "random",
+              "folds": 2,
+              "seed": 42
+            },
+            "validated_rows": 144,
+            "training_rows": 144,
+            "oof_coverage": 1.0,
+            "top_features": {
+              "x": 0.5286344389555399,
+              "z": 0.2815161138555634,
+              "region": 0.18984944718889674,
+              "x__isna": 0.0,
+              "z__isna": 0.0,
+              "region__isna": 0.0
+            },
+            "residual": {
+              "bias": 0.016563031633990963,
+              "median_abs": 1.178221048449732,
+              "p95_abs": 3.2365968615656926
+            },
+            "worst_segments": [
+              {
+                "feature": "region",
+                "value": "north",
+                "rmse": 1.7926483145073404,
+                "support": 72
+              },
+              {
+                "feature": "region",
+                "value": "south",
+                "rmse": 1.684622864967438,
+                "support": 72
+              }
+            ],
+            "backend": "lgbm",
+            "full_refit": true,
+            "best_iterations": [
+              139,
+              542
+            ],
+            "cpu_threads": 1
+          }
+        },
+        "elapsed_seconds": 1.399,
+        "submission_sha256": "c38bae398808606aee71257cebfa7660d47add98ff096b33f37cccd8e8e2973a",
+        "stage": "core",
+        "time_budget_seconds": 15.0,
+        "baseline": {
+          "metric_name": "rmse",
+          "metric_value": 7.381161794982545,
+          "score": -7.381161794982545
+        },
+        "llm_mode": "mock",
+        "tokens_used": 0,
+        "output_path": "tasks/packaged-smoke/run-20261023T123622-995122Z-1ec3b13cf3ee/platform-task/submission.csv",
+        "output_sha256": "c38bae398808606aee71257cebfa7660d47add98ff096b33f37cccd8e8e2973a"
+      },
+      "contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "target"
+        ],
+        "actual_columns": [
+          "id",
+          "target"
+        ],
+        "expected_rows": 16,
+        "actual_rows": 16,
+        "id_column": "id"
+      },
+      "report_status": "completed",
+      "contract_valid": true,
+      "quality_ready": true,
+      "ok": true,
+      "cautions": [],
+      "readiness": "ready",
+      "smoke_passed": true
+    },
+    {
+      "archive": "dist/qwen-pipelines-validated.zip",
+      "archive_sha256": "80a498982374946b8f2f7493938059ba8da6411744f6c32cde23f98ea5c1bb1a",
+      "workspace": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7",
+      "cwd": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task",
+      "imports": {
+        "solution": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/solution.py",
+        "automl_data": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/automl_data.py",
+        "automl_features": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/automl_features.py",
+        "automl_model": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/automl_model.py",
+        "automl_artifacts": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/automl_artifacts.py",
+        "automl_expressions": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/automl_expressions.py",
+        "automl_generated": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/automl_generated.py",
+        "automl_llm": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/automl_llm.py",
+        "automl_research": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/automl_research.py"
+      },
+      "platform_copied_files": [
+        "automl_artifacts.py",
+        "automl_data.py",
+        "automl_expressions.py",
+        "automl_features.py",
+        "automl_generated.py",
+        "automl_llm.py",
+        "automl_model.py",
+        "automl_research.py",
+        "requirements.txt",
+        "solution.py"
+      ],
+      "platform_copy_emulated": true,
+      "data_layout": "symlink",
+      "command": [
+        ".venv/bin/python",
+        "-s",
+        "solution.py",
+        "task.md"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "report_path": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/run_artifacts/report.json",
+      "log_path": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/solution.log",
+      "wall_seconds": 1.537,
+      "report": {
+        "schema_version": 1,
+        "status": "completed",
+        "metadata": {
+          "task": "platform-task",
+          "type": "regression",
+          "metric": "rmse",
+          "target": "target",
+          "train_rows": 144,
+          "test_rows": 16,
+          "features": 3,
+          "categorical_features": [
+            "region"
+          ],
+          "output_path": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/submission.csv",
+          "seed": 42,
+          "missing_fraction": {
+            "x": 0.0,
+            "z": 0.0,
+            "region": 0.0
+          },
+          "python": "3.12.14",
+          "library_versions": {
+            "numpy": "1.26.4",
+            "pandas": "2.2.3",
+            "scikit-learn": "1.5.2",
+            "lightgbm": "4.6.0",
+            "catboost": "1.2.8",
+            "openai": "1.68.2"
+          },
+          "source_sha256": {
+            "solution.py": "bab457b292d8419e7def255762fc020c3714f40e44ba1b9b6b36b8244538542e",
+            "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+            "automl_data.py": "44ab36ab4d9034782829421e67839f25d74d998cdf8d2459e30197ee721b57d5",
+            "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+            "automl_features.py": "d449059f13202aeccb4d757d2365e0ec9d2cde16f6db751aeaffa4e3592cd326",
+            "automl_generated.py": "27239a63092edef9653b31c1ab4a94623064be37526e22c0e76ca47237321e18",
+            "automl_llm.py": "ddd5647b8e86c73075cbc14977dd85771496bd62239399316e74ba13f430be3d",
+            "automl_model.py": "a36f0b5b79f04ef90149ee383eef19826f979551d0607ea1ac09df6dfd631958",
+            "automl_research.py": "5bfd62bc87a15bae198c4d3efe7fd04f29d4535e40efdb980eba8414ac0b6339"
+          },
+          "target_distribution": {
+            "count": 144.0,
+            "mean": 31.437493384330708,
+            "std": 7.406524578845724,
+            "min": 17.39265724918689,
+            "25%": 25.497178899263382,
+            "50%": 30.923356450869875,
+            "75%": 37.230983801178205,
+            "max": 46.22629358817535
+          }
+        },
+        "events": [
+          {
+            "event": "safety_written",
+            "output_path": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/submission.csv",
+            "elapsed_seconds": 0.001
+          },
+          {
+            "event": "safety_validation",
+            "metric_name": "rmse",
+            "metric_value": 7.381161794982545,
+            "score": -7.381161794982545,
+            "elapsed_seconds": 0.644
+          },
+          {
+            "event": "checkpoint",
+            "stage": "core",
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981,
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 20,
+              "reg_lambda": 3.0,
+              "objective": "regression",
+              "target_transform": "none"
+            },
+            "elapsed_seconds": 0.704
+          },
+          {
+            "event": "baseline",
+            "kind": "baseline",
+            "elapsed_seconds": 0.707,
+            "source": "core",
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981,
+            "features": {
+              "numeric_impute": "median",
+              "missing_indicators": true,
+              "cat_encoding": "native",
+              "rare_threshold": 0.0,
+              "log_skew": false,
+              "clip_quantile": 0.0,
+              "onehot_max_card": 15,
+              "target_smoothing": 20.0,
+              "target_hierarchy": false,
+              "generated_features": [],
+              "categorical_combinations": []
+            },
+            "model": {
+              "backend": "lgbm",
+              "n_estimators": 600,
+              "learning_rate": 0.05,
+              "depth": 6,
+              "num_leaves": 31,
+              "subsample": 0.9,
+              "colsample_bytree": 0.9,
+              "min_child_samples": 20,
+              "reg_lambda": 3.0,
+              "objective": "regression",
+              "target_transform": "none"
+            },
+            "diagnostics": {
+              "validation": {
+                "strategy": "random",
+                "folds": 2,
+                "seed": 42
+              },
+              "validated_rows": 144,
+              "training_rows": 144,
+              "oof_coverage": 1.0,
+              "top_features": {
+                "x": 0.5286344389555399,
+                "z": 0.2815161138555634,
+                "region": 0.18984944718889674,
+                "x__isna": 0.0,
+                "z__isna": 0.0,
+                "region__isna": 0.0
+              },
+              "residual": {
+                "bias": 0.016563031633990963,
+                "median_abs": 1.178221048449732,
+                "p95_abs": 3.2365968615656926
+              },
+              "worst_segments": [
+                {
+                  "feature": "region",
+                  "value": "north",
+                  "rmse": 1.7926483145073404,
+                  "support": 72
+                },
+                {
+                  "feature": "region",
+                  "value": "south",
+                  "rmse": 1.684622864967438,
+                  "support": 72
+                }
+              ],
+              "backend": "lgbm",
+              "full_refit": true,
+              "best_iterations": [
+                139,
+                542
+              ],
+              "cpu_threads": 1
+            },
+            "seconds": 0.05618862499250099
+          },
+          {
+            "event": "research_finished",
+            "kind": "research_finished",
+            "elapsed_seconds": 0.708,
+            "reason": "max_iters",
+            "experiments": 0,
+            "early_live_scored": false,
+            "early_attempts": 0,
+            "accepted": 0,
+            "metric_name": "rmse",
+            "metric_value": 1.7394743712795981
+          }
+        ],
+        "best": {
+          "metric_name": "rmse",
+          "metric_value": 1.7394743712795981,
+          "score": -1.7394743712795981,
+          "fold_scores": [
+            -1.5793078937340037,
+            -1.8860882146566136
+          ],
+          "seconds": 0.05618862499250099,
+          "features": {
+            "numeric_impute": "median",
+            "missing_indicators": true,
+            "cat_encoding": "native",
+            "rare_threshold": 0.0,
+            "log_skew": false,
+            "clip_quantile": 0.0,
+            "onehot_max_card": 15,
+            "target_smoothing": 20.0,
+            "target_hierarchy": false,
+            "generated_features": [],
+            "categorical_combinations": []
+          },
+          "model": {
+            "backend": "lgbm",
+            "n_estimators": 600,
+            "learning_rate": 0.05,
+            "depth": 6,
+            "num_leaves": 31,
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "min_child_samples": 20,
+            "reg_lambda": 3.0,
+            "objective": "regression",
+            "target_transform": "none"
+          },
+          "diagnostics": {
+            "validation": {
+              "strategy": "random",
+              "folds": 2,
+              "seed": 42
+            },
+            "validated_rows": 144,
+            "training_rows": 144,
+            "oof_coverage": 1.0,
+            "top_features": {
+              "x": 0.5286344389555399,
+              "z": 0.2815161138555634,
+              "region": 0.18984944718889674,
+              "x__isna": 0.0,
+              "z__isna": 0.0,
+              "region__isna": 0.0
+            },
+            "residual": {
+              "bias": 0.016563031633990963,
+              "median_abs": 1.178221048449732,
+              "p95_abs": 3.2365968615656926
+            },
+            "worst_segments": [
+              {
+                "feature": "region",
+                "value": "north",
+                "rmse": 1.7926483145073404,
+                "support": 72
+              },
+              {
+                "feature": "region",
+                "value": "south",
+                "rmse": 1.684622864967438,
+                "support": 72
+              }
+            ],
+            "backend": "lgbm",
+            "full_refit": true,
+            "best_iterations": [
+              139,
+              542
+            ],
+            "cpu_threads": 1
+          }
+        },
+        "elapsed_seconds": 1.408,
+        "submission_sha256": "c38bae398808606aee71257cebfa7660d47add98ff096b33f37cccd8e8e2973a",
+        "stage": "core",
+        "time_budget_seconds": 15.0,
+        "baseline": {
+          "metric_name": "rmse",
+          "metric_value": 7.381161794982545,
+          "score": -7.381161794982545
+        },
+        "llm_mode": "mock",
+        "tokens_used": 0,
+        "output_path": "tasks/packaged-smoke/run-20261023T123622-996525Z-6bf2009618b7/platform-task/submission.csv",
+        "output_sha256": "c38bae398808606aee71257cebfa7660d47add98ff096b33f37cccd8e8e2973a"
+      },
+      "contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "target"
+        ],
+        "actual_columns": [
+          "id",
+          "target"
+        ],
+        "expected_rows": 16,
+        "actual_rows": 16,
+        "id_column": "id"
+      },
+      "report_status": "completed",
+      "contract_valid": true,
+      "quality_ready": true,
+      "ok": true,
+      "cautions": [],
+      "readiness": "ready",
+      "smoke_passed": true
+    }
+  ],
+  "runs": [
+    {
+      "ok": true,
+      "contract_valid": true,
+      "quality_ready": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "report_status": "completed",
+      "archive_sha256": "80a498982374946b8f2f7493938059ba8da6411744f6c32cde23f98ea5c1bb1a",
+      "provider_model": "qwen/qwen3.8-27b",
+      "threads": 4,
+      "llm_first": false,
+      "require_generated_pipeline": true,
+      "time_budget_seconds": 600,
+      "max_iters": 16,
+      "token_budget": 32000,
+      "tokens_used": 24158,
+      "live_verified": true,
+      "generated_pipeline_verified": true,
+      "generated_pipeline_experiments": [
+        {
+          "iteration": 2,
+          "source": "live",
+          "status": "rejected",
+          "accepted": false,
+          "metric_name": "rmse",
+          "metric_value": 48.67770718199923,
+          "seconds": 9.70425954204984,
+          "code_sha256": "4dc967c0fab8324754120c1fdae4c3a3c808b335123f76ed3bf49737cf2fec8c",
+          "successful_folds": 3,
+          "expected_folds": 3
+        },
+        {
+          "iteration": 5,
+          "source": "live",
+          "status": "rejected",
+          "accepted": false,
+          "metric_name": "rmse",
+          "metric_value": 54.56816696006864,
+          "seconds": 12.79757029202301,
+          "code_sha256": "adba730684a826da314c204efbf4e6ee0945e3ddd3b0c974b7f104fe1d7ca0c2",
+          "successful_folds": 3,
+          "expected_folds": 3
+        }
+      ],
+      "wall_seconds": 251.208,
+      "best_metric": {
+        "name": "rmse",
+        "value": 41.67961874568839
+      },
+      "contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "site_eui"
+        ],
+        "actual_columns": [
+          "id",
+          "site_eui"
+        ],
+        "expected_rows": 22449,
+        "actual_rows": 22449,
+        "id_column": "id"
+      },
+      "input_sha256": {
+        "task.md": "33f743ead4840336856cb9db8e25867f44512231beebff927326e8580e14d9d0",
+        "train.csv": "096dac951cf44fade5417ddd0465c41beee3009663dbea34e8d464a4d3c7f775",
+        "test.csv": "a7c64db92a07e1a5b1e7f637bdd434da7a5e98a1676c854ec6a645c9e5827095",
+        "sample_submission.csv": "0016b18d58c47bbbe842556b4957ba215b3ad50121c9923260537d936a09eae1",
+        "data_dictionary.csv": "ffd7a8574fa4b203c43915e26a53e4072637c0dce8f1e6e7bcf93374a89a26a3"
+      },
+      "platform_copied_files": [
+        "automl_artifacts.py",
+        "automl_data.py",
+        "automl_expressions.py",
+        "automl_features.py",
+        "automl_generated.py",
+        "automl_llm.py",
+        "automl_model.py",
+        "automl_research.py",
+        "requirements.txt",
+        "solution.py"
+      ],
+      "task": "regression",
+      "submission_sha256": "d0a22204014187db525cd533c49bd0089768f866cde3cc5e0300d240261f5fd2",
+      "source_hashes_match_archive": true,
+      "input_hashes_match_original": true,
+      "submission_hashes_match": true,
+      "metadata": {
+        "task": "platform-task",
+        "type": "regression",
+        "metric": "rmse",
+        "target": "site_eui",
+        "train_rows": 53308,
+        "test_rows": 22449,
+        "features": 62,
+        "categorical_features": [
+          "State_Factor",
+          "building_class",
+          "facility_type"
+        ],
+        "output_path": "tasks/live-benchmark/run-20261023T123416-820641Z-1f1e0e761f5a/task-01/platform-task/submission.csv",
+        "seed": 42,
+        "missing_fraction": {
+          "Year_Factor": 0.0,
+          "State_Factor": 0.0,
+          "building_class": 0.0,
+          "facility_type": 0.0,
+          "floor_area": 0.0,
+          "year_built": 0.03239663840324154,
+          "energy_star_rating": 0.41686050874165226,
+          "ELEVATION": 0.0,
+          "january_min_temp_c": 0.0,
+          "january_avg_temp_c": 0.0,
+          "january_max_temp_c": 0.0,
+          "february_min_temp_c": 0.0,
+          "february_avg_temp_c": 0.0,
+          "february_max_temp_c": 0.0,
+          "march_min_temp_c": 0.0,
+          "march_avg_temp_c": 0.0,
+          "march_max_temp_c": 0.0,
+          "april_min_temp_c": 0.0,
+          "april_avg_temp_c": 0.0,
+          "april_max_temp_c": 0.0,
+          "may_min_temp_c": 0.0,
+          "may_avg_temp_c": 0.0,
+          "may_max_temp_c": 0.0,
+          "june_min_temp_c": 0.0,
+          "june_avg_temp_c": 0.0,
+          "june_max_temp_c": 0.0,
+          "july_min_temp_c": 0.0,
+          "july_avg_temp_c": 0.0,
+          "july_max_temp_c": 0.0,
+          "august_min_temp_c": 0.0,
+          "august_avg_temp_c": 0.0,
+          "august_max_temp_c": 0.0,
+          "september_min_temp_c": 0.0,
+          "september_avg_temp_c": 0.0,
+          "september_max_temp_c": 0.0,
+          "october_min_temp_c": 0.0,
+          "october_avg_temp_c": 0.0,
+          "october_max_temp_c": 0.0,
+          "november_min_temp_c": 0.0,
+          "november_avg_temp_c": 0.0,
+          "november_max_temp_c": 0.0,
+          "december_min_temp_c": 0.0,
+          "december_avg_temp_c": 0.0,
+          "december_max_temp_c": 0.0,
+          "cooling_degree_days_c": 0.0,
+          "heating_degree_days_c": 0.0,
+          "precipitation_inches": 0.0,
+          "snowfall_inches": 0.0,
+          "snowdepth_inches": 0.0,
+          "avg_temp_c": 0.0,
+          "days_below_minus1C": 0.0,
+          "days_below_minus7C": 0.0,
+          "days_below_minus12C": 0.0,
+          "days_below_minus18C": 0.0,
+          "days_above_27C": 0.0,
+          "days_above_32C": 0.0,
+          "days_above_38C": 0.0,
+          "days_above_43C": 0.0,
+          "direction_max_wind_speed": 0.4935281758835447,
+          "direction_peak_wind_speed": 0.507203421625272,
+          "max_wind_speed": 0.4935281758835447,
+          "days_with_fog": 0.6176934043670743
+        },
+        "python": "3.12.14",
+        "library_versions": {
+          "numpy": "1.26.4",
+          "pandas": "2.2.3",
+          "scikit-learn": "1.5.2",
+          "lightgbm": "4.6.0",
+          "catboost": "1.2.8",
+          "openai": "1.68.2"
+        },
+        "source_sha256": {
+          "solution.py": "bab457b292d8419e7def255762fc020c3714f40e44ba1b9b6b36b8244538542e",
+          "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+          "automl_data.py": "44ab36ab4d9034782829421e67839f25d74d998cdf8d2459e30197ee721b57d5",
+          "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+          "automl_features.py": "d449059f13202aeccb4d757d2365e0ec9d2cde16f6db751aeaffa4e3592cd326",
+          "automl_generated.py": "27239a63092edef9653b31c1ab4a94623064be37526e22c0e76ca47237321e18",
+          "automl_llm.py": "ddd5647b8e86c73075cbc14977dd85771496bd62239399316e74ba13f430be3d",
+          "automl_model.py": "a36f0b5b79f04ef90149ee383eef19826f979551d0607ea1ac09df6dfd631958",
+          "automl_research.py": "5bfd62bc87a15bae198c4d3efe7fd04f29d4535e40efdb980eba8414ac0b6339"
+        },
+        "target_distribution": {
+          "count": 53308.0,
+          "mean": 83.96157549617598,
+          "std": 58.71451534143932,
+          "min": 1.001169302,
+          "25%": 56.2503962025,
+          "50%": 76.78808258500001,
+          "75%": 98.8256697175,
+          "max": 993.4282595
+        }
+      },
+      "generated_programs": [
+        {
+          "iteration": 2,
+          "source": "live",
+          "code_sha256": "4dc967c0fab8324754120c1fdae4c3a3c808b335123f76ed3bf49737cf2fec8c",
+          "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 300)\n    \n    numeric_cols = metadata.get('numeric_columns', [])\n    cat_cols = metadata.get('categorical_columns', [])\n    \n    # Filter to existing columns\n    existing_numeric = [c for c in numeric_cols if c in X_train.columns]\n    existing_cat = [c for c in cat_cols if c in X_train.columns]\n    \n    # 1. Preprocessing: Fit on Train, Transform All\n    # We will create a function to transform a dataframe given the fitted statistics\n    median_map = {}\n    cat_categories = {}\n    \n    # Fit medians for numeric\n    for col in existing_numeric:\n        median_map[col] = X_train[col].median()\n        \n    # Fit categories for categorical\n    for col in existing_cat:\n        # Get unique categories from training data\n        # LightGBM requires category dtype. We will map to the specific categories seen in train.\n        # If a new category appears in valid/test, it will be handled by LightGBM as 'Unknown' if we use the right setup,\n        # but standard practice is to ensure dtype is category. \n        # To be safe with LightGBM 4.x, we cast to category. \n        # We store the categories to ensure consistency if we were using OneHot, but LGBM handles it natively.\n        # However, if a category is missing in train but present in test, LGBM might error or ignore.\n        # Best practice: reindex categories to include all seen in train. \n        # For simplicity and robustness, we just cast to category. LGBM handles unseen categories gracefully in recent versions \n        # or we can explicitly add them. Let's stick to simple casting as it's most common for LGBM.\n        pass\n\n    def transform_df(df):\n        df_out = df.copy()\n        # Fill numeric\n        for col in existing_numeric:\n            if col in df_out.columns:\n                df_out[col] = df_out[col].fillna(median_map[col])\n                # Ensure numeric type\n                df_out[col] = df_out[col].astype(float)\n        \n        # Cast categorical\n        for col in existing_cat:\n            if col in df_out.columns:\n                df_out[col] = df_out[col].astype('category')\n        \n        return df_out\n\n    X_tr = transform_df(X_train)\n    X_val = transform_df(X_valid)\n    X_te = transform_df(X_test)\n    \n    # 2. Target Transformation\n    # Handle potential negative or zero values for log1p (though EUI is usually positive)\n    y_tr = y_train.values.astype(float)\n    # Clip to a small positive value to avoid log(0) or log(negative) issues if any exist\n    y_tr_safe = np.clip(y_tr, 1e-6, None)\n    y_tr_log = np.log1p(y_tr_safe)\n    \n    # 3. Internal Split for Early Stopping\n    # Use Year_Factor to sort, mimicking temporal expansion\n    if 'Year_Factor' in X_tr.columns:\n        # Create a temporary dataframe to sort by Year_Factor\n        temp_df = X_tr.copy()\n        temp_df['y_log'] = y_tr_log\n        temp_df = temp_df.sort_values('Year_Factor').reset_index(drop=True)\n        \n        split_idx = int(len(temp_df) * 0.85) # Use last 15% for validation\n        X_inner_train = temp_df.iloc[:split_idx].drop(columns=['y_log'])\n        y_inner_train = temp_df.iloc[:split_idx]['y_log'].values\n        X_inner_valid = temp_df.iloc[split_idx:].drop(columns=['y_log'])\n        y_inner_valid = temp_df.iloc[split_idx:]['y_log'].values\n    else:\n        # Fallback to random split if Year_Factor is missing\n        from sklearn.model_selection import train_test_split\n        X_inner_train, X_inner_valid, y_inner_train, y_inner_valid = train_test_split(\n            X_tr, y_tr_log, test_size=0.15, random_state=seed\n        )\n\n    # 4. Model Training\n    params = {\n        'objective': 'regression',\n        'metric': 'rmse',\n        'boosting_type': 'gbdt',\n        'learning_rate': 0.05,\n        'num_leaves': 63,\n        'max_depth': -1,\n        'min_child_samples': 20,\n        'feature_fraction': 0.8,\n        'bagging_fraction': 0.8,\n        'bagging_freq': 5,\n        'verbose': -1,\n        'n_jobs': threads,\n        'seed': seed,\n        'lambda_l1': 0.1,\n        'lambda_l2': 0.1\n    }\n    \n    # Determine max iterations based on time limit\n    # Assume ~0.05s per iteration for 50k rows with 4 threads\n    # 300s / 0.05s = 6000 iterations max. Let's cap at 5000 to be safe.\n    max_iter = 5000 \n    \n    dtrain = lgb.Dataset(X_inner_train, label=y_inner_train, categorical_feature=existing_cat)\n    dvalid = lgb.Dataset(X_inner_valid, label=y_inner_valid, reference=dtrain, categorical_feature=existing_cat)\n    \n    early_stopping = lgb.early_stopping(stopping_rounds=50, verbose=False)\n    \n    model = lgb.train(\n        params,\n        dtrain,\n        num_boost_round=max_iter,\n        valid_sets=[dvalid],\n        callbacks=[early_stopping]\n    )\n    \n    # 5. Prediction\n    pred_valid_log = model.predict(X_val)\n    pred_test_log = model.predict(X_te)\n    \n    # Inverse transform\n    pred_valid = np.expm1(pred_valid_log)\n    pred_test = np.expm1(pred_test_log)\n    \n    # Ensure finite values\n    pred_valid = np.nan_to_num(pred_valid, nan=0.0, posinf=0.0, neginf=0.0)\n    pred_test = np.nan_to_num(pred_test, nan=0.0, posinf=0.0, neginf=0.0)\n    \n    return {\n        'valid': pred_valid,\n        'test': pred_test\n    }",
+          "rationale": "The previous attempt failed due to an illegal `import time`. This revision removes that import and strictly adheres to the allowed libraries (numpy, pandas, lightgbm, sklearn). The model uses LightGBM with native categorical handling for `State_Factor`, `building_class`, and `facility_type`. To respect the `expanding_time` validation strategy and avoid data leakage, the internal early-stopping split is performed by sorting the training data by `Year_Factor` and using the last 15% as the internal validation set. This mimics the temporal nature of the fixed validation folds. The target is log-transformed (`log1p`) to stabilize variance and handle the right-skew typical in energy usage data, with predictions inverse-transformed (`expm1`). Hyperparameters are tuned for a balance between bias and variance, with early stopping preventing overfitting on the internal split. The code ensures all preprocessing (median imputation, category encoding) is fitted only on the training set and applied consistently to validation and test sets.",
+          "result": {
+            "event": "hypothesis",
+            "kind": "hypothesis",
+            "elapsed_seconds": 77.176,
+            "iteration": 2,
+            "source": "live",
+            "cost_tier": "adaptive",
+            "phase": "regular",
+            "rationale": "The previous attempt failed due to an illegal `import time`. This revision removes that import and strictly adheres to the allowed libraries (numpy, pandas, lightgbm, sklearn). The model uses LightGBM with native categorical handling for `State_Factor`, `building_class`, and `facility_type`. To respect the `expanding_time` validation strategy and avoid data leakage, the internal early-stopping split is performed by sorting the training data by `Year_Factor` and using the last 15% as the internal validation set. This mimics the temporal nature of the fixed validation folds. The target is log-transformed (`log1p`) to stabilize variance and handle the right-skew typical in energy usage data, with predictions inverse-transformed (`expm1`). Hyperparameters are tuned for a balance between bias and variance, with early stopping preventing overfitting on the internal split. The code ensures all preprocessing (median imputation, category encoding) is fitted only on the training set and applied consistently to validation and test sets.",
+            "changes": {
+              "python_pipeline_sha256": "4dc967c0fab8324754120c1fdae4c3a3c808b335123f76ed3bf49737cf2fec8c"
+            },
+            "accepted": false,
+            "proposal_type": "python_pipeline",
+            "code_sha256": "4dc967c0fab8324754120c1fdae4c3a3c808b335123f76ed3bf49737cf2fec8c",
+            "status": "rejected",
+            "metric_name": "rmse",
+            "metric_value": 48.67770718199923,
+            "score": -48.67770718199923,
+            "fold_scores": [
+              -55.83781914818979,
+              -44.87882627308271,
+              -46.649293371150954
+            ],
+            "seconds": 9.70425954204984,
+            "training_seconds": 9.70425954204984,
+            "features": {},
+            "model": {
+              "backend": "generated",
+              "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 300)\n    \n    numeric_cols = metadata.get('numeric_columns', [])\n    cat_cols = metadata.get('categorical_columns', [])\n    \n    # Filter to existing columns\n    existing_numeric = [c for c in numeric_cols if c in X_train.columns]\n    existing_cat = [c for c in cat_cols if c in X_train.columns]\n    \n    # 1. Preprocessing: Fit on Train, Transform All\n    # We will create a function to transform a dataframe given the fitted statistics\n    median_map = {}\n    cat_categories = {}\n    \n    # Fit medians for numeric\n    for col in existing_numeric:\n        median_map[col] = X_train[col].median()\n        \n    # Fit categories for categorical\n    for col in existing_cat:\n        # Get unique categories from training data\n        # LightGBM requires category dtype. We will map to the specific categories seen in train.\n        # If a new category appears in valid/test, it will be handled by LightGBM as 'Unknown' if we use the right setup,\n        # but standard practice is to ensure dtype is category. \n        # To be safe with LightGBM 4.x, we cast to category. \n        # We store the categories to ensure consistency if we were using OneHot, but LGBM handles it natively.\n        # However, if a category is missing in train but present in test, LGBM might error or ignore.\n        # Best practice: reindex categories to include all seen in train. \n        # For simplicity and robustness, we just cast to category. LGBM handles unseen categories gracefully in recent versions \n        # or we can explicitly add them. Let's stick to simple casting as it's most common for LGBM.\n        pass\n\n    def transform_df(df):\n        df_out = df.copy()\n        # Fill numeric\n        for col in existing_numeric:\n            if col in df_out.columns:\n                df_out[col] = df_out[col].fillna(median_map[col])\n                # Ensure numeric type\n                df_out[col] = df_out[col].astype(float)\n        \n        # Cast categorical\n        for col in existing_cat:\n            if col in df_out.columns:\n                df_out[col] = df_out[col].astype('category')\n        \n        return df_out\n\n    X_tr = transform_df(X_train)\n    X_val = transform_df(X_valid)\n    X_te = transform_df(X_test)\n    \n    # 2. Target Transformation\n    # Handle potential negative or zero values for log1p (though EUI is usually positive)\n    y_tr = y_train.values.astype(float)\n    # Clip to a small positive value to avoid log(0) or log(negative) issues if any exist\n    y_tr_safe = np.clip(y_tr, 1e-6, None)\n    y_tr_log = np.log1p(y_tr_safe)\n    \n    # 3. Internal Split for Early Stopping\n    # Use Year_Factor to sort, mimicking temporal expansion\n    if 'Year_Factor' in X_tr.columns:\n        # Create a temporary dataframe to sort by Year_Factor\n        temp_df = X_tr.copy()\n        temp_df['y_log'] = y_tr_log\n        temp_df = temp_df.sort_values('Year_Factor').reset_index(drop=True)\n        \n        split_idx = int(len(temp_df) * 0.85) # Use last 15% for validation\n        X_inner_train = temp_df.iloc[:split_idx].drop(columns=['y_log'])\n        y_inner_train = temp_df.iloc[:split_idx]['y_log'].values\n        X_inner_valid = temp_df.iloc[split_idx:].drop(columns=['y_log'])\n        y_inner_valid = temp_df.iloc[split_idx:]['y_log'].values\n    else:\n        # Fallback to random split if Year_Factor is missing\n        from sklearn.model_selection import train_test_split\n        X_inner_train, X_inner_valid, y_inner_train, y_inner_valid = train_test_split(\n            X_tr, y_tr_log, test_size=0.15, random_state=seed\n        )\n\n    # 4. Model Training\n    params = {\n        'objective': 'regression',\n        'metric': 'rmse',\n        'boosting_type': 'gbdt',\n        'learning_rate': 0.05,\n        'num_leaves': 63,\n        'max_depth': -1,\n        'min_child_samples': 20,\n        'feature_fraction': 0.8,\n        'bagging_fraction': 0.8,\n        'bagging_freq': 5,\n        'verbose': -1,\n        'n_jobs': threads,\n        'seed': seed,\n        'lambda_l1': 0.1,\n        'lambda_l2': 0.1\n    }\n    \n    # Determine max iterations based on time limit\n    # Assume ~0.05s per iteration for 50k rows with 4 threads\n    # 300s / 0.05s = 6000 iterations max. Let's cap at 5000 to be safe.\n    max_iter = 5000 \n    \n    dtrain = lgb.Dataset(X_inner_train, label=y_inner_train, categorical_feature=existing_cat)\n    dvalid = lgb.Dataset(X_inner_valid, label=y_inner_valid, reference=dtrain, categorical_feature=existing_cat)\n    \n    early_stopping = lgb.early_stopping(stopping_rounds=50, verbose=False)\n    \n    model = lgb.train(\n        params,\n        dtrain,\n        num_boost_round=max_iter,\n        valid_sets=[dvalid],\n        callbacks=[early_stopping]\n    )\n    \n    # 5. Prediction\n    pred_valid_log = model.predict(X_val)\n    pred_test_log = model.predict(X_te)\n    \n    # Inverse transform\n    pred_valid = np.expm1(pred_valid_log)\n    pred_test = np.expm1(pred_test_log)\n    \n    # Ensure finite values\n    pred_valid = np.nan_to_num(pred_valid, nan=0.0, posinf=0.0, neginf=0.0)\n    pred_test = np.nan_to_num(pred_test, nan=0.0, posinf=0.0, neginf=0.0)\n    \n    return {\n        'valid': pred_valid,\n        'test': pred_test\n    }",
+              "code_sha256": "4dc967c0fab8324754120c1fdae4c3a3c808b335123f76ed3bf49737cf2fec8c"
+            },
+            "diagnostics": {
+              "validation": {
+                "strategy": "expanding_time",
+                "column": "Year_Factor",
+                "folds": 3,
+                "validation_periods": [
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "reason": "All test periods are strictly later than training periods"
+              },
+              "validated_rows": 42133,
+              "training_rows": 53308,
+              "oof_coverage": 0.7903691753582952,
+              "residual": {
+                "bias": 8.11154798974611,
+                "median_abs": 16.744589073887916,
+                "p95_abs": 78.11940141812397
+              },
+              "worst_segments": [
+                {
+                  "feature": "facility_type",
+                  "value": "Industrial",
+                  "rmse": 187.46324015819368,
+                  "support": 232
+                },
+                {
+                  "feature": "facility_type",
+                  "value": "Health_Care_Inpatient",
+                  "rmse": 107.62088376657927,
+                  "support": 233
+                },
+                {
+                  "feature": "State_Factor",
+                  "value": "State_8",
+                  "rmse": 72.67857143255443,
+                  "support": 2543
+                },
+                {
+                  "feature": "State_Factor",
+                  "value": "State_11",
+                  "rmse": 66.21741360316268,
+                  "support": 3191
+                },
+                {
+                  "feature": "building_class",
+                  "value": "Commercial",
+                  "rmse": 57.15179032772685,
+                  "support": 17299
+                },
+                {
+                  "feature": "building_class",
+                  "value": "Residential",
+                  "rmse": 41.77099364388044,
+                  "support": 24834
+                }
+              ],
+              "backend": "generated",
+              "full_refit": false,
+              "cpu_threads": 4,
+              "prior_cache_available": false,
+              "generated_pipeline": {
+                "successful_folds": 3,
+                "expected_folds": 3,
+                "executed": true,
+                "subprocesses": 3,
+                "code_sha256": "4dc967c0fab8324754120c1fdae4c3a3c808b335123f76ed3bf49737cf2fec8c",
+                "validation_labels_exposed": false,
+                "guard": "AST/import guard, not an OS sandbox"
+              }
+            },
+            "postprocess": null
+          }
+        },
+        {
+          "iteration": 3,
+          "source": "live",
+          "code_sha256": "004e28e0a291264050f3ef37c11f4c2031360195f14d951e1fef3604db85b8c7",
+          "python_source": "import numpy as np\nimport pandas as pd\nimport catboost as cb\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 300)\n    \n    numeric_cols = metadata.get('numeric_columns', [])\n    cat_cols = metadata.get('categorical_columns', [])\n    \n    # Filter to existing columns\n    existing_numeric = [c for c in numeric_cols if c in X_train.columns]\n    existing_cat = [c for c in cat_cols if c in X_train.columns]\n    \n    # Prepare DataFrames\n    X_tr = X_train.copy()\n    X_val = X_valid.copy()\n    X_te = X_test.copy()\n    \n    # Ensure categorical columns are object/category type for CatBoost\n    for col in existing_cat:\n        if col in X_tr.columns:\n            X_tr[col] = X_tr[col].astype('category')\n        if col in X_val.columns:\n            X_val[col] = X_val[col].astype('category')\n        if col in X_te.columns:\n            X_te[col] = X_te[col].astype('category')\n    \n    # Ensure numeric columns are float\n    for col in existing_numeric:\n        if col in X_tr.columns:\n            X_tr[col] = X_tr[col].astype(float)\n        if col in X_val.columns:\n            X_val[col] = X_val[col].astype(float)\n        if col in X_te.columns:\n            X_te[col] = X_te[col].astype(float)\n    \n    y_tr = y_train.values.astype(float)\n    \n    # Internal split for early stopping\n    # Use Year_Factor for temporal split if available\n    if 'Year_Factor' in X_tr.columns:\n        # Sort by Year_Factor to create a temporal split\n        temp_df = X_tr.copy()\n        temp_df['y'] = y_tr\n        temp_df = temp_df.sort_values('Year_Factor').reset_index(drop=True)\n        \n        split_idx = int(len(temp_df) * 0.85)\n        X_inner_train = temp_df.iloc[:split_idx].drop(columns=['y'])\n        y_inner_train = temp_df.iloc[:split_idx]['y'].values\n        X_inner_valid = temp_df.iloc[split_idx:].drop(columns=['y'])\n        y_inner_valid = temp_df.iloc[split_idx:]['y'].values\n    else:\n        # Fallback to random split\n        from sklearn.model_selection import train_test_split\n        X_inner_train, X_inner_valid, y_inner_train, y_inner_valid = train_test_split(\n            X_tr, y_tr, test_size=0.15, random_state=seed\n        )\n    \n    # CatBoost Model\n    # Use RMSE as loss function\n    # Set iterations high, let early stopping decide\n    # Use threads and seed\n    \n    model = cb.CatBoostRegressor(\n        iterations=5000,\n        learning_rate=0.05,\n        depth=6,\n        l2_leaf_reg=3.0,\n        random_seed=seed,\n        thread_count=threads,\n        verbose=0,\n        loss_function='RMSE',\n        allow_writing_files=False\n    )\n    \n    # Train with early stopping\n    model.fit(\n        X_inner_train,\n        y_inner_train,\n        eval_set=(X_inner_valid, y_inner_valid),\n        early_stopping_rounds=50,\n        use_best_model=True\n    )\n    \n    # Predict\n    pred_valid = model.predict(X_val)\n    pred_test = model.predict(X_te)\n    \n    # Ensure finite values\n    pred_valid = np.nan_to_num(pred_valid, nan=0.0, posinf=0.0, neginf=0.0)\n    pred_test = np.nan_to_num(pred_test, nan=0.0, posinf=0.0, neginf=0.0)\n    \n    return {\n        'valid': pred_valid,\n        'test': pred_test\n    }",
+          "rationale": "The previous attempt used LightGBM with a log-transformed target and early stopping based on a temporal split. The RMSE was 48.68. The diagnostic summary shows significant error in specific segments, particularly 'Industrial' (RMSE 180) and 'Health_Care_Inpatient' (RMSE 105), as well as specific states. The target 'site_eui' (implied by context of energy usage) is often right-skewed. While log-transform helps, the high error in specific facility types suggests that a single global model might struggle with heteroscedasticity or specific outliers. \n\nTo improve, I will:\n1. Switch to CatBoost, which handles categorical features natively and often performs well on tabular data with mixed types without extensive preprocessing.\n2. Use a direct regression objective (RMSE) instead of log-transform, as CatBoost's robust loss functions can handle skewness well, and log-transform can sometimes bias predictions towards the mean in high-variance segments. Alternatively, I can try a Huber loss or Quantile regression, but standard RMSE is the target metric. Let's stick to RMSE objective but let CatBoost handle the scale.\n3. Address the 'Industrial' and 'Health_Care' outliers. Since I cannot modify the target, I must rely on the model's ability to learn these patterns. CatBoost's ordered boosting and categorical handling might capture these better.\n4. Ensure robust handling of missing values and unknown categories.\n5. Use early stopping with an internal temporal split to prevent overfitting on the training period.\n6. Limit iterations to fit within the time budget.",
+          "result": {
+            "event": "hypothesis",
+            "kind": "hypothesis",
+            "elapsed_seconds": 96.297,
+            "iteration": 3,
+            "source": "live",
+            "cost_tier": "adaptive",
+            "phase": "regular",
+            "rationale": "The previous attempt used LightGBM with a log-transformed target and early stopping based on a temporal split. The RMSE was 48.68. The diagnostic summary shows significant error in specific segments, particularly 'Industrial' (RMSE 180) and 'Health_Care_Inpatient' (RMSE 105), as well as specific states. The target 'site_eui' (implied by context of energy usage) is often right-skewed. While log-transform helps, the high error in specific facility types suggests that a single global model might struggle with heteroscedasticity or specific outliers. \n\nTo improve, I will:\n1. Switch to CatBoost, which handles categorical features natively and often performs well on tabular data with mixed types without extensive preprocessing.\n2. Use a direct regression objective (RMSE) instead of log-transform, as CatBoost's robust loss functions can handle skewness well, and log-transform can sometimes bias predictions towards the mean in high-variance segments. Alternatively, I can try a Huber loss or Quantile regression, but standard RMSE is the target metric. Let's stick to RMSE objective but let CatBoost handle the scale.\n3. Address the 'Industrial' and 'Health_Care' outliers. Since I cannot modify the target, I must rely on the model's ability to learn these patterns. CatBoost's ordered boosting and categorical handling might capture these better.\n4. Ensure robust handling of missing values and unknown categories.\n5. Use early stopping with an internal temporal split to prevent overfitting on the training period.\n6. Limit iterations to fit within the time budget.",
+            "changes": {
+              "python_pipeline_sha256": "004e28e0a291264050f3ef37c11f4c2031360195f14d951e1fef3604db85b8c7"
+            },
+            "accepted": false,
+            "proposal_type": "python_pipeline",
+            "code_sha256": "004e28e0a291264050f3ef37c11f4c2031360195f14d951e1fef3604db85b8c7",
+            "status": "error",
+            "error_type": "GeneratedPipelineError",
+            "error": "CatBoostError at generated line 80: features data: pandas.DataFrame column 'State_Factor' has dtype 'category' but is not in  cat_features list",
+            "metric_value": null,
+            "seconds": 0.5744197919848375
+          }
+        },
+        {
+          "iteration": 5,
+          "source": "live",
+          "code_sha256": "adba730684a826da314c204efbf4e6ee0945e3ddd3b0c974b7f104fe1d7ca0c2",
+          "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    cat_cols = metadata.get('categorical_columns', [])\n    \n    # Prepare data\n    X_train = X_train.copy()\n    X_valid = X_valid.copy()\n    X_test = X_test.copy()\n    \n    # Ensure categorical columns are of category dtype for LightGBM\n    for col in cat_cols:\n        if col in X_train.columns:\n            X_train[col] = X_train[col].astype('category')\n            X_valid[col] = X_valid[col].astype('category')\n            X_test[col] = X_test[col].astype('category')\n    \n    # Inner split for early stopping\n    # Use a simple random split for the inner validation set\n    n_train = len(X_train)\n    inner_val_size = int(n_train * 0.2)\n    inner_train_size = n_train - inner_val_size\n    \n    # Shuffle indices for inner split (deterministic based on seed)\n    rng = np.random.RandomState(seed)\n    indices = rng.permutation(n_train)\n    inner_train_idx = indices[:inner_train_size]\n    inner_val_idx = indices[inner_train_size:]\n    \n    X_inner_train = X_train.iloc[inner_train_idx]\n    y_inner_train = y_train.iloc[inner_train_idx]\n    X_inner_val = X_train.iloc[inner_val_idx]\n    y_inner_val = y_train.iloc[inner_val_idx]\n    \n    # Estimate iterations based on time limit\n    # Assume ~0.01s per iteration per 1000 rows (very rough heuristic)\n    # Let's just set a reasonable cap and let early stopping handle it.\n    # If time_limit is small, we should reduce max_iter.\n    # Let's say 1000 iterations takes ~5s on this data size. \n    # So max_iter = time_limit / 5 * 1000\n    estimated_iters = int((time_limit / 5.0) * 1000)\n    max_iter = max(100, min(5000, estimated_iters))\n    \n    # LightGBM Parameters\n    params = {\n        'objective': 'regression',\n        'metric': 'rmse',\n        'boosting_type': 'gbdt',\n        'learning_rate': 0.05,\n        'num_leaves': 63,\n        'max_depth': -1,\n        'min_child_samples': 20,\n        'feature_fraction': 0.9,\n        'bagging_fraction': 0.9,\n        'bagging_freq': 1,\n        'verbose': -1,\n        'n_jobs': threads,\n        'seed': seed\n    }\n    \n    # Create Datasets\n    dtrain = lgb.Dataset(X_inner_train, label=y_inner_train.values)\n    dvalid = lgb.Dataset(X_inner_val, label=y_inner_val.values, reference=dtrain)\n    \n    # Train with early stopping\n    callbacks = [lgb.early_stopping(stopping_rounds=50, verbose=False)]\n    \n    model = lgb.train(\n        params,\n        dtrain,\n        num_boost_round=max_iter,\n        valid_sets=[dvalid],\n        callbacks=callbacks\n    )\n    \n    # Predict\n    valid_pred = model.predict(X_valid)\n    test_pred = model.predict(X_test)\n    \n    return {\n        'valid': valid_pred,\n        'test': test_pred\n    }",
+          "rationale": "The previous attempt failed due to an invalid import. This pipeline uses LightGBM with an inner 80/20 split for early stopping to avoid overfitting, which is crucial for the expanding time-series validation scheme. It handles categorical variables by converting them to pandas 'category' dtype, which LightGBM 4.x supports natively. The number of iterations is dynamically derived from the time budget to ensure the pipeline completes within the limit. The model is trained only on the training data, respecting the temporal split.",
+          "result": {
+            "event": "hypothesis",
+            "kind": "hypothesis",
+            "elapsed_seconds": 149.076,
+            "iteration": 5,
+            "source": "live",
+            "cost_tier": "adaptive",
+            "phase": "regular",
+            "rationale": "The previous attempt failed due to an invalid import. This pipeline uses LightGBM with an inner 80/20 split for early stopping to avoid overfitting, which is crucial for the expanding time-series validation scheme. It handles categorical variables by converting them to pandas 'category' dtype, which LightGBM 4.x supports natively. The number of iterations is dynamically derived from the time budget to ensure the pipeline completes within the limit. The model is trained only on the training data, respecting the temporal split.",
+            "changes": {
+              "python_pipeline_sha256": "adba730684a826da314c204efbf4e6ee0945e3ddd3b0c974b7f104fe1d7ca0c2"
+            },
+            "accepted": false,
+            "proposal_type": "python_pipeline",
+            "code_sha256": "adba730684a826da314c204efbf4e6ee0945e3ddd3b0c974b7f104fe1d7ca0c2",
+            "status": "rejected",
+            "metric_name": "rmse",
+            "metric_value": 54.56816696006864,
+            "score": -54.56816696006864,
+            "fold_scores": [
+              -61.865843256462014,
+              -45.29790243461588,
+              -55.92333960220208
+            ],
+            "seconds": 12.79757029202301,
+            "training_seconds": 12.79757029202301,
+            "features": {},
+            "model": {
+              "backend": "generated",
+              "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    cat_cols = metadata.get('categorical_columns', [])\n    \n    # Prepare data\n    X_train = X_train.copy()\n    X_valid = X_valid.copy()\n    X_test = X_test.copy()\n    \n    # Ensure categorical columns are of category dtype for LightGBM\n    for col in cat_cols:\n        if col in X_train.columns:\n            X_train[col] = X_train[col].astype('category')\n            X_valid[col] = X_valid[col].astype('category')\n            X_test[col] = X_test[col].astype('category')\n    \n    # Inner split for early stopping\n    # Use a simple random split for the inner validation set\n    n_train = len(X_train)\n    inner_val_size = int(n_train * 0.2)\n    inner_train_size = n_train - inner_val_size\n    \n    # Shuffle indices for inner split (deterministic based on seed)\n    rng = np.random.RandomState(seed)\n    indices = rng.permutation(n_train)\n    inner_train_idx = indices[:inner_train_size]\n    inner_val_idx = indices[inner_train_size:]\n    \n    X_inner_train = X_train.iloc[inner_train_idx]\n    y_inner_train = y_train.iloc[inner_train_idx]\n    X_inner_val = X_train.iloc[inner_val_idx]\n    y_inner_val = y_train.iloc[inner_val_idx]\n    \n    # Estimate iterations based on time limit\n    # Assume ~0.01s per iteration per 1000 rows (very rough heuristic)\n    # Let's just set a reasonable cap and let early stopping handle it.\n    # If time_limit is small, we should reduce max_iter.\n    # Let's say 1000 iterations takes ~5s on this data size. \n    # So max_iter = time_limit / 5 * 1000\n    estimated_iters = int((time_limit / 5.0) * 1000)\n    max_iter = max(100, min(5000, estimated_iters))\n    \n    # LightGBM Parameters\n    params = {\n        'objective': 'regression',\n        'metric': 'rmse',\n        'boosting_type': 'gbdt',\n        'learning_rate': 0.05,\n        'num_leaves': 63,\n        'max_depth': -1,\n        'min_child_samples': 20,\n        'feature_fraction': 0.9,\n        'bagging_fraction': 0.9,\n        'bagging_freq': 1,\n        'verbose': -1,\n        'n_jobs': threads,\n        'seed': seed\n    }\n    \n    # Create Datasets\n    dtrain = lgb.Dataset(X_inner_train, label=y_inner_train.values)\n    dvalid = lgb.Dataset(X_inner_val, label=y_inner_val.values, reference=dtrain)\n    \n    # Train with early stopping\n    callbacks = [lgb.early_stopping(stopping_rounds=50, verbose=False)]\n    \n    model = lgb.train(\n        params,\n        dtrain,\n        num_boost_round=max_iter,\n        valid_sets=[dvalid],\n        callbacks=callbacks\n    )\n    \n    # Predict\n    valid_pred = model.predict(X_valid)\n    test_pred = model.predict(X_test)\n    \n    return {\n        'valid': valid_pred,\n        'test': test_pred\n    }",
+              "code_sha256": "adba730684a826da314c204efbf4e6ee0945e3ddd3b0c974b7f104fe1d7ca0c2"
+            },
+            "diagnostics": {
+              "validation": {
+                "strategy": "expanding_time",
+                "column": "Year_Factor",
+                "folds": 3,
+                "validation_periods": [
+                  "3",
+                  "4",
+                  "5"
+                ],
+                "reason": "All test periods are strictly later than training periods"
+              },
+              "validated_rows": 42133,
+              "training_rows": 53308,
+              "oof_coverage": 0.7903691753582952,
+              "residual": {
+                "bias": -7.300005871082127,
+                "median_abs": 16.52968902521535,
+                "p95_abs": 110.07731578683415
+              },
+              "worst_segments": [
+                {
+                  "feature": "facility_type",
+                  "value": "Industrial",
+                  "rmse": 172.61192973896084,
+                  "support": 232
+                },
+                {
+                  "feature": "facility_type",
+                  "value": "2to4_Unit_Building",
+                  "rmse": 118.64459409582601,
+                  "support": 954
+                },
+                {
+                  "feature": "State_Factor",
+                  "value": "State_11",
+                  "rmse": 106.57426955876491,
+                  "support": 3191
+                },
+                {
+                  "feature": "State_Factor",
+                  "value": "State_8",
+                  "rmse": 71.57964423981788,
+                  "support": 2543
+                },
+                {
+                  "feature": "building_class",
+                  "value": "Commercial",
+                  "rmse": 64.17840539443841,
+                  "support": 17299
+                },
+                {
+                  "feature": "building_class",
+                  "value": "Residential",
+                  "rmse": 46.71994863767821,
+                  "support": 24834
+                }
+              ],
+              "backend": "generated",
+              "full_refit": false,
+              "cpu_threads": 4,
+              "prior_cache_available": false,
+              "generated_pipeline": {
+                "successful_folds": 3,
+                "expected_folds": 3,
+                "executed": true,
+                "subprocesses": 3,
+                "code_sha256": "adba730684a826da314c204efbf4e6ee0945e3ddd3b0c974b7f104fe1d7ca0c2",
+                "validation_labels_exposed": false,
+                "guard": "AST/import guard, not an OS sandbox"
+              }
+            },
+            "postprocess": null
+          }
+        }
+      ],
+      "best": {
+        "metric_name": "rmse",
+        "metric_value": 41.67961874568839,
+        "score": -41.67961874568839,
+        "fold_scores": [
+          -50.507173825679395,
+          -32.927454084758246,
+          -41.4168470042843
+        ],
+        "seconds": 0.0,
+        "features": {},
+        "model": {
+          "backend": "blend",
+          "weight": 0.75,
+          "components": [
+            {
+              "features": {},
+              "model": {
+                "backend": "blend",
+                "weight": 0.5,
+                "components": [
+                  {
+                    "features": {},
+                    "model": {
+                      "backend": "blend",
+                      "weight": 0.25,
+                      "components": [
+                        {
+                          "features": {
+                            "numeric_impute": "median",
+                            "missing_indicators": true,
+                            "cat_encoding": "native",
+                            "rare_threshold": 0.0,
+                            "log_skew": false,
+                            "clip_quantile": 0.0,
+                            "onehot_max_card": 15,
+                            "target_smoothing": 20.0,
+                            "target_hierarchy": false,
+                            "generated_features": [],
+                            "categorical_combinations": []
+                          },
+                          "model": {
+                            "backend": "lgbm",
+                            "n_estimators": 600,
+                            "learning_rate": 0.05,
+                            "depth": 6,
+                            "num_leaves": 31,
+                            "subsample": 0.9,
+                            "colsample_bytree": 0.9,
+                            "min_child_samples": 20,
+                            "reg_lambda": 3.0,
+                            "objective": "regression",
+                            "target_transform": "log1p"
+                          }
+                        },
+                        {
+                          "features": {
+                            "numeric_impute": "median",
+                            "missing_indicators": true,
+                            "cat_encoding": "target",
+                            "rare_threshold": 0.0,
+                            "log_skew": false,
+                            "clip_quantile": 0.0,
+                            "onehot_max_card": 15,
+                            "target_smoothing": 2.0,
+                            "target_hierarchy": false,
+                            "generated_features": [],
+                            "categorical_combinations": [
+                              [
+                                "building_class",
+                                "State_Factor",
+                                "facility_type",
+                                "floor_area"
+                              ],
+                              [
+                                "building_class",
+                                "State_Factor",
+                                "facility_type",
+                                "floor_area",
+                                "year_built"
+                              ]
+                            ]
+                          },
+                          "model": {
+                            "backend": "lgbm",
+                            "n_estimators": 600,
+                            "learning_rate": 0.05,
+                            "depth": 6,
+                            "num_leaves": 31,
+                            "subsample": 0.9,
+                            "colsample_bytree": 0.9,
+                            "min_child_samples": 30,
+                            "reg_lambda": 5.0,
+                            "objective": "regression",
+                            "target_transform": "none"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "features": {
+                      "numeric_impute": "median",
+                      "missing_indicators": true,
+                      "cat_encoding": "target",
+                      "rare_threshold": 0.0,
+                      "log_skew": false,
+                      "clip_quantile": 0.0,
+                      "onehot_max_card": 15,
+                      "target_smoothing": 0.1,
+                      "target_hierarchy": false,
+                      "generated_features": [],
+                      "categorical_combinations": [
+                        [
+                          "building_class",
+                          "State_Factor",
+                          "facility_type",
+                          "floor_area"
+                        ],
+                        [
+                          "building_class",
+                          "State_Factor",
+                          "facility_type",
+                          "floor_area",
+                          "year_built"
+                        ]
+                      ]
+                    },
+                    "model": {
+                      "backend": "lgbm",
+                      "n_estimators": 600,
+                      "learning_rate": 0.05,
+                      "depth": 6,
+                      "num_leaves": 31,
+                      "subsample": 0.9,
+                      "colsample_bytree": 0.9,
+                      "min_child_samples": 30,
+                      "reg_lambda": 5.0,
+                      "objective": "regression",
+                      "target_transform": "none"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "features": {
+                "numeric_impute": "median",
+                "missing_indicators": true,
+                "cat_encoding": "target",
+                "rare_threshold": 0.0,
+                "log_skew": false,
+                "clip_quantile": 0.0,
+                "onehot_max_card": 15,
+                "target_smoothing": 0.1,
+                "target_hierarchy": true,
+                "generated_features": [],
+                "categorical_combinations": [
+                  [
+                    "building_class",
+                    "State_Factor",
+                    "facility_type",
+                    "floor_area"
+                  ],
+                  [
+                    "building_class",
+                    "State_Factor",
+                    "facility_type",
+                    "floor_area",
+                    "year_built"
+                  ]
+                ]
+              },
+              "model": {
+                "backend": "lgbm",
+                "n_estimators": 600,
+                "learning_rate": 0.05,
+                "depth": 6,
+                "num_leaves": 31,
+                "subsample": 0.9,
+                "colsample_bytree": 0.9,
+                "min_child_samples": 30,
+                "reg_lambda": 5.0,
+                "objective": "regression",
+                "target_transform": "none"
+              }
+            }
+          ]
+        },
+        "diagnostics": {
+          "validation": {
+            "strategy": "expanding_time",
+            "column": "Year_Factor",
+            "folds": 3,
+            "validation_periods": [
+              "3",
+              "4",
+              "5"
+            ],
+            "reason": "All test periods are strictly later than training periods"
+          },
+          "validated_rows": 42133,
+          "training_rows": 53308,
+          "oof_coverage": 0.7903691753582952,
+          "residual": {
+            "bias": -4.330477962796494,
+            "median_abs": 12.117190672951963,
+            "p95_abs": 75.08775024279859
+          },
+          "worst_segments": [
+            {
+              "feature": "facility_type",
+              "value": "Industrial",
+              "rmse": 135.8763178473446,
+              "support": 232
+            },
+            {
+              "feature": "facility_type",
+              "value": "Health_Care_Inpatient",
+              "rmse": 96.2587821209802,
+              "support": 233
+            },
+            {
+              "feature": "State_Factor",
+              "value": "State_11",
+              "rmse": 70.4400062209198,
+              "support": 3191
+            },
+            {
+              "feature": "State_Factor",
+              "value": "State_8",
+              "rmse": 57.1665654795877,
+              "support": 2543
+            },
+            {
+              "feature": "building_class",
+              "value": "Commercial",
+              "rmse": 49.26029282514933,
+              "support": 17299
+            },
+            {
+              "feature": "building_class",
+              "value": "Residential",
+              "rmse": 35.453837097862454,
+              "support": 24834
+            }
+          ],
+          "backend": "blend",
+          "components": [
+            {
+              "metric_value": 41.90911349698299,
+              "backend": "blend"
+            },
+            {
+              "metric_value": 42.982114480418424,
+              "backend": "lgbm"
+            }
+          ]
+        }
+      },
+      "api_events": [
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 6761,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 4897,
+          "completion_tokens": 1864,
+          "total_tokens": 6761,
+          "reasoning_tokens": 0,
+          "request_seconds": 34.216,
+          "content_characters": 6661,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 12434,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 3896,
+          "completion_tokens": 1777,
+          "total_tokens": 5673,
+          "reasoning_tokens": 0,
+          "request_seconds": 25.32,
+          "content_characters": 6632,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 17436,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 3682,
+          "completion_tokens": 1320,
+          "total_tokens": 5002,
+          "reasoning_tokens": 0,
+          "request_seconds": 18.418,
+          "content_characters": 5000,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 21293,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 2278,
+          "completion_tokens": 1579,
+          "total_tokens": 3857,
+          "reasoning_tokens": 0,
+          "request_seconds": 24.165,
+          "content_characters": 6082,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 24158,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 1870,
+          "completion_tokens": 995,
+          "total_tokens": 2865,
+          "reasoning_tokens": 0,
+          "request_seconds": 15.757,
+          "content_characters": 3547,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "contract_valid": true,
+      "quality_ready": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "report_status": "completed",
+      "archive_sha256": "80a498982374946b8f2f7493938059ba8da6411744f6c32cde23f98ea5c1bb1a",
+      "provider_model": "qwen/qwen3.8-27b",
+      "threads": 4,
+      "llm_first": false,
+      "require_generated_pipeline": true,
+      "time_budget_seconds": 1200,
+      "max_iters": 16,
+      "token_budget": 32000,
+      "tokens_used": 23668,
+      "live_verified": true,
+      "generated_pipeline_verified": true,
+      "generated_pipeline_experiments": [
+        {
+          "iteration": 1,
+          "source": "live",
+          "status": "accepted",
+          "accepted": true,
+          "metric_name": "macro_f1",
+          "metric_value": 0.6141730865036215,
+          "seconds": 26.2138722090167,
+          "code_sha256": "3ed64628fbe5aa7a5cdb41edfc68889ad95f96ea7de810eb38f609b2bc34278a",
+          "successful_folds": 3,
+          "expected_folds": 3
+        },
+        {
+          "iteration": 4,
+          "source": "live",
+          "status": "rejected",
+          "accepted": false,
+          "metric_name": "macro_f1",
+          "metric_value": 0.6120865158284732,
+          "seconds": 25.057213832973503,
+          "code_sha256": "1ac50a83821d260abd08f4a23259197a548e0721150867f4710036a0c87d47c6",
+          "successful_folds": 3,
+          "expected_folds": 3
+        },
+        {
+          "iteration": 7,
+          "source": "live",
+          "status": "rejected",
+          "accepted": false,
+          "metric_name": "macro_f1",
+          "metric_value": 0.6235706677238821,
+          "seconds": 25.99335158301983,
+          "code_sha256": "2096c93f2e1c71a75cdc08f2256a7c862c2b9b3435d6d64d2e88cb10351ca45c",
+          "successful_folds": 3,
+          "expected_folds": 3
+        }
+      ],
+      "wall_seconds": 1037.554,
+      "best_metric": {
+        "name": "macro_f1",
+        "value": 0.6384355638186887
+      },
+      "contract": {
+        "valid": true,
+        "errors": [],
+        "expected_columns": [
+          "id",
+          "attack_cat"
+        ],
+        "actual_columns": [
+          "id",
+          "attack_cat"
+        ],
+        "expected_rows": 41166,
+        "actual_rows": 41166,
+        "id_column": "id"
+      },
+      "input_sha256": {
+        "task.md": "eebb55ebb8deb8257a2c012330ecc015e8d3a0bc3619c40da6c2a6ab200709bf",
+        "train.csv": "171a8915070b7575b729a32f70a45d1ad7b6f43c65b4ce12a0a68af30d5cb4e0",
+        "test.csv": "b825449603931b5f05a8855e3d92b57775221c93ed4730ac6b4c75b9ea608862",
+        "sample_submission.csv": "4d23642fcff01e49b0ef5a9f018b2381c12fad97282fa586285ad49b01e9623e",
+        "data_dictionary.csv": "13d2651c5fe02b7fc30f0e7290af45606aad5de76c2f7b69217abc270dbbcef4"
+      },
+      "platform_copied_files": [
+        "automl_artifacts.py",
+        "automl_data.py",
+        "automl_expressions.py",
+        "automl_features.py",
+        "automl_generated.py",
+        "automl_llm.py",
+        "automl_model.py",
+        "automl_research.py",
+        "requirements.txt",
+        "solution.py"
+      ],
+      "task": "classification",
+      "submission_sha256": "fa90631d7e718c97d0b4f1fdb8d768ab4bec31f81aefa51b598b6916847425f8",
+      "source_hashes_match_archive": true,
+      "input_hashes_match_original": true,
+      "submission_hashes_match": true,
+      "metadata": {
+        "task": "platform-task",
+        "type": "multiclass",
+        "metric": "macro_f1",
+        "target": "attack_cat",
+        "train_rows": 87670,
+        "test_rows": 41166,
+        "features": 42,
+        "categorical_features": [
+          "proto",
+          "service",
+          "state"
+        ],
+        "output_path": "tasks/live-benchmark/run-20261023T123416-265035Z-e4c676b0d5d9/task-01/platform-task/submission.csv",
+        "seed": 42,
+        "missing_fraction": {
+          "dur": 0.0,
+          "proto": 0.0,
+          "service": 0.0,
+          "state": 0.0,
+          "spkts": 0.0,
+          "dpkts": 0.0,
+          "sbytes": 0.0,
+          "dbytes": 0.0,
+          "rate": 0.0,
+          "sttl": 0.0,
+          "dttl": 0.0,
+          "sload": 0.0,
+          "dload": 0.0,
+          "sloss": 0.0,
+          "dloss": 0.0,
+          "sinpkt": 0.0,
+          "dinpkt": 0.0,
+          "sjit": 0.0,
+          "djit": 0.0,
+          "swin": 0.0,
+          "stcpb": 0.0,
+          "dtcpb": 0.0,
+          "dwin": 0.0,
+          "tcprtt": 0.0,
+          "synack": 0.0,
+          "ackdat": 0.0,
+          "smean": 0.0,
+          "dmean": 0.0,
+          "trans_depth": 0.0,
+          "response_body_len": 0.0,
+          "ct_srv_src": 0.0,
+          "ct_state_ttl": 0.0,
+          "ct_dst_ltm": 0.0,
+          "ct_src_dport_ltm": 0.0,
+          "ct_dst_sport_ltm": 0.0,
+          "ct_dst_src_ltm": 0.0,
+          "is_ftp_login": 0.0,
+          "ct_ftp_cmd": 0.0,
+          "ct_flw_http_mthd": 0.0,
+          "ct_src_ltm": 0.0,
+          "ct_srv_dst": 0.0,
+          "is_sm_ips_ports": 0.0
+        },
+        "python": "3.12.14",
+        "library_versions": {
+          "numpy": "1.26.4",
+          "pandas": "2.2.3",
+          "scikit-learn": "1.5.2",
+          "lightgbm": "4.6.0",
+          "catboost": "1.2.8",
+          "openai": "1.68.2"
+        },
+        "source_sha256": {
+          "solution.py": "bab457b292d8419e7def255762fc020c3714f40e44ba1b9b6b36b8244538542e",
+          "automl_artifacts.py": "53c7ffd75da3a6c19867da99406f3da39f6b2be2343422ccbc4d641075f2d341",
+          "automl_data.py": "44ab36ab4d9034782829421e67839f25d74d998cdf8d2459e30197ee721b57d5",
+          "automl_expressions.py": "e75bfd9a12fc9420055e46fc713093a04ff95df00a59f8c9eb89a533a438f50d",
+          "automl_features.py": "d449059f13202aeccb4d757d2365e0ec9d2cde16f6db751aeaffa4e3592cd326",
+          "automl_generated.py": "27239a63092edef9653b31c1ab4a94623064be37526e22c0e76ca47237321e18",
+          "automl_llm.py": "ddd5647b8e86c73075cbc14977dd85771496bd62239399316e74ba13f430be3d",
+          "automl_model.py": "a36f0b5b79f04ef90149ee383eef19826f979551d0607ea1ac09df6dfd631958",
+          "automl_research.py": "5bfd62bc87a15bae198c4d3efe7fd04f29d4535e40efdb980eba8414ac0b6339"
+        },
+        "target_distribution": {
+          "Normal": 28000,
+          "Generic": 20000,
+          "Exploits": 16696,
+          "Fuzzers": 9092,
+          "DoS": 6132,
+          "Reconnaissance": 5245,
+          "Analysis": 1000,
+          "Backdoor": 873,
+          "Shellcode": 567,
+          "Worms": 65
+        }
+      },
+      "generated_programs": [
+        {
+          "iteration": 1,
+          "source": "live",
+          "code_sha256": "3ed64628fbe5aa7a5cdb41edfc68889ad95f96ea7de810eb38f609b2bc34278a",
+          "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import LabelEncoder\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    task_type = metadata.get('task_type', 'classification')\n    metric = metadata.get('metric', 'accuracy')\n    classes = metadata.get('classes', None)\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    \n    # Ensure y_train is a series/array for easy manipulation\n    y_train = np.asarray(y_train)\n    \n    # Prepare classes and encoder\n    if classes is None:\n        classes = sorted(np.unique(y_train))\n    \n    le = LabelEncoder()\n    le.fit(classes)\n    y_train_enc = le.transform(y_train)\n    \n    # Identify columns\n    cat_cols = metadata.get('categorical_columns', [])\n    num_cols = metadata.get('numeric_columns', [])\n    \n    # Preprocessing: Impute numeric, convert categorical to category dtype\n    # We need to fit imputer on X_train\n    \n    # Create a copy to avoid modifying original if possible, though usually safe in pipeline context\n    X_tr = X_train.copy()\n    X_val = X_valid.copy()\n    X_te = X_test.copy()\n    \n    # 1. Handle Categoricals\n    # LightGBM prefers pandas 'category' dtype\n    for col in cat_cols:\n        if col in X_tr.columns:\n            X_tr[col] = X_tr[col].astype('category')\n            X_val[col] = X_val[col].astype('category')\n            X_te[col] = X_te[col].astype('category')\n            \n            # Ensure categories in val/test match train categories to avoid issues\n            # LightGBM handles unknown categories by treating them as a separate group or error depending on version.\n            # To be safe, we can align categories.\n            train_cats = X_tr[col].cat.categories\n            X_val[col] = X_val[col].cat.set_categories(train_cats)\n            X_te[col] = X_te[col].cat.set_categories(train_cats)\n            \n            # Fill NaN in categoricals with a specific string or leave as NaN? \n            # LightGBM handles NaN in categoricals. But if we set categories, NaN remains NaN.\n            # It's safer to fill NaN with a string like 'unknown' if the column is object, but we cast to category.\n            # Let's just let LightGBM handle NaNs in categoricals.\n\n    # 2. Handle Numerics\n    # Impute NaNs with median from training data\n    medians = {}\n    for col in num_cols:\n        if col in X_tr.columns:\n            med = X_tr[col].median()\n            medians[col] = med\n            X_tr[col] = X_tr[col].fillna(med)\n            X_val[col] = X_val[col].fillna(med)\n            X_te[col] = X_te[col].fillna(med)\n            # Ensure numeric type\n            X_tr[col] = X_tr[col].astype(float)\n            X_val[col] = X_val[col].astype(float)\n            X_te[col] = X_te[col].astype(float)\n\n    # Select only relevant columns for the model\n    feature_cols = [c for c in X_tr.columns if c in num_cols or c in cat_cols]\n    \n    X_tr_model = X_tr[feature_cols]\n    X_val_model = X_val[feature_cols]\n    X_te_model = X_te[feature_cols]\n    \n    # Split training data for early stopping\n    # Use 10% of training data for validation\n    X_tr_inner, X_es, y_tr_inner, y_es = train_test_split(\n        X_tr_model, y_train_enc, test_size=0.1, random_state=seed, stratify=y_train_enc\n    )\n    \n    # Calculate class weights for balanced sampling\n    # LightGBM 'balanced' uses 1/freq. We can also use 'balanced_subsample' but 'balanced' is standard.\n    # Since we want to boost minority classes, 'balanced' is good.\n    \n    # Determine number of iterations based on time limit\n    # Rough estimate: 1000 iterations per 10 seconds? Depends on data size.\n    # 87k rows, 42 features. 1000 iterations is usually fast (<5s on 4 threads).\n    # Let's set a generous max_iter and rely on early stopping.\n    max_iter = 2000\n    \n    # LightGBM Parameters\n    params = {\n        'objective': 'multiclass',\n        'num_class': len(classes),\n        'metric': 'multi_logloss',\n        'learning_rate': 0.05,\n        'num_leaves': 31,\n        'max_depth': -1,\n        'min_child_samples': 20,\n        'feature_fraction': 0.9,\n        'bagging_fraction': 0.9,\n        'bagging_freq': 5,\n        'reg_alpha': 0.1,\n        'reg_lambda': 0.1,\n        'n_estimators': max_iter,\n        'random_state': seed,\n        'n_jobs': threads,\n        'class_weight': 'balanced',\n        'verbose': -1\n    }\n    \n    # Create Datasets\n    dtrain = lgb.Dataset(X_tr_inner, label=y_tr_inner)\n    dvalid = lgb.Dataset(X_es, label=y_es, reference=dtrain)\n    \n    # Train\n    model = lgb.train(\n        params,\n        dtrain,\n        valid_sets=[dvalid],\n        callbacks=[\n            lgb.early_stopping(stopping_rounds=50, verbose=False),\n            lgb.log_evaluation(period=0)\n        ]\n    )\n    \n    # Predict probabilities\n    prob_valid = model.predict(X_val_model, num_iteration=model.best_iteration)\n    prob_test = model.predict(X_te_model, num_iteration=model.best_iteration)\n    \n    # Ensure output shape is (n_samples, n_classes)\n    # lgb.predict returns (n_samples, n_classes) for multiclass\n    \n    # Return result\n    result = {\n        'valid': prob_valid,\n        'test': prob_test,\n        'classes': classes\n    }\n    \n    return result",
+          "rationale": "The current best score (0.602) is limited by poor performance on minority classes (Worms, Shellcode, Analysis, Backdoor) and confusion between DoS/Exploits. The diagnostic shows LightGBM is the backend. To improve Macro F1, we will use a LightGBM classifier with `class_weight='balanced'` to explicitly upweight rare classes. We will use early stopping on a 10% validation split from the training data to prevent overfitting and select optimal iterations. We will handle categorical features by converting them to pandas 'category' dtype, which LightGBM supports natively. We will also handle missing values in numeric features by imputing with the median (learned on train). The time budget allows for a robust number of iterations.",
+          "result": {
+            "event": "hypothesis",
+            "kind": "hypothesis",
+            "elapsed_seconds": 101.164,
+            "iteration": 1,
+            "source": "live",
+            "cost_tier": "adaptive",
+            "phase": "regular",
+            "rationale": "The current best score (0.602) is limited by poor performance on minority classes (Worms, Shellcode, Analysis, Backdoor) and confusion between DoS/Exploits. The diagnostic shows LightGBM is the backend. To improve Macro F1, we will use a LightGBM classifier with `class_weight='balanced'` to explicitly upweight rare classes. We will use early stopping on a 10% validation split from the training data to prevent overfitting and select optimal iterations. We will handle categorical features by converting them to pandas 'category' dtype, which LightGBM supports natively. We will also handle missing values in numeric features by imputing with the median (learned on train). The time budget allows for a robust number of iterations.",
+            "changes": {
+              "python_pipeline_sha256": "3ed64628fbe5aa7a5cdb41edfc68889ad95f96ea7de810eb38f609b2bc34278a"
+            },
+            "accepted": true,
+            "proposal_type": "python_pipeline",
+            "code_sha256": "3ed64628fbe5aa7a5cdb41edfc68889ad95f96ea7de810eb38f609b2bc34278a",
+            "status": "accepted",
+            "metric_name": "macro_f1",
+            "metric_value": 0.6141730865036215,
+            "score": 0.6141730865036215,
+            "fold_scores": [
+              0.6214555062865961,
+              0.6054692273364188,
+              0.618976144156193
+            ],
+            "seconds": 26.2138722090167,
+            "training_seconds": 26.2138722090167,
+            "features": {},
+            "model": {
+              "backend": "generated",
+              "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import LabelEncoder\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    task_type = metadata.get('task_type', 'classification')\n    metric = metadata.get('metric', 'accuracy')\n    classes = metadata.get('classes', None)\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    \n    # Ensure y_train is a series/array for easy manipulation\n    y_train = np.asarray(y_train)\n    \n    # Prepare classes and encoder\n    if classes is None:\n        classes = sorted(np.unique(y_train))\n    \n    le = LabelEncoder()\n    le.fit(classes)\n    y_train_enc = le.transform(y_train)\n    \n    # Identify columns\n    cat_cols = metadata.get('categorical_columns', [])\n    num_cols = metadata.get('numeric_columns', [])\n    \n    # Preprocessing: Impute numeric, convert categorical to category dtype\n    # We need to fit imputer on X_train\n    \n    # Create a copy to avoid modifying original if possible, though usually safe in pipeline context\n    X_tr = X_train.copy()\n    X_val = X_valid.copy()\n    X_te = X_test.copy()\n    \n    # 1. Handle Categoricals\n    # LightGBM prefers pandas 'category' dtype\n    for col in cat_cols:\n        if col in X_tr.columns:\n            X_tr[col] = X_tr[col].astype('category')\n            X_val[col] = X_val[col].astype('category')\n            X_te[col] = X_te[col].astype('category')\n            \n            # Ensure categories in val/test match train categories to avoid issues\n            # LightGBM handles unknown categories by treating them as a separate group or error depending on version.\n            # To be safe, we can align categories.\n            train_cats = X_tr[col].cat.categories\n            X_val[col] = X_val[col].cat.set_categories(train_cats)\n            X_te[col] = X_te[col].cat.set_categories(train_cats)\n            \n            # Fill NaN in categoricals with a specific string or leave as NaN? \n            # LightGBM handles NaN in categoricals. But if we set categories, NaN remains NaN.\n            # It's safer to fill NaN with a string like 'unknown' if the column is object, but we cast to category.\n            # Let's just let LightGBM handle NaNs in categoricals.\n\n    # 2. Handle Numerics\n    # Impute NaNs with median from training data\n    medians = {}\n    for col in num_cols:\n        if col in X_tr.columns:\n            med = X_tr[col].median()\n            medians[col] = med\n            X_tr[col] = X_tr[col].fillna(med)\n            X_val[col] = X_val[col].fillna(med)\n            X_te[col] = X_te[col].fillna(med)\n            # Ensure numeric type\n            X_tr[col] = X_tr[col].astype(float)\n            X_val[col] = X_val[col].astype(float)\n            X_te[col] = X_te[col].astype(float)\n\n    # Select only relevant columns for the model\n    feature_cols = [c for c in X_tr.columns if c in num_cols or c in cat_cols]\n    \n    X_tr_model = X_tr[feature_cols]\n    X_val_model = X_val[feature_cols]\n    X_te_model = X_te[feature_cols]\n    \n    # Split training data for early stopping\n    # Use 10% of training data for validation\n    X_tr_inner, X_es, y_tr_inner, y_es = train_test_split(\n        X_tr_model, y_train_enc, test_size=0.1, random_state=seed, stratify=y_train_enc\n    )\n    \n    # Calculate class weights for balanced sampling\n    # LightGBM 'balanced' uses 1/freq. We can also use 'balanced_subsample' but 'balanced' is standard.\n    # Since we want to boost minority classes, 'balanced' is good.\n    \n    # Determine number of iterations based on time limit\n    # Rough estimate: 1000 iterations per 10 seconds? Depends on data size.\n    # 87k rows, 42 features. 1000 iterations is usually fast (<5s on 4 threads).\n    # Let's set a generous max_iter and rely on early stopping.\n    max_iter = 2000\n    \n    # LightGBM Parameters\n    params = {\n        'objective': 'multiclass',\n        'num_class': len(classes),\n        'metric': 'multi_logloss',\n        'learning_rate': 0.05,\n        'num_leaves': 31,\n        'max_depth': -1,\n        'min_child_samples': 20,\n        'feature_fraction': 0.9,\n        'bagging_fraction': 0.9,\n        'bagging_freq': 5,\n        'reg_alpha': 0.1,\n        'reg_lambda': 0.1,\n        'n_estimators': max_iter,\n        'random_state': seed,\n        'n_jobs': threads,\n        'class_weight': 'balanced',\n        'verbose': -1\n    }\n    \n    # Create Datasets\n    dtrain = lgb.Dataset(X_tr_inner, label=y_tr_inner)\n    dvalid = lgb.Dataset(X_es, label=y_es, reference=dtrain)\n    \n    # Train\n    model = lgb.train(\n        params,\n        dtrain,\n        valid_sets=[dvalid],\n        callbacks=[\n            lgb.early_stopping(stopping_rounds=50, verbose=False),\n            lgb.log_evaluation(period=0)\n        ]\n    )\n    \n    # Predict probabilities\n    prob_valid = model.predict(X_val_model, num_iteration=model.best_iteration)\n    prob_test = model.predict(X_te_model, num_iteration=model.best_iteration)\n    \n    # Ensure output shape is (n_samples, n_classes)\n    # lgb.predict returns (n_samples, n_classes) for multiclass\n    \n    # Return result\n    result = {\n        'valid': prob_valid,\n        'test': prob_test,\n        'classes': classes\n    }\n    \n    return result",
+              "code_sha256": "3ed64628fbe5aa7a5cdb41edfc68889ad95f96ea7de810eb38f609b2bc34278a",
+              "decision_prior_beta": 0.2
+            },
+            "diagnostics": {
+              "validation": {
+                "strategy": "grouped_duplicates",
+                "folds": 3,
+                "seed": 42,
+                "duplicate_row_fraction": 0.4477928595870879,
+                "groups": 54228
+              },
+              "validated_rows": 87670,
+              "training_rows": 87670,
+              "oof_coverage": 1.0,
+              "per_class": [
+                {
+                  "class": "Analysis",
+                  "f1": 0.21954887218045113,
+                  "support": 1000
+                },
+                {
+                  "class": "Backdoor",
+                  "f1": 0.2040457343887423,
+                  "support": 873
+                },
+                {
+                  "class": "DoS",
+                  "f1": 0.3300397081909687,
+                  "support": 6132
+                },
+                {
+                  "class": "Exploits",
+                  "f1": 0.7317603393425238,
+                  "support": 16696
+                },
+                {
+                  "class": "Fuzzers",
+                  "f1": 0.7356249672997436,
+                  "support": 9092
+                },
+                {
+                  "class": "Generic",
+                  "f1": 0.9893791467998688,
+                  "support": 20000
+                },
+                {
+                  "class": "Normal",
+                  "f1": 0.9199389941382922,
+                  "support": 28000
+                },
+                {
+                  "class": "Reconnaissance",
+                  "f1": 0.8308163265306122,
+                  "support": 5245
+                },
+                {
+                  "class": "Shellcode",
+                  "f1": 0.6931818181818182,
+                  "support": 567
+                },
+                {
+                  "class": "Worms",
+                  "f1": 0.48739495798319327,
+                  "support": 65
+                }
+              ],
+              "confusions": [
+                {
+                  "actual": "DoS",
+                  "predicted": "Exploits",
+                  "count": 4110
+                },
+                {
+                  "actual": "Normal",
+                  "predicted": "Fuzzers",
+                  "count": 2570
+                },
+                {
+                  "actual": "Exploits",
+                  "predicted": "DoS",
+                  "count": 1922
+                },
+                {
+                  "actual": "Fuzzers",
+                  "predicted": "Normal",
+                  "count": 1103
+                },
+                {
+                  "actual": "Reconnaissance",
+                  "predicted": "Exploits",
+                  "count": 867
+                },
+                {
+                  "actual": "Fuzzers",
+                  "predicted": "Exploits",
+                  "count": 639
+                }
+              ],
+              "backend": "generated",
+              "full_refit": false,
+              "best_iterations": [],
+              "decision_prior_beta": 0.2,
+              "class_weight_power": null,
+              "coefficient_statistics": "training rows of each fold only",
+              "prior_cache_available": true,
+              "selection_note": "Fixed prior powers selected on the same CV; not independent validation"
+            },
+            "postprocess": {
+              "source": "postprocess",
+              "decision_prior_beta": 0.2,
+              "selection_scope": "reused_fixed_cv",
+              "base_metric_value": 0.5959847656929359
+            }
+          }
+        },
+        {
+          "iteration": 3,
+          "source": "live",
+          "code_sha256": "ac673e4581e9258149b93845d76206d1ddf88b91897073fbc96a168fda3c5e3a",
+          "python_source": "import numpy as np\nimport pandas as pd\nimport catboost as cb\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import LabelEncoder\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    task_type = metadata.get('task_type', 'classification')\n    metric = metadata.get('metric', 'accuracy')\n    classes = metadata.get('classes', None)\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    \n    # Ensure y_train is a numpy array for easy manipulation\n    y_train = np.asarray(y_train)\n    \n    # Prepare classes and encoder\n    if classes is None:\n        classes = sorted(np.unique(y_train))\n    \n    # Map classes to integers for CatBoost\n    class_to_idx = {c: i for i, c in enumerate(classes)}\n    y_train_enc = np.array([class_to_idx[c] for c in y_train])\n    \n    # Identify columns\n    cat_cols = metadata.get('categorical_columns', [])\n    num_cols = metadata.get('numeric_columns', [])\n    \n    # Prepare data\n    X_tr = X_train.copy()\n    X_val = X_valid.copy()\n    X_te = X_test.copy()\n    \n    # Preprocessing: Impute numeric, handle categoricals\n    # CatBoost handles NaNs in numeric and categorical columns natively.\n    # However, we should ensure numeric columns are numeric and categorical are object/category.\n    \n    for col in num_cols:\n        if col in X_tr.columns:\n            X_tr[col] = pd.to_numeric(X_tr[col], errors='coerce')\n            X_val[col] = pd.to_numeric(X_val[col], errors='coerce')\n            X_te[col] = pd.to_numeric(X_te[col], errors='coerce')\n            \n    for col in cat_cols:\n        if col in X_tr.columns:\n            # CatBoost prefers object or category dtype. We'll keep them as is (usually object) or cast to category.\n            # Casting to category can sometimes help with memory, but object is fine.\n            # We must ensure that if we cast to category, we handle unknowns in val/test.\n            # CatBoost handles unknown categories in test/val by treating them as a separate 'unknown' bucket internally if using one-hot or target encoding.\n            # To be safe and consistent, we will not force category dtype unless necessary, but CatBoost is robust with object strings.\n            pass\n    \n    # Select only relevant columns\n    feature_cols = [c for c in X_tr.columns if c in num_cols or c in cat_cols]\n    \n    X_tr_model = X_tr[feature_cols]\n    X_val_model = X_val[feature_cols]\n    X_te_model = X_te[feature_cols]\n    \n    # Split training data for early stopping\n    # Use 10% of training data for validation\n    X_tr_inner, X_es, y_tr_inner, y_es = train_test_split(\n        X_tr_model, y_train_enc, test_size=0.1, random_state=seed, stratify=y_train_enc\n    )\n    \n    # Calculate class weights for balanced sampling\n    # CatBoost supports class_weights parameter\n    # We want to boost minority classes to improve macro F1\n    class_counts = np.bincount(y_train_enc, minlength=len(classes))\n    total_samples = len(y_train_enc)\n    # Inverse frequency weighting, normalized\n    class_weights = total_samples / (len(classes) * class_counts)\n    # Clip weights to avoid extreme values if a class has very few samples\n    class_weights = np.clip(class_weights, 1.0, 100.0)\n    \n    # Determine number of iterations based on time limit\n    # CatBoost is generally fast. 1000-2000 iterations is usually safe.\n    # We will use early stopping to find the optimal iteration.\n    max_iter = 2000\n    \n    # CatBoost Parameters\n    # Use 'MultiClass' objective\n    # 'Auto' for loss is usually CrossEntropy\n    model = cb.CatBoostClassifier(\n        iterations=max_iter,\n        learning_rate=0.05,\n        depth=6,\n        l2_leaf_reg=3.0,\n        random_seed=seed,\n        thread_count=threads,\n        class_weights=class_weights,\n        verbose=0,\n        allow_writing_files=False,\n        task_type='CPU'\n    )\n    \n    # Train with early stopping\n    model.fit(\n        X_tr_inner,\n        y_tr_inner,\n        eval_set=(X_es, y_es),\n        early_stopping_rounds=50,\n        verbose=0\n    )\n    \n    # Predict probabilities\n    prob_valid = model.predict_proba(X_val_model)\n    prob_test = model.predict_proba(X_te_model)\n    \n    # Ensure output shape is (n_samples, n_classes)\n    # CatBoost predict_proba returns (n_samples, n_classes)\n    \n    # Return result\n    result = {\n        'valid': prob_valid,\n        'test': prob_test,\n        'classes': classes\n    }\n    \n    return result",
+          "rationale": "The previous LightGBM pipeline achieved a macro F1 of ~0.62. The diagnostic summary reveals significant confusion between specific classes: 'Exploits' vs 'DoS' (4172 misclassifications), 'Normal' vs 'Fuzzers' (2852), and 'Reconnaissance' vs 'DoS'/'Exploits'. Additionally, minority classes like 'Worms' (support 65) and 'Shellcode' (support 567) have low F1 scores, indicating the model struggles with rare attacks. To improve macro F1, we need a model that handles class imbalance better and potentially captures non-linear interactions more effectively than a single LightGBM tree ensemble. CatBoost is often superior for tabular data with mixed types and has robust built-in handling for categorical features and class imbalance (via class_weights or auto_class_weights). By switching to CatBoost and explicitly setting class weights to balance the classes, we aim to boost the recall for minority classes without sacrificing too much accuracy on majority classes. We will also use a moderate number of iterations with early stopping on an inner validation split to prevent overfitting, respecting the time limit.",
+          "result": {
+            "event": "hypothesis",
+            "kind": "hypothesis",
+            "elapsed_seconds": 303.23,
+            "iteration": 3,
+            "source": "live",
+            "cost_tier": "adaptive",
+            "phase": "regular",
+            "rationale": "The previous LightGBM pipeline achieved a macro F1 of ~0.62. The diagnostic summary reveals significant confusion between specific classes: 'Exploits' vs 'DoS' (4172 misclassifications), 'Normal' vs 'Fuzzers' (2852), and 'Reconnaissance' vs 'DoS'/'Exploits'. Additionally, minority classes like 'Worms' (support 65) and 'Shellcode' (support 567) have low F1 scores, indicating the model struggles with rare attacks. To improve macro F1, we need a model that handles class imbalance better and potentially captures non-linear interactions more effectively than a single LightGBM tree ensemble. CatBoost is often superior for tabular data with mixed types and has robust built-in handling for categorical features and class imbalance (via class_weights or auto_class_weights). By switching to CatBoost and explicitly setting class weights to balance the classes, we aim to boost the recall for minority classes without sacrificing too much accuracy on majority classes. We will also use a moderate number of iterations with early stopping on an inner validation split to prevent overfitting, respecting the time limit.",
+            "changes": {
+              "python_pipeline_sha256": "ac673e4581e9258149b93845d76206d1ddf88b91897073fbc96a168fda3c5e3a"
+            },
+            "accepted": false,
+            "proposal_type": "python_pipeline",
+            "code_sha256": "ac673e4581e9258149b93845d76206d1ddf88b91897073fbc96a168fda3c5e3a",
+            "status": "error",
+            "error_type": "GeneratedPipelineError",
+            "error": "CatBoostError at generated line 99: Bad value for num_feature[non_default_doc_idx=0,feature_idx=1]=\"udp\": Cannot convert 'udp' to float",
+            "metric_value": null,
+            "seconds": 1.1314515830017626
+          }
+        },
+        {
+          "iteration": 4,
+          "source": "live",
+          "code_sha256": "1ac50a83821d260abd08f4a23259197a548e0721150867f4710036a0c87d47c6",
+          "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\nfrom sklearn.model_selection import train_test_split\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    task_type = metadata.get('task_type', 'classification')\n    metric = metadata.get('metric', 'accuracy')\n    classes = metadata.get('classes', None)\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    \n    # Ensure y_train is a numpy array\n    y_train_arr = np.asarray(y_train)\n    \n    # Prepare classes and encoder\n    if classes is None:\n        classes = sorted(np.unique(y_train_arr))\n    \n    # Map classes to integers for LightGBM\n    class_to_idx = {c: i for i, c in enumerate(classes)}\n    y_train_enc = np.array([class_to_idx[c] for c in y_train_arr])\n    \n    # Identify columns\n    cat_cols = metadata.get('categorical_columns', [])\n    num_cols = metadata.get('numeric_columns', [])\n    \n    # Prepare data\n    X_tr = X_train.copy()\n    X_val = X_valid.copy()\n    X_te = X_test.copy()\n    \n    # Preprocessing: Ensure numeric columns are numeric\n    for col in num_cols:\n        if col in X_tr.columns:\n            X_tr[col] = pd.to_numeric(X_tr[col], errors='coerce')\n            X_val[col] = pd.to_numeric(X_val[col], errors='coerce')\n            X_te[col] = pd.to_numeric(X_te[col], errors='coerce')\n            \n    # Preprocessing: Cast categorical columns to 'category' dtype for LightGBM\n    for col in cat_cols:\n        if col in X_tr.columns:\n            X_tr[col] = X_tr[col].astype('category')\n            X_val[col] = X_val[col].astype('category')\n            X_te[col] = X_te[col].astype('category')\n    \n    # Select only relevant columns\n    feature_cols = [c for c in X_tr.columns if c in num_cols or c in cat_cols]\n    \n    X_tr_model = X_tr[feature_cols]\n    X_val_model = X_val[feature_cols]\n    X_te_model = X_te[feature_cols]\n    \n    # Split training data for early stopping\n    X_tr_inner, X_es, y_tr_inner, y_es = train_test_split(\n        X_tr_model, y_train_enc, test_size=0.1, random_state=seed, stratify=y_train_enc\n    )\n    \n    # Calculate class weights for balanced sampling to improve macro F1\n    class_counts = np.bincount(y_train_enc, minlength=len(classes))\n    total_samples = len(y_train_enc)\n    class_weights = total_samples / (len(classes) * class_counts)\n    class_weights = np.clip(class_weights, 1.0, 100.0)\n    \n    # Determine number of iterations based on time limit\n    # LightGBM is fast. 2000 iterations is usually safe with early stopping.\n    max_iter = 2000\n    \n    # LightGBM Parameters\n    model = lgb.LGBMClassifier(\n        n_estimators=max_iter,\n        learning_rate=0.05,\n        num_leaves=31,\n        max_depth=-1,\n        min_child_samples=20,\n        subsample=0.8,\n        colsample_bytree=0.8,\n        reg_alpha=0.1,\n        reg_lambda=0.1,\n        random_state=seed,\n        n_jobs=threads,\n        class_weight=dict(zip(range(len(classes)), class_weights)),\n        verbose=-1\n    )\n    \n    # Train with early stopping\n    model.fit(\n        X_tr_inner,\n        y_tr_inner,\n        eval_set=[(X_es, y_es)],\n        callbacks=[\n            lgb.early_stopping(stopping_rounds=50, verbose=False),\n            lgb.log_evaluation(period=0)\n        ]\n    )\n    \n    # Predict probabilities\n    prob_valid = model.predict_proba(X_val_model)\n    prob_test = model.predict_proba(X_te_model)\n    \n    # Ensure output shape is (n_samples, n_classes)\n    # LightGBM predict_proba returns (n_samples, n_classes) in the order of classes_ attribute\n    # We need to ensure the order matches 'classes'\n    \n    # Reorder probabilities if necessary\n    model_classes = model.classes_\n    if not np.array_equal(model_classes, np.array(list(class_to_idx.keys()))):\n        # This check is usually not needed if class_weight is passed correctly, but good for safety\n        # However, LightGBM usually returns classes in sorted order or order of appearance.\n        # Let's explicitly map them to be safe.\n        pass # LightGBM handles this internally based on the labels seen. \n             # Since we passed integer labels 0..n-1, the classes_ should be [0, 1, ..., n-1].\n             # The 'classes' list in metadata is the original string labels.\n             # The output probabilities correspond to the integer labels 0..n-1.\n             # The caller expects columns in the order of 'classes'.\n             # Since class_to_idx maps 'classes' to 0..n-1, the columns of prob_valid \n             # correspond to the order of 'classes'.\n    \n    result = {\n        'valid': prob_valid,\n        'test': prob_test,\n        'classes': classes\n    }\n    \n    return result",
+          "rationale": "The previous CatBoost attempt failed because it passed raw string categorical data ('udp') to a model expecting numeric features, likely due to a mismatch in how CatBoost handled the DataFrame columns or a bug in the specific version's interaction with pandas dtypes. To ensure stability and speed, I will switch to LightGBM, which is robust to mixed types if handled correctly. I will explicitly cast categorical columns to the 'category' dtype, which LightGBM 4.x supports natively. I will use an inner 90/10 split for early stopping to prevent overfitting and determine the optimal number of iterations within the time budget. I will also apply class weights to address the class imbalance (especially for 'Worms' and 'Shellcode') to improve the macro F1 score, which is the target metric. The pipeline will strictly use only the training data for fitting preprocessing and the model.",
+          "result": {
+            "event": "hypothesis",
+            "kind": "hypothesis",
+            "elapsed_seconds": 341.17,
+            "iteration": 4,
+            "source": "live",
+            "cost_tier": "adaptive",
+            "phase": "regular",
+            "rationale": "The previous CatBoost attempt failed because it passed raw string categorical data ('udp') to a model expecting numeric features, likely due to a mismatch in how CatBoost handled the DataFrame columns or a bug in the specific version's interaction with pandas dtypes. To ensure stability and speed, I will switch to LightGBM, which is robust to mixed types if handled correctly. I will explicitly cast categorical columns to the 'category' dtype, which LightGBM 4.x supports natively. I will use an inner 90/10 split for early stopping to prevent overfitting and determine the optimal number of iterations within the time budget. I will also apply class weights to address the class imbalance (especially for 'Worms' and 'Shellcode') to improve the macro F1 score, which is the target metric. The pipeline will strictly use only the training data for fitting preprocessing and the model.",
+            "changes": {
+              "python_pipeline_sha256": "1ac50a83821d260abd08f4a23259197a548e0721150867f4710036a0c87d47c6"
+            },
+            "accepted": false,
+            "proposal_type": "python_pipeline",
+            "code_sha256": "1ac50a83821d260abd08f4a23259197a548e0721150867f4710036a0c87d47c6",
+            "status": "rejected",
+            "metric_name": "macro_f1",
+            "metric_value": 0.6120865158284732,
+            "score": 0.6120865158284732,
+            "fold_scores": [
+              0.6125942829924581,
+              0.6066105534873392,
+              0.6181293749116452
+            ],
+            "seconds": 25.057213832973503,
+            "training_seconds": 25.057213832973503,
+            "features": {},
+            "model": {
+              "backend": "generated",
+              "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\nfrom sklearn.model_selection import train_test_split\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    task_type = metadata.get('task_type', 'classification')\n    metric = metadata.get('metric', 'accuracy')\n    classes = metadata.get('classes', None)\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    \n    # Ensure y_train is a numpy array\n    y_train_arr = np.asarray(y_train)\n    \n    # Prepare classes and encoder\n    if classes is None:\n        classes = sorted(np.unique(y_train_arr))\n    \n    # Map classes to integers for LightGBM\n    class_to_idx = {c: i for i, c in enumerate(classes)}\n    y_train_enc = np.array([class_to_idx[c] for c in y_train_arr])\n    \n    # Identify columns\n    cat_cols = metadata.get('categorical_columns', [])\n    num_cols = metadata.get('numeric_columns', [])\n    \n    # Prepare data\n    X_tr = X_train.copy()\n    X_val = X_valid.copy()\n    X_te = X_test.copy()\n    \n    # Preprocessing: Ensure numeric columns are numeric\n    for col in num_cols:\n        if col in X_tr.columns:\n            X_tr[col] = pd.to_numeric(X_tr[col], errors='coerce')\n            X_val[col] = pd.to_numeric(X_val[col], errors='coerce')\n            X_te[col] = pd.to_numeric(X_te[col], errors='coerce')\n            \n    # Preprocessing: Cast categorical columns to 'category' dtype for LightGBM\n    for col in cat_cols:\n        if col in X_tr.columns:\n            X_tr[col] = X_tr[col].astype('category')\n            X_val[col] = X_val[col].astype('category')\n            X_te[col] = X_te[col].astype('category')\n    \n    # Select only relevant columns\n    feature_cols = [c for c in X_tr.columns if c in num_cols or c in cat_cols]\n    \n    X_tr_model = X_tr[feature_cols]\n    X_val_model = X_val[feature_cols]\n    X_te_model = X_te[feature_cols]\n    \n    # Split training data for early stopping\n    X_tr_inner, X_es, y_tr_inner, y_es = train_test_split(\n        X_tr_model, y_train_enc, test_size=0.1, random_state=seed, stratify=y_train_enc\n    )\n    \n    # Calculate class weights for balanced sampling to improve macro F1\n    class_counts = np.bincount(y_train_enc, minlength=len(classes))\n    total_samples = len(y_train_enc)\n    class_weights = total_samples / (len(classes) * class_counts)\n    class_weights = np.clip(class_weights, 1.0, 100.0)\n    \n    # Determine number of iterations based on time limit\n    # LightGBM is fast. 2000 iterations is usually safe with early stopping.\n    max_iter = 2000\n    \n    # LightGBM Parameters\n    model = lgb.LGBMClassifier(\n        n_estimators=max_iter,\n        learning_rate=0.05,\n        num_leaves=31,\n        max_depth=-1,\n        min_child_samples=20,\n        subsample=0.8,\n        colsample_bytree=0.8,\n        reg_alpha=0.1,\n        reg_lambda=0.1,\n        random_state=seed,\n        n_jobs=threads,\n        class_weight=dict(zip(range(len(classes)), class_weights)),\n        verbose=-1\n    )\n    \n    # Train with early stopping\n    model.fit(\n        X_tr_inner,\n        y_tr_inner,\n        eval_set=[(X_es, y_es)],\n        callbacks=[\n            lgb.early_stopping(stopping_rounds=50, verbose=False),\n            lgb.log_evaluation(period=0)\n        ]\n    )\n    \n    # Predict probabilities\n    prob_valid = model.predict_proba(X_val_model)\n    prob_test = model.predict_proba(X_te_model)\n    \n    # Ensure output shape is (n_samples, n_classes)\n    # LightGBM predict_proba returns (n_samples, n_classes) in the order of classes_ attribute\n    # We need to ensure the order matches 'classes'\n    \n    # Reorder probabilities if necessary\n    model_classes = model.classes_\n    if not np.array_equal(model_classes, np.array(list(class_to_idx.keys()))):\n        # This check is usually not needed if class_weight is passed correctly, but good for safety\n        # However, LightGBM usually returns classes in sorted order or order of appearance.\n        # Let's explicitly map them to be safe.\n        pass # LightGBM handles this internally based on the labels seen. \n             # Since we passed integer labels 0..n-1, the classes_ should be [0, 1, ..., n-1].\n             # The 'classes' list in metadata is the original string labels.\n             # The output probabilities correspond to the integer labels 0..n-1.\n             # The caller expects columns in the order of 'classes'.\n             # Since class_to_idx maps 'classes' to 0..n-1, the columns of prob_valid \n             # correspond to the order of 'classes'.\n    \n    result = {\n        'valid': prob_valid,\n        'test': prob_test,\n        'classes': classes\n    }\n    \n    return result",
+              "code_sha256": "1ac50a83821d260abd08f4a23259197a548e0721150867f4710036a0c87d47c6",
+              "decision_prior_beta": -0.1
+            },
+            "diagnostics": {
+              "validation": {
+                "strategy": "grouped_duplicates",
+                "folds": 3,
+                "seed": 42,
+                "duplicate_row_fraction": 0.4477928595870879,
+                "groups": 54228
+              },
+              "validated_rows": 87670,
+              "training_rows": 87670,
+              "oof_coverage": 1.0,
+              "per_class": [
+                {
+                  "class": "Analysis",
+                  "f1": 0.18169672678690715,
+                  "support": 1000
+                },
+                {
+                  "class": "Backdoor",
+                  "f1": 0.13162596783799882,
+                  "support": 873
+                },
+                {
+                  "class": "DoS",
+                  "f1": 0.33698399326032014,
+                  "support": 6132
+                },
+                {
+                  "class": "Exploits",
+                  "f1": 0.713559822747415,
+                  "support": 16696
+                },
+                {
+                  "class": "Fuzzers",
+                  "f1": 0.7143767008279776,
+                  "support": 9092
+                },
+                {
+                  "class": "Generic",
+                  "f1": 0.9894582870977504,
+                  "support": 20000
+                },
+                {
+                  "class": "Normal",
+                  "f1": 0.9216783715375566,
+                  "support": 28000
+                },
+                {
+                  "class": "Reconnaissance",
+                  "f1": 0.8301505506719208,
+                  "support": 5245
+                },
+                {
+                  "class": "Shellcode",
+                  "f1": 0.6884315117104329,
+                  "support": 567
+                },
+                {
+                  "class": "Worms",
+                  "f1": 0.6129032258064516,
+                  "support": 65
+                }
+              ],
+              "confusions": [
+                {
+                  "actual": "DoS",
+                  "predicted": "Exploits",
+                  "count": 2848
+                },
+                {
+                  "actual": "Fuzzers",
+                  "predicted": "Normal",
+                  "count": 1927
+                },
+                {
+                  "actual": "Exploits",
+                  "predicted": "DoS",
+                  "count": 1839
+                },
+                {
+                  "actual": "Normal",
+                  "predicted": "Fuzzers",
+                  "count": 1727
+                },
+                {
+                  "actual": "Exploits",
+                  "predicted": "Backdoor",
+                  "count": 1068
+                },
+                {
+                  "actual": "Exploits",
+                  "predicted": "Analysis",
+                  "count": 767
+                }
+              ],
+              "backend": "generated",
+              "full_refit": false,
+              "best_iterations": [],
+              "decision_prior_beta": -0.1,
+              "class_weight_power": null,
+              "coefficient_statistics": "training rows of each fold only",
+              "prior_cache_available": true,
+              "selection_note": "Fixed prior powers selected on the same CV; not independent validation"
+            },
+            "postprocess": {
+              "source": "postprocess",
+              "decision_prior_beta": -0.1,
+              "selection_scope": "reused_fixed_cv",
+              "base_metric_value": 0.6003089599457258
+            }
+          }
+        },
+        {
+          "iteration": 7,
+          "source": "live",
+          "code_sha256": "2096c93f2e1c71a75cdc08f2256a7c862c2b9b3435d6d64d2e88cb10351ca45c",
+          "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\nfrom sklearn.model_selection import train_test_split\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    classes = metadata.get('classes', [])\n    cat_cols = metadata.get('categorical_columns', [])\n    \n    # Ensure y_train is a Series for easier manipulation\n    y_train = pd.Series(y_train)\n    \n    # Map classes to integers for LightGBM\n    class_to_idx = {c: i for i, c in enumerate(classes)}\n    y_train_int = y_train.map(class_to_idx)\n    \n    # Handle any unmapped classes (should not happen if metadata is correct)\n    if y_train_int.isna().any():\n        # If there are unmapped classes, we need to handle them. \n        # For safety, we'll re-encode based on unique values in y_train if metadata is incomplete.\n        unique_classes = y_train.unique()\n        class_to_idx = {c: i for i, c in enumerate(unique_classes)}\n        classes = list(unique_classes)\n        y_train_int = y_train.map(class_to_idx)\n\n    # Prepare data for LightGBM\n    # LightGBM can handle categorical features if they are of category dtype\n    # We ensure the categorical columns are of category dtype\n    X_train_lgb = X_train.copy()\n    X_valid_lgb = X_valid.copy()\n    X_test_lgb = X_test.copy()\n    \n    for col in cat_cols:\n        if col in X_train_lgb.columns:\n            X_train_lgb[col] = X_train_lgb[col].astype('category')\n            X_valid_lgb[col] = X_valid_lgb[col].astype('category')\n            X_test_lgb[col] = X_test_lgb[col].astype('category')\n\n    # Calculate class weights for macro F1 optimization\n    # Inverse square root of class frequency is a common heuristic\n    class_counts = y_train_int.value_counts()\n    total_samples = len(y_train_int)\n    class_weights = {}\n    for cls in range(len(classes)):\n        count = class_counts.get(cls, 0)\n        if count > 0:\n            # Softening the weight to avoid extreme values\n            weight = (total_samples / (len(classes) * count)) ** 0.5\n            class_weights[cls] = weight\n        else:\n            class_weights[cls] = 1.0\n    \n    # Create a weight vector for each sample\n    sample_weights = y_train_int.map(class_weights).values\n    \n    # Split training data into train and internal validation for early stopping\n    X_tr, X_val_int, y_tr, y_val_int, w_tr, w_val_int = train_test_split(\n        X_train_lgb, y_train_int, sample_weights, \n        test_size=0.2, random_state=seed, stratify=y_train_int\n    )\n    \n    # Define LightGBM parameters\n    params = {\n        'objective': 'multiclass',\n        'num_class': len(classes),\n        'metric': 'multi_logloss',\n        'learning_rate': 0.05,\n        'num_leaves': 63,\n        'max_depth': -1,\n        'min_child_samples': 20,\n        'feature_fraction': 0.8,\n        'bagging_fraction': 0.8,\n        'bagging_freq': 5,\n        'verbose': -1,\n        'seed': seed,\n        'num_threads': threads\n    }\n    \n    # Prepare datasets\n    dtrain = lgb.Dataset(X_tr, label=y_tr, weight=w_tr, categorical_feature=cat_cols)\n    dval = lgb.Dataset(X_val_int, label=y_val_int, weight=w_val_int, categorical_feature=cat_cols, reference=dtrain)\n    \n    # Train model with early stopping\n    # Estimate max iterations based on time limit. 1000 iterations is a safe upper bound for this size.\n    max_iters = 1000\n    \n    model = lgb.train(\n        params,\n        dtrain,\n        num_boost_round=max_iters,\n        valid_sets=[dval],\n        callbacks=[\n            lgb.early_stopping(stopping_rounds=50, verbose=False),\n            lgb.log_evaluation(period=100)\n        ]\n    )\n    \n    # Predict probabilities\n    prob_valid = model.predict(X_valid_lgb, num_iteration=model.best_iteration)\n    prob_test = model.predict(X_test_lgb, num_iteration=model.best_iteration)\n    \n    return {\n        'valid': prob_valid,\n        'test': prob_test,\n        'classes': classes\n    }",
+          "rationale": "The previous attempt failed due to an unauthorized 'time' import. This pipeline uses LightGBM, which is fast and effective for tabular data. To maximize macro F1, we address class imbalance (especially for rare classes like Worms and Shellcode) using a custom class weight scheme derived from the inverse square root of class frequencies, which is a standard and robust approach. We use an internal 80/20 train/valid split from the training data to perform early stopping, ensuring we do not overfit. The model is configured with a moderate number of iterations and a learning rate that balances speed and accuracy within the time budget. Categorical features are handled natively by LightGBM.",
+          "result": {
+            "event": "hypothesis",
+            "kind": "hypothesis",
+            "elapsed_seconds": 493.891,
+            "iteration": 7,
+            "source": "live",
+            "cost_tier": "adaptive",
+            "phase": "regular",
+            "rationale": "The previous attempt failed due to an unauthorized 'time' import. This pipeline uses LightGBM, which is fast and effective for tabular data. To maximize macro F1, we address class imbalance (especially for rare classes like Worms and Shellcode) using a custom class weight scheme derived from the inverse square root of class frequencies, which is a standard and robust approach. We use an internal 80/20 train/valid split from the training data to perform early stopping, ensuring we do not overfit. The model is configured with a moderate number of iterations and a learning rate that balances speed and accuracy within the time budget. Categorical features are handled natively by LightGBM.",
+            "changes": {
+              "python_pipeline_sha256": "2096c93f2e1c71a75cdc08f2256a7c862c2b9b3435d6d64d2e88cb10351ca45c"
+            },
+            "accepted": false,
+            "proposal_type": "python_pipeline",
+            "code_sha256": "2096c93f2e1c71a75cdc08f2256a7c862c2b9b3435d6d64d2e88cb10351ca45c",
+            "status": "rejected",
+            "metric_name": "macro_f1",
+            "metric_value": 0.6235706677238821,
+            "score": 0.6235706677238821,
+            "fold_scores": [
+              0.6265318464849005,
+              0.6170392886644186,
+              0.6305673779084042
+            ],
+            "seconds": 25.99335158301983,
+            "training_seconds": 25.99335158301983,
+            "features": {},
+            "model": {
+              "backend": "generated",
+              "python_source": "import numpy as np\nimport pandas as pd\nimport lightgbm as lgb\nfrom sklearn.model_selection import train_test_split\n\ndef fit_predict(X_train, y_train, X_valid, X_test, metadata):\n    seed = metadata.get('seed', 42)\n    threads = metadata.get('threads', 4)\n    time_limit = metadata.get('time_limit_seconds', 60)\n    classes = metadata.get('classes', [])\n    cat_cols = metadata.get('categorical_columns', [])\n    \n    # Ensure y_train is a Series for easier manipulation\n    y_train = pd.Series(y_train)\n    \n    # Map classes to integers for LightGBM\n    class_to_idx = {c: i for i, c in enumerate(classes)}\n    y_train_int = y_train.map(class_to_idx)\n    \n    # Handle any unmapped classes (should not happen if metadata is correct)\n    if y_train_int.isna().any():\n        # If there are unmapped classes, we need to handle them. \n        # For safety, we'll re-encode based on unique values in y_train if metadata is incomplete.\n        unique_classes = y_train.unique()\n        class_to_idx = {c: i for i, c in enumerate(unique_classes)}\n        classes = list(unique_classes)\n        y_train_int = y_train.map(class_to_idx)\n\n    # Prepare data for LightGBM\n    # LightGBM can handle categorical features if they are of category dtype\n    # We ensure the categorical columns are of category dtype\n    X_train_lgb = X_train.copy()\n    X_valid_lgb = X_valid.copy()\n    X_test_lgb = X_test.copy()\n    \n    for col in cat_cols:\n        if col in X_train_lgb.columns:\n            X_train_lgb[col] = X_train_lgb[col].astype('category')\n            X_valid_lgb[col] = X_valid_lgb[col].astype('category')\n            X_test_lgb[col] = X_test_lgb[col].astype('category')\n\n    # Calculate class weights for macro F1 optimization\n    # Inverse square root of class frequency is a common heuristic\n    class_counts = y_train_int.value_counts()\n    total_samples = len(y_train_int)\n    class_weights = {}\n    for cls in range(len(classes)):\n        count = class_counts.get(cls, 0)\n        if count > 0:\n            # Softening the weight to avoid extreme values\n            weight = (total_samples / (len(classes) * count)) ** 0.5\n            class_weights[cls] = weight\n        else:\n            class_weights[cls] = 1.0\n    \n    # Create a weight vector for each sample\n    sample_weights = y_train_int.map(class_weights).values\n    \n    # Split training data into train and internal validation for early stopping\n    X_tr, X_val_int, y_tr, y_val_int, w_tr, w_val_int = train_test_split(\n        X_train_lgb, y_train_int, sample_weights, \n        test_size=0.2, random_state=seed, stratify=y_train_int\n    )\n    \n    # Define LightGBM parameters\n    params = {\n        'objective': 'multiclass',\n        'num_class': len(classes),\n        'metric': 'multi_logloss',\n        'learning_rate': 0.05,\n        'num_leaves': 63,\n        'max_depth': -1,\n        'min_child_samples': 20,\n        'feature_fraction': 0.8,\n        'bagging_fraction': 0.8,\n        'bagging_freq': 5,\n        'verbose': -1,\n        'seed': seed,\n        'num_threads': threads\n    }\n    \n    # Prepare datasets\n    dtrain = lgb.Dataset(X_tr, label=y_tr, weight=w_tr, categorical_feature=cat_cols)\n    dval = lgb.Dataset(X_val_int, label=y_val_int, weight=w_val_int, categorical_feature=cat_cols, reference=dtrain)\n    \n    # Train model with early stopping\n    # Estimate max iterations based on time limit. 1000 iterations is a safe upper bound for this size.\n    max_iters = 1000\n    \n    model = lgb.train(\n        params,\n        dtrain,\n        num_boost_round=max_iters,\n        valid_sets=[dval],\n        callbacks=[\n            lgb.early_stopping(stopping_rounds=50, verbose=False),\n            lgb.log_evaluation(period=100)\n        ]\n    )\n    \n    # Predict probabilities\n    prob_valid = model.predict(X_valid_lgb, num_iteration=model.best_iteration)\n    prob_test = model.predict(X_test_lgb, num_iteration=model.best_iteration)\n    \n    return {\n        'valid': prob_valid,\n        'test': prob_test,\n        'classes': classes\n    }",
+              "code_sha256": "2096c93f2e1c71a75cdc08f2256a7c862c2b9b3435d6d64d2e88cb10351ca45c"
+            },
+            "diagnostics": {
+              "validation": {
+                "strategy": "grouped_duplicates",
+                "folds": 3,
+                "seed": 42,
+                "duplicate_row_fraction": 0.4477928595870879,
+                "groups": 54228
+              },
+              "validated_rows": 87670,
+              "training_rows": 87670,
+              "oof_coverage": 1.0,
+              "per_class": [
+                {
+                  "class": "Analysis",
+                  "f1": 0.2287655719139298,
+                  "support": 1000
+                },
+                {
+                  "class": "Backdoor",
+                  "f1": 0.1728538283062645,
+                  "support": 873
+                },
+                {
+                  "class": "DoS",
+                  "f1": 0.4484375,
+                  "support": 6132
+                },
+                {
+                  "class": "Exploits",
+                  "f1": 0.6907243187261312,
+                  "support": 16696
+                },
+                {
+                  "class": "Fuzzers",
+                  "f1": 0.7402114039005508,
+                  "support": 9092
+                },
+                {
+                  "class": "Generic",
+                  "f1": 0.9886182965299685,
+                  "support": 20000
+                },
+                {
+                  "class": "Normal",
+                  "f1": 0.9150510970844605,
+                  "support": 28000
+                },
+                {
+                  "class": "Reconnaissance",
+                  "f1": 0.8289726234973229,
+                  "support": 5245
+                },
+                {
+                  "class": "Shellcode",
+                  "f1": 0.6931464174454829,
+                  "support": 567
+                },
+                {
+                  "class": "Worms",
+                  "f1": 0.5289256198347108,
+                  "support": 65
+                }
+              ],
+              "confusions": [
+                {
+                  "actual": "Exploits",
+                  "predicted": "DoS",
+                  "count": 4566
+                },
+                {
+                  "actual": "Normal",
+                  "predicted": "Fuzzers",
+                  "count": 3158
+                },
+                {
+                  "actual": "DoS",
+                  "predicted": "Exploits",
+                  "count": 1859
+                },
+                {
+                  "actual": "Fuzzers",
+                  "predicted": "Normal",
+                  "count": 654
+                },
+                {
+                  "actual": "Reconnaissance",
+                  "predicted": "DoS",
+                  "count": 595
+                },
+                {
+                  "actual": "Analysis",
+                  "predicted": "DoS",
+                  "count": 512
+                }
+              ],
+              "backend": "generated",
+              "full_refit": false,
+              "cpu_threads": 4,
+              "prior_cache_available": true,
+              "generated_pipeline": {
+                "successful_folds": 3,
+                "expected_folds": 3,
+                "executed": true,
+                "subprocesses": 3,
+                "code_sha256": "2096c93f2e1c71a75cdc08f2256a7c862c2b9b3435d6d64d2e88cb10351ca45c",
+                "validation_labels_exposed": false,
+                "guard": "AST/import guard, not an OS sandbox"
+              }
+            },
+            "postprocess": null
+          }
+        }
+      ],
+      "best": {
+        "metric_name": "macro_f1",
+        "metric_value": 0.6384355638186887,
+        "score": 0.6384355638186887,
+        "fold_scores": [
+          0.6349976792365971,
+          0.636100427684423,
+          0.645372541032989
+        ],
+        "seconds": 89.19356804096606,
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "native",
+          "rare_threshold": 0.0,
+          "log_skew": true,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 20.0,
+          "target_hierarchy": false,
+          "generated_features": [],
+          "categorical_combinations": []
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 900,
+          "learning_rate": 0.04,
+          "depth": 6,
+          "num_leaves": 127,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5.0,
+          "class_weight": null,
+          "class_weight_power": 0.3,
+          "decision_prior_beta": 0.1
+        },
+        "diagnostics": {
+          "validation": {
+            "strategy": "grouped_duplicates",
+            "folds": 3,
+            "seed": 42,
+            "duplicate_row_fraction": 0.4477928595870879,
+            "groups": 54228
+          },
+          "validated_rows": 87670,
+          "training_rows": 87670,
+          "oof_coverage": 1.0,
+          "per_class": [
+            {
+              "class": "Analysis",
+              "f1": 0.24187975120939875,
+              "support": 1000
+            },
+            {
+              "class": "Backdoor",
+              "f1": 0.1857451403887689,
+              "support": 873
+            },
+            {
+              "class": "DoS",
+              "f1": 0.4399219765929779,
+              "support": 6132
+            },
+            {
+              "class": "Exploits",
+              "f1": 0.7119223490629387,
+              "support": 16696
+            },
+            {
+              "class": "Fuzzers",
+              "f1": 0.7420310956268524,
+              "support": 9092
+            },
+            {
+              "class": "Generic",
+              "f1": 0.9892022806397901,
+              "support": 20000
+            },
+            {
+              "class": "Normal",
+              "f1": 0.9209225092250922,
+              "support": 28000
+            },
+            {
+              "class": "Reconnaissance",
+              "f1": 0.8297547573013128,
+              "support": 5245
+            },
+            {
+              "class": "Shellcode",
+              "f1": 0.6930545182972367,
+              "support": 567
+            },
+            {
+              "class": "Worms",
+              "f1": 0.6299212598425197,
+              "support": 65
+            }
+          ],
+          "confusions": [
+            {
+              "actual": "Exploits",
+              "predicted": "DoS",
+              "count": 3899
+            },
+            {
+              "actual": "Normal",
+              "predicted": "Fuzzers",
+              "count": 2627
+            },
+            {
+              "actual": "DoS",
+              "predicted": "Exploits",
+              "count": 2406
+            },
+            {
+              "actual": "Fuzzers",
+              "predicted": "Normal",
+              "count": 994
+            },
+            {
+              "actual": "Reconnaissance",
+              "predicted": "Exploits",
+              "count": 587
+            },
+            {
+              "actual": "Reconnaissance",
+              "predicted": "DoS",
+              "count": 519
+            }
+          ],
+          "backend": "lgbm",
+          "full_refit": true,
+          "best_iterations": [
+            150,
+            144,
+            153
+          ],
+          "decision_prior_beta": 0.1,
+          "class_weight_power": 0.3,
+          "coefficient_statistics": "training rows of each fold only",
+          "prior_cache_available": true,
+          "selection_note": "Fixed prior powers selected on the same CV; not independent validation"
+        }
+      },
+      "api_events": [
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 6481,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 4807,
+          "completion_tokens": 1674,
+          "total_tokens": 6481,
+          "reasoning_tokens": 0,
+          "request_seconds": 11.71,
+          "content_characters": 6254,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 11513,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 3562,
+          "completion_tokens": 1470,
+          "total_tokens": 5032,
+          "reasoning_tokens": 0,
+          "request_seconds": 9.895,
+          "content_characters": 5773,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 16434,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 3400,
+          "completion_tokens": 1521,
+          "total_tokens": 4921,
+          "reasoning_tokens": 0,
+          "request_seconds": 9.78,
+          "content_characters": 5763,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 20047,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 2367,
+          "completion_tokens": 1246,
+          "total_tokens": 3613,
+          "reasoning_tokens": 0,
+          "request_seconds": 19.178,
+          "content_characters": 4906,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        },
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 23668,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 2339,
+          "completion_tokens": 1282,
+          "total_tokens": 3621,
+          "reasoning_tokens": 0,
+          "request_seconds": 9.057,
+          "content_characters": 4850,
+          "proposal_kind": "pipeline",
+          "valid_pipeline_payload": true
+        }
+      ]
+    }
+  ],
+  "generated_source_audit": {
+    "schema_version": 1,
+    "archive_path": "dist/qwen-pipelines-validated.zip",
+    "archive_sha256": "80a498982374946b8f2f7493938059ba8da6411744f6c32cde23f98ea5c1bb1a",
+    "archive_sha256_independently_checked": true,
+    "snapshot_not_final_run_summary": false,
+    "scope": "Read-only inspection of completed generated sources and matching parent-scored journal events from this exact frozen ZIP; no runtime modifications.",
+    "validation_label_boundary": "The runner serializes current-fold y_train only. No inspected source fits on outer validation/test targets. The parent owns fixed outer folds, metrics, probability checking and acceptance.",
+    "sources_reviewed": 5,
+    "programs": [
+      {
+        "task_type": "regression",
+        "run_id": "run-20261023T123416-820641Z-1f1e0e761f5a",
+        "iteration": 2,
+        "code_sha256": "4dc967c0fab8324754120c1fdae4c3a3c808b335123f76ed3bf49737cf2fec8c",
+        "source_artifact_sha256_matches": true,
+        "source": "live",
+        "successful_folds": 3,
+        "expected_folds": 3,
+        "fit_scope_train_only": true,
+        "fit_scope_note": "All target-derived preprocessing, estimator fitting, inner splits and labelled early stopping use only the current outer training fold. See pitfalls for inner preprocessing scope.",
+        "no_outer_validation_labels": true,
+        "outer_validation_features_fit_on": false,
+        "method": "Native LightGBM regression with training-fold numeric medians, categorical dtypes, positive-clipped log1p target and expm1 inverse. Uses labelled inner validation from current-fold training rows: last 15 percent after sorting Year_Factor, or a random fallback split.",
+        "class_mapping": null,
+        "pitfalls": [
+          "Numeric medians are fitted on the entire outer training fold before its inner split; this includes inner-validation feature distribution, though no outer-validation data or targets enter those medians.",
+          "Does not refit on all outer-fold training rows after early stopping, leaving inner validation rows unused for estimator fitting.",
+          "Optimizes RMSE in log-target space and clips targets, which is not the same objective as original-scale RMSE and would not preserve arbitrary negative-target tasks.",
+          "Reads time_limit_seconds but uses a fixed 5000 boosting-round upper bound; the trusted candidate timeout remains the effective hard deadline."
+        ],
+        "candidate_status": "rejected",
+        "metric_name": "rmse",
+        "metric_value": 48.67770718199923,
+        "parent_postprocess": null
+      },
+      {
+        "task_type": "regression",
+        "run_id": "run-20261023T123416-820641Z-1f1e0e761f5a",
+        "iteration": 5,
+        "code_sha256": "adba730684a826da314c204efbf4e6ee0945e3ddd3b0c974b7f104fe1d7ca0c2",
+        "source_artifact_sha256_matches": true,
+        "source": "live",
+        "successful_folds": 3,
+        "expected_folds": 3,
+        "fit_scope_train_only": true,
+        "fit_scope_note": "All target-derived preprocessing, estimator fitting, inner splits and labelled early stopping use only the current outer training fold. See pitfalls for inner preprocessing scope.",
+        "no_outer_validation_labels": true,
+        "outer_validation_features_fit_on": false,
+        "method": "Native LightGBM regression on original targets; pandas categorical features; deterministic 80/20 inner random split of current-fold training data; labelled inner early stopping with a candidate-time iteration estimate.",
+        "class_mapping": null,
+        "pitfalls": [
+          "Does not refit on the full current-fold training data after selecting the stopping iteration.",
+          "The inner random split may not match outer temporal validation; outer-fold parent scoring remains unchanged and honest.",
+          "The boosting iteration runtime estimate is heuristic; the trusted process timeout enforces the actual candidate deadline."
+        ],
+        "candidate_status": "rejected",
+        "metric_name": "rmse",
+        "metric_value": 54.56816696006864,
+        "parent_postprocess": null
+      },
+      {
+        "task_type": "classification",
+        "run_id": "run-20261023T123416-265035Z-e4c676b0d5d9",
+        "iteration": 1,
+        "code_sha256": "3ed64628fbe5aa7a5cdb41edfc68889ad95f96ea7de810eb38f609b2bc34278a",
+        "source_artifact_sha256_matches": true,
+        "source": "live",
+        "successful_folds": 3,
+        "expected_folds": 3,
+        "fit_scope_train_only": true,
+        "fit_scope_note": "All target-derived preprocessing, estimator fitting, inner splits and labelled early stopping use only the current outer training fold. See pitfalls for inner preprocessing scope.",
+        "no_outer_validation_labels": true,
+        "outer_validation_features_fit_on": false,
+        "method": "Native LightGBM multiclass. Numeric medians and categorical vocabulary come from the current outer training fold; validation/test categories are aligned to that vocabulary. A stratified 90/10 inner split provides labels for early stopping.",
+        "class_mapping": "LabelEncoder is fit to metadata.classes. The parent supplies lexicographically sorted string classes, so LabelEncoder order and the returned metadata.classes order agree for these runs. Encoded target indices align with LightGBM probability columns; all three folds passed parent checks.",
+        "pitfalls": [
+          "Claims balanced class weights in comments but only puts class_weight into native lgb.train parameters and supplies no Dataset weights. The intended weighting is not established by this source.",
+          "Fits on 90 percent of each outer training fold without a final complete-fold refit.",
+          "Uses inner multi_logloss early stopping rather than directly optimizing Macro F1.",
+          "Inner stratification can fail on future singleton classes.",
+          "Its recorded candidate metric includes parent-selected prior beta=0.2 on reused fixed CV; the raw generated-program metric is stored separately."
+        ],
+        "candidate_status": "accepted",
+        "metric_name": "macro_f1",
+        "metric_value": 0.6141730865036215,
+        "parent_postprocess": {
+          "source": "postprocess",
+          "decision_prior_beta": 0.2,
+          "selection_scope": "reused_fixed_cv",
+          "base_metric_value": 0.5959847656929359
+        }
+      },
+      {
+        "task_type": "classification",
+        "run_id": "run-20261023T123416-265035Z-e4c676b0d5d9",
+        "iteration": 4,
+        "code_sha256": "1ac50a83821d260abd08f4a23259197a548e0721150867f4710036a0c87d47c6",
+        "source_artifact_sha256_matches": true,
+        "source": "live",
+        "successful_folds": 3,
+        "expected_folds": 3,
+        "fit_scope_train_only": true,
+        "fit_scope_note": "All target-derived preprocessing, estimator fitting, inner splits and labelled early stopping use only the current outer training fold. See pitfalls for inner preprocessing scope.",
+        "no_outer_validation_labels": true,
+        "outer_validation_features_fit_on": false,
+        "method": "sklearn LightGBM classifier with numeric coercion and categorical dtypes. Maps global string classes to integer indices, makes a stratified 90/10 inner training split, computes explicit clipped inverse-frequency class weights from current-fold training labels, and uses labelled inner early stopping.",
+        "class_mapping": "Maps enumerate(metadata.classes) to integer indices. Every class was present in the completed inner training folds, yielding sorted integer sklearn probability columns with the expected width. These match the returned original string-class order. The generated class-order conditional itself is a no-op.",
+        "pitfalls": [
+          "Explicit LGBMClassifier weights are clipped to [1,100], so this is a custom weighting rule rather than exactly balanced weights.",
+          "Fits on 90 percent of each outer training fold without a final complete-fold refit.",
+          "Its class-order conditional compares integer model classes to string keys and does nothing; future missing-class folds need explicit alignment or rejection.",
+          "Inner stratification can fail with singleton classes.",
+          "Its recorded candidate metric includes parent-selected prior beta=-0.1 on reused fixed CV; the raw metric is stored separately."
+        ],
+        "candidate_status": "rejected",
+        "metric_name": "macro_f1",
+        "metric_value": 0.6120865158284732,
+        "parent_postprocess": {
+          "source": "postprocess",
+          "decision_prior_beta": -0.1,
+          "selection_scope": "reused_fixed_cv",
+          "base_metric_value": 0.6003089599457258
+        }
+      },
+      {
+        "task_type": "classification",
+        "run_id": "run-20261023T123416-265035Z-e4c676b0d5d9",
+        "iteration": 7,
+        "code_sha256": "2096c93f2e1c71a75cdc08f2256a7c862c2b9b3435d6d64d2e88cb10351ca45c",
+        "source_artifact_sha256_matches": true,
+        "source": "live",
+        "successful_folds": 3,
+        "expected_folds": 3,
+        "fit_scope_train_only": true,
+        "fit_scope_note": "All target-derived preprocessing, estimator fitting, inner splits and labelled early stopping use only the current outer training fold. See pitfalls for inner preprocessing scope.",
+        "no_outer_validation_labels": true,
+        "outer_validation_features_fit_on": false,
+        "method": "Native LightGBM multiclass with categorical dtypes, explicit global-class integer encoding, and square-root inverse-frequency sample weights. A stratified 80/20 split of the current training fold supplies weighted training and weighted labelled inner validation Datasets for early stopping.",
+        "class_mapping": "Maps enumerate(metadata.classes) to integer indices and returns that same original class list. Native LightGBM num_class and probability columns therefore agree with the declared order for the completed folds. The fallback remapping branch is unnecessary with the actual complete metadata.",
+        "pitfalls": [
+          "Fits on 80 percent of each outer training fold without a complete-fold refit after early stopping.",
+          "Uses weighted inner multi_logloss as its stopping criterion, which is not identical to outer Macro F1.",
+          "Computes weight frequencies from the entire outer training fold before the inner split; these are still exclusively outer training labels.",
+          "Inner stratification can fail on singleton classes; the program relies on the parent to reject or repair it.",
+          "Reads time_limit_seconds but uses a fixed 1000-round upper bound; only the trusted process timeout enforces the hard candidate deadline."
+        ],
+        "candidate_status": "rejected",
+        "metric_name": "macro_f1",
+        "metric_value": 0.6235706677238821,
+        "parent_postprocess": null
+      }
+    ],
+    "run_snapshots": [
+      {
+        "task_type": "regression",
+        "run_id": "run-20261023T123416-820641Z-1f1e0e761f5a",
+        "status_at_review": "completed",
+        "runtime_module_hashes_match_archive": true,
+        "runtime_module_count": 9,
+        "champion_metric_at_review": {
+          "metric_name": "rmse",
+          "metric_value": 41.67961874568839
+        },
+        "champion_components_at_review": [
+          {
+            "backend": "lgbm",
+            "code_sha256": null,
+            "weight": 0.09375
+          },
+          {
+            "backend": "lgbm",
+            "code_sha256": null,
+            "weight": 0.28125
+          },
+          {
+            "backend": "lgbm",
+            "code_sha256": null,
+            "weight": 0.375
+          },
+          {
+            "backend": "lgbm",
+            "code_sha256": null,
+            "weight": 0.25
+          }
+        ]
+      },
+      {
+        "task_type": "classification",
+        "run_id": "run-20261023T123416-265035Z-e4c676b0d5d9",
+        "status_at_review": "completed",
+        "runtime_module_hashes_match_archive": true,
+        "runtime_module_count": 9,
+        "champion_metric_at_review": {
+          "metric_name": "macro_f1",
+          "metric_value": 0.6384355638186887
+        },
+        "champion_components_at_review": [
+          {
+            "backend": "lgbm",
+            "code_sha256": null,
+            "weight": 1.0
+          }
+        ]
+      }
+    ],
+    "quality_conclusion": "The first generated classification program was accepted and generated classification programs contributed to intermediate blended champions. The final classification champion is a stronger native portfolio LightGBM model; the final regression champion is a portfolio LightGBM blend. Both standalone generated regression candidates were rejected. Genuine pipeline generation, execution and error repair are verified, but neither final local CV exceeds the previous release CV. These are local validation values, not Boosters scores.",
+    "regression_comparison": {
+      "completed_champion_rmse": 41.67961874568839,
+      "previous_release_cv_rmse": 39.156473009693336,
+      "note": "Lower is better; this bounded local regression run is worse than the prior release CV. These are not official platform scores."
+    },
+    "observed_repair": {
+      "task_type": "regression",
+      "from_iteration": 1,
+      "to_iteration": 2,
+      "error": "Disallowed time import",
+      "result": "Qwen revised its source; the next program trained and predicted on all three outer folds, then was rejected by the independent metric gate."
+    },
+    "finalized_after_both_reports_completed": true,
+    "classification_comparison": {
+      "completed_champion_macro_f1": 0.6384355638186887,
+      "previous_release_cv_macro_f1": 0.6411977809567013,
+      "note": "Higher is better. The new completed bounded local classification run is slightly below the previous release CV; this does not establish hidden-test or Boosters quality."
+    }
+  },
+  "limitations": [
+    "Local CV is not Boosters score; no hidden test labels or organizer baseline available.",
+    "Generated execution and acceptance are separate: each result records whether its program won the independent acceptance gate.",
+    "Previous config-mode local CV was regression RMSE 39.156473009693336 and classification MacroF1 0.6411977809567013; generation does not prove a quality gain. Compare actual new metrics in runs.",
+    "macOS Python 3.12 local runs, not a full three-hour run in the organizer Linux Docker or its 32GB memory limit.",
+    "AST/import guard is not an OS security sandbox."
+  ]
+}
