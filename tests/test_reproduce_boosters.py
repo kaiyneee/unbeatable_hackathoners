@@ -1,6 +1,7 @@
 """Platform launch evidence must not silently inherit developer configuration."""
 import hashlib
 import json
+import os
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -55,6 +56,8 @@ def test_container_runs_existing_image_with_cpu_ram_caps_without_key_in_argv(tmp
     assert "HOME=/work/.runtime-home" in command
     assert "TMPDIR=/work/.runtime-tmp" in command
     assert "--workdir=/work" in command
+    if os.name == "posix":
+        assert command[command.index("--user") + 1] == f"{os.getuid()}:{os.getgid()}"
     smaller = repro.docker_command("local-only-image", tmp_path, environment,
                                    context="colima-boosters-repro", memory_gib=8)
     assert smaller[:4] == ["docker", "--context", "colima-boosters-repro", "run"]
@@ -100,9 +103,11 @@ def test_reproduction_gaps_never_claim_mac_recreates_linux_or_hidden_score():
     assert any("hidden scoring" in gap for gap in gaps)
 
 
-@pytest.mark.parametrize("corrupt_source,corrupt_csv", [(False, False), (True, False), (False, True)])
+@pytest.mark.parametrize("corrupt_source,corrupt_csv,redaction_failure", [
+    (False, False, None), (True, False, None), (False, True, None),
+    (False, False, "read"), (False, False, "write")])
 def test_exact_task_cwd_launch_independently_checks_zip_modules_csv_and_secret_redaction(
-        tmp_path, monkeypatch, corrupt_source, corrupt_csv):
+        tmp_path, monkeypatch, corrupt_source, corrupt_csv, redaction_failure):
     source = tmp_path / "source"
     source.mkdir()
     (source / "task.md").write_text("RMSE regression: predict target")
@@ -137,24 +142,53 @@ def test_exact_task_cwd_launch_independently_checks_zip_modules_csv_and_secret_r
                   "accidental_echo": PROVIDER["OPENAI_API_KEY"]}
         (artifacts / "report.json").write_text(json.dumps(report))
         log_path.write_text("accidental echo " + PROVIDER["OPENAI_API_KEY"])
+        captured["execution_ready"] = True
         return {"exit_code": 0, "timed_out": False, "wall_seconds": 1}
 
     monkeypatch.setattr(repro, "runtime_preflight", preflight)
     monkeypatch.setattr(repro, "_supervise", execute)
     output = tmp_path / "run"
+    blocked = output / "platform-task" / "run_artifacts" / "report.json"
+    original_read, original_write = Path.read_text, Path.write_text
+
+    def deny_read(path, *args, **kwargs):
+        if captured.get("execution_ready") and path == blocked and redaction_failure == "read":
+            raise PermissionError("unsafe exception text " + PROVIDER["OPENAI_API_KEY"])
+        return original_read(path, *args, **kwargs)
+
+    def deny_write(path, *args, **kwargs):
+        if captured.get("execution_ready") and path == blocked and redaction_failure == "write":
+            raise PermissionError("unsafe exception text " + PROVIDER["OPENAI_API_KEY"])
+        return original_write(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", deny_read)
+    monkeypatch.setattr(Path, "write_text", deny_write)
     result = repro.reproduce(source / "task.md", archive, output, Path("/local/bin/python3"), PROVIDER)
     assert captured["command"] == ["/local/bin/python3", "solution.py", "task.md"]
     assert captured["cwd"] == output / "platform-task" and captured["wall_limit"] == 10800
     assert "SUBMISSION_PATH" not in captured["environment"]
     assert "RUN_ARTIFACTS_DIR" not in captured["environment"]
-    assert result["contract_valid"] and result["quality_ready"]
-    assert result["runtime_sources_match_archive"] is (not corrupt_source)
-    assert result["report_csv_hash_matches"] is (not corrupt_csv)
-    assert result["reproduction_passed"] is (not corrupt_source and not corrupt_csv)
+    if redaction_failure != "read":
+        assert result["contract_valid"] and result["quality_ready"]
+        assert result["runtime_sources_match_archive"] is (not corrupt_source)
+        assert result["report_csv_hash_matches"] is (not corrupt_csv)
+    assert result["reproduction_passed"] is (not corrupt_source and not corrupt_csv and not redaction_failure)
+    summary = json.loads((output / "reproduction.public.json").read_text())
+    assert summary["raw_output_redaction"]["complete"] is (redaction_failure is None)
+    if redaction_failure:
+        assert result["ok"] is False and result["readiness"] == "failed"
+        assert summary["raw_output_redaction"]["errors"] == [{"artifact": "report.json",
+            "operation": redaction_failure, "error_type": "PermissionError"}]
+        assert "unsafe exception text" not in json.dumps(summary)
+        assert summary["reproduction_passed"] is False
     assert PROVIDER["OPENAI_API_KEY"] not in json.dumps(result)
     for path in output.rglob("*"):
         if path.is_file():
-            assert PROVIDER["OPENAI_API_KEY"] not in path.read_text()
+            if redaction_failure and path == blocked:
+                # The summary must be safe even when this raw file cannot be sanitized.
+                assert PROVIDER["OPENAI_API_KEY"] in original_read(path)
+            else:
+                assert PROVIDER["OPENAI_API_KEY"] not in path.read_text()
 
 
 def test_timeout_stops_entire_supervised_process_and_reports_it(tmp_path, monkeypatch):

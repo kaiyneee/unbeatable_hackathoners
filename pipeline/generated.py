@@ -207,30 +207,72 @@ def _safe_environment(directory: str, threads: int) -> dict:
 
 
 def _cgroup_memory_headroom() -> int | None:
-    """Read the container's remaining budget (v2 or v1), never host RAM alone."""
-    candidates = [(Path("/sys/fs/cgroup"), "memory.max", "memory.current"),
-                  (Path("/sys/fs/cgroup/memory"), "memory.limit_in_bytes", "memory.usage_in_bytes")]
+    """Read visible v1/v2 limits, mapping hierarchy paths through mount roots."""
+    names = {"cgroup2": ("memory.max", "memory.current"),
+             "cgroup": ("memory.limit_in_bytes", "memory.usage_in_bytes")}
+    def absolute_path(value):
+        # mountinfo escapes whitespace/backslashes as octal. Never let a
+        # namespace-relative '..' path escape the actual visible mount point.
+        value = re.sub(r"\\([0-7]{3})", lambda match: chr(int(match[1], 8)), value)
+        path = Path(value)
+        return path if path.is_absolute() and ".." not in path.parts and "\0" not in value else None
+
+    mounts = []
     try:
-        # Nested cgroups can expose ancestors at this mount rather than making
-        # the current container's cgroup the mount root.
-        for line in Path("/proc/self/cgroup").read_text().splitlines():
-            _, controllers, relative = line.split(":", 2)
-            root = Path("/sys/fs/cgroup")
-            if not controllers:
-                names = ("memory.max", "memory.current")
-            elif "memory" in controllers.split(","):
-                root = root / "memory"
-                names = ("memory.limit_in_bytes", "memory.usage_in_bytes")
-            else:
+        for line in Path("/proc/self/mountinfo").read_text().splitlines():
+            fields = line.split()
+            try:
+                separator = fields.index("-")
+                kind = fields[separator + 1]
+                if separator < 6 or len(fields) < separator + 4 or kind not in names:
+                    continue
+                if kind == "cgroup" and "memory" not in set(
+                        (fields[5] + "," + fields[separator + 2] + "," + fields[separator + 3]).split(",")):
+                    continue
+                hierarchy_root, mount_point = absolute_path(fields[3]), absolute_path(fields[4])
+                if mount_point is not None:
+                    # A namespace may show a mount root such as '/..'. It
+                    # cannot be mapped safely, but its visible root limit can
+                    # still be read without following any parent component.
+                    mounts.append((kind, hierarchy_root, mount_point))
+            except (ValueError, IndexError):
                 continue
-            directory = (root / relative.lstrip("/")).resolve()
-            while directory.is_relative_to(root):
-                candidates.append((directory, *names))
-                if directory == root:
+    except OSError:
+        pass
+    if not mounts:
+        # Older restricted environments may hide mountinfo. Preserve ordinary
+        # root-mount discovery, without guessing a subtree offset.
+        mounts = [("cgroup2", Path("/"), Path("/sys/fs/cgroup")),
+                  ("cgroup", Path("/"), Path("/sys/fs/cgroup/memory"))]
+    groups = []
+    try:
+        for line in Path("/proc/self/cgroup").read_text().splitlines():
+            try:
+                _, controllers, relative = line.split(":", 2)
+                kind = "cgroup2" if not controllers else "cgroup" if "memory" in controllers.split(",") else None
+                path = absolute_path(relative)
+                if kind is not None and path is not None:
+                    groups.append((kind, path))
+            except ValueError:
+                continue
+    except OSError:
+        pass
+    candidates = []
+    for kind, hierarchy_root, mount_point in mounts:
+        candidates.append((mount_point, *names[kind]))
+        for group_kind, group_path in groups:
+            if (group_kind != kind or hierarchy_root is None
+                    or not group_path.is_relative_to(hierarchy_root)):
+                # In cgroup namespaces only '/' may be visible while mountinfo
+                # retains a host subtree root. The mount-point limit remains a
+                # conservative fallback; do not invent a hidden child path.
+                continue
+            directory = mount_point / group_path.relative_to(hierarchy_root)
+            while directory.is_relative_to(mount_point):
+                candidates.append((directory, *names[kind]))
+                if directory == mount_point:
                     break
                 directory = directory.parent
-    except (OSError, ValueError):
-        pass
     headrooms = []
     for directory, limit_name, usage_name in candidates:
         try:

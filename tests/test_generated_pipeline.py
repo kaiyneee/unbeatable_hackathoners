@@ -346,6 +346,93 @@ def test_container_memory_headroom_supports_v1_v2_and_unlimited(monkeypatch, fil
     assert generated._cgroup_memory_headroom() == expected
 
 
+@pytest.mark.parametrize("version", [1, 2])
+def test_subtree_mount_maps_current_child_relative_to_mount_root(monkeypatch, version):
+    """Independent review reproducer: /tenant/job is exposed as mount/job."""
+    from pipeline import generated
+    mib = 1024**2
+    if version == 2:
+        files = {"/proc/self/cgroup": "0::/tenant/job\n",
+                 "/proc/self/mountinfo": "31 25 0:28 /tenant /sys/fs/cgroup rw,nosuid,nodev,noexec,relatime - cgroup2 cgroup rw\n",
+                 "/sys/fs/cgroup/memory.max": "max",
+                 "/sys/fs/cgroup/memory.current": str(768 * mib),
+                 "/sys/fs/cgroup/job/memory.max": str(1024 * mib),
+                 "/sys/fs/cgroup/job/memory.current": str(768 * mib)}
+    else:
+        files = {"/proc/self/cgroup": "5:memory:/tenant/job\n",
+                 "/proc/self/mountinfo": "31 25 0:28 /tenant /sys/fs/cgroup/memory rw,nosuid,nodev,noexec,relatime - cgroup cgroup rw,memory\n",
+                 "/sys/fs/cgroup/memory/memory.limit_in_bytes": str(2**63 - 4096),
+                 "/sys/fs/cgroup/memory/memory.usage_in_bytes": str(768 * mib),
+                 "/sys/fs/cgroup/memory/job/memory.limit_in_bytes": str(1024 * mib),
+                 "/sys/fs/cgroup/memory/job/memory.usage_in_bytes": str(768 * mib)}
+    def read(path, *args, **kwargs):
+        if str(path) not in files:
+            raise FileNotFoundError(str(path))
+        return files[str(path)]
+    monkeypatch.setattr(generated.Path, "read_text", read)
+    assert generated._cgroup_memory_headroom() == 256 * mib
+
+
+@pytest.mark.parametrize("files,expected", [
+    # Optional mountinfo fields and a nonstandard mount point, plus a stricter
+    # parent limit within the exposed subtree. Traversal stops at /limits.
+    ({"/proc/self/cgroup": "0::/tenant/a/b\n",
+      "/proc/self/mountinfo": "31 25 0:28 /tenant /limits rw shared:7 master:1 - cgroup2 none rw\n",
+      "/limits/a/b/memory.max": "1000", "/limits/a/b/memory.current": "300",
+      "/limits/a/memory.max": "500", "/limits/a/memory.current": "450",
+      "/memory.max": "1", "/memory.current": "1"}, 50),
+    # mountinfo escapes a space and a literal backslash in filesystem paths.
+    ({"/proc/self/cgroup": "0::/tenant x/job\n",
+      "/proc/self/mountinfo": r"31 25 0:28 /tenant\040x /cg\040mount\134name rw - cgroup2 none rw" + "\n",
+      "/cg mount\\name/job/memory.max": "1000", "/cg mount\\name/job/memory.current": "100"}, 900),
+    # Namespace root: don't duplicate a host hierarchy root into mount paths.
+    ({"/proc/self/cgroup": "0::/\n",
+      "/proc/self/mountinfo": "31 25 0:28 /host/tenant /limits rw - cgroup2 none rw\n",
+      "/limits/memory.max": "1024", "/limits/memory.current": "768"}, 256),
+    ({"/proc/self/cgroup": "0::/\n",
+      "/proc/self/mountinfo": "31 25 0:28 /../.. /limits rw - cgroup2 none rw\n",
+      "/limits/memory.max": "1024", "/limits/memory.current": "768"}, 256),
+    # An unrelated v1 CPU mount must not be used as the memory controller.
+    ({"/proc/self/cgroup": "4:cpu,cpuacct:/tenant/job\n5:memory:/tenant/job\n",
+      "/proc/self/mountinfo": "30 25 0:27 /tenant /cpu rw - cgroup cgroup rw,cpu,cpuacct\n"
+                               "31 25 0:28 /tenant /ram rw - cgroup cgroup rw,memory\n",
+      "/cpu/job/memory.limit_in_bytes": "100", "/cpu/job/memory.usage_in_bytes": "100",
+      "/ram/job/memory.limit_in_bytes": "2000", "/ram/job/memory.usage_in_bytes": "1000"}, 1000),
+    # Malformed records must not hide a later valid controller/mount record.
+    ({"/proc/self/cgroup": "malformed\n0::/tenant/job\n",
+      "/proc/self/mountinfo": "broken -\n31 25 0:28 /tenant /limits rw - cgroup2 none rw\n",
+      "/limits/job/memory.max": "1000", "/limits/job/memory.current": "200"}, 800),
+])
+def test_cgroup_mount_mapping_handles_escapes_namespaces_and_controller_selection(monkeypatch, files, expected):
+    from pipeline import generated
+    reads = []
+    def read(path, *args, **kwargs):
+        reads.append(str(path))
+        if str(path) not in files:
+            raise FileNotFoundError(str(path))
+        return files[str(path)]
+    monkeypatch.setattr(generated.Path, "read_text", read)
+    assert generated._cgroup_memory_headroom() == expected
+    assert "/memory.max" not in reads
+
+
+@pytest.mark.parametrize("process_path", ["/tenant/../../outside", "/other/job", "relative/path"])
+def test_cgroup_mount_mapping_never_follows_unknown_or_parent_paths_outside_mount(monkeypatch, process_path):
+    from pipeline import generated
+    files = {"/proc/self/cgroup": f"0::{process_path}\n",
+             "/proc/self/mountinfo": "31 25 0:28 /tenant /limits rw - cgroup2 none rw\n",
+             "/limits/memory.max": "max", "/limits/memory.current": "100"}
+    reads = []
+    def read(path, *args, **kwargs):
+        reads.append(str(path))
+        if str(path) not in files:
+            raise FileNotFoundError(str(path))
+        return files[str(path)]
+    monkeypatch.setattr(generated.Path, "read_text", read)
+    assert generated._cgroup_memory_headroom() is None
+    assert set(reads) <= set(files)
+
+
 def test_candidate_memory_budget_preserves_host_and_container_headroom(monkeypatch):
     from pipeline import generated
     mib = 1024**2

@@ -94,6 +94,9 @@ def docker_command(image: str, directory: Path, environment: dict, *, name: str 
                "run", *([] if name else ["--rm"]), "--pull=never", "--cpus=8", f"--memory={memory_gib}g",
                f"--memory-swap={memory_gib}g", "--workdir=/work",
                "--volume", f"{directory}:/work"]
+    if os.name == "posix":
+        # Bind-mounted outputs must stay writable by the host-side redactor.
+        command += ["--user", f"{os.getuid()}:{os.getgid()}"]
     if name:
         command += ["--name", name]
     for field in sorted(environment):
@@ -142,7 +145,10 @@ def _finish_container(name: str, context: str | None, environment: dict, path: P
         result["inspect_error_type"] = type(error).__name__
     finally:
         # Persist before removal, including cancellation paths where no result is returned.
-        export_public(result, path, (environment.get("OPENAI_API_KEY", ""),))
+        try:
+            export_public(result, path, (environment.get("OPENAI_API_KEY", ""),))
+        except OSError as error:
+            result["diagnostic_export_error_type"] = type(error).__name__
         try:
             subprocess.run([*control, "rm", "--force", name], env=environment,
                            capture_output=True, timeout=10, check=False)
@@ -226,6 +232,35 @@ def reproduction_gaps(preflight: dict, overrides: dict, docker_image: str | None
     return gaps
 
 
+def _redact_runtime_outputs(log_path: Path, artifact_dir: Path, secret: str) -> list[dict]:
+    """A raw file's permissions must not prevent a safe independent summary."""
+    errors = []
+    paths = [log_path]
+    try:
+        paths.extend(artifact_dir.iterdir())
+    except FileNotFoundError:
+        pass  # Initialization may fail before the runtime creates its journal.
+    except OSError as error:
+        errors.append({"artifact": "runtime_directory", "operation": "list",
+                       "error_type": type(error).__name__})
+    known = {"solution.log", "report.json", "report.html", "experiments.jsonl", "best_config.json"}
+    for path in paths:
+        role = path.name if path.name in known else "other_runtime_output"
+        operation = "read"
+        try:
+            if not path.is_file() or path.suffix not in {".log", ".json", ".jsonl", ".html"}:
+                continue
+            text = path.read_text(encoding="utf-8", errors="replace")
+            safe = text.replace(secret, "<redacted>") if secret else text
+            safe = _KEY_PATTERN.sub("<redacted>", safe)
+            if safe != text:
+                operation = "write"
+                path.write_text(safe, encoding="utf-8")
+        except OSError as error:
+            errors.append({"artifact": role, "operation": operation, "error_type": type(error).__name__})
+    return errors
+
+
 def reproduce(source: Path, archive: Path, output: Path, python: Path, provider: dict,
               overrides: dict | None = None, docker_image: str | None = None,
               *, mock: bool = False, docker_context: str | None = None,
@@ -293,12 +328,10 @@ def reproduce(source: Path, archive: Path, output: Path, python: Path, provider:
         result["error"] = {"type": type(error).__name__}
         result["reproduction_passed"] = False
     finally:
-        for path in [log_path, *(task_dir / "run_artifacts").glob("*")]:
-            if path.is_file() and path.suffix in {".log", ".json", ".jsonl", ".html"}:
-                text = path.read_text(encoding="utf-8", errors="replace")
-                if secret:
-                    text = text.replace(secret, "<redacted>")
-                path.write_text(_KEY_PATTERN.sub("<redacted>", text), encoding="utf-8")
+        redaction_errors = _redact_runtime_outputs(log_path, task_dir / "run_artifacts", secret)
+        result["raw_output_redaction"] = {"complete": not redaction_errors, "errors": redaction_errors}
+        if redaction_errors:
+            result.update(ok=False, reproduction_passed=False, readiness="failed")
         if secret:
             result = _redact_credentials(result, secret)
         export_public(result, output / "reproduction.public.json", (secret,))
