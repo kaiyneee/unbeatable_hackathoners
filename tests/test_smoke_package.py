@@ -73,3 +73,20 @@ def test_smoke_rejects_old_nested_distribution_before_copying(tmp_path):
     with pytest.raises(ValueError, match="flat runtime"):
         smoke_package._copy_platform_files(archive_path, tmp_path / "task")
     assert not (tmp_path / "task").exists()
+
+
+def test_nested_smoke_keeps_inputs_below_task_and_checks_output_independently(tmp_path):
+    task = smoke_package._tiny_task(tmp_path, "nested")
+    dataset = tmp_path / "dataset" / "participants"
+    assert not (tmp_path / "train.csv").exists()
+    assert "`dataset/participants/train.csv`" in task.read_text()
+    sample = dataset / "sample_submission.csv"
+    output = tmp_path / "submission.csv"
+    output.write_bytes(sample.read_bytes())
+    result = smoke_package.check_submission(tmp_path, output, input_dir=dataset)
+    assert result["valid"], result
+    # The contract check reads the nested test rather than silently checking no rows.
+    output.write_text("id,target\n999,0\n", encoding="utf-8")
+    invalid = smoke_package.check_submission(tmp_path, output, input_dir=dataset)
+    assert not invalid["valid"]
+    assert any("order" in message for message in invalid["errors"])

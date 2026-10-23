@@ -18,7 +18,8 @@ import tempfile
 import os
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import urlsplit
 
 import numpy as np
 import pandas as pd
@@ -49,6 +50,8 @@ _METRIC_PATTERNS = [
 # Метрики, которым нужны вероятности, а не метки.
 PROBA_METRICS = {"roc_auc", "logloss"}
 _POSITIVE_LABELS = {"1", "1.0", "true", "yes", "да", "positive", "pos"}
+_REQUIRED_INPUTS = ("train.csv", "test.csv", "sample_submission.csv")
+_INPUT_NAMES = (*_REQUIRED_INPUTS, "data_dictionary.csv")
 
 
 @dataclass
@@ -85,10 +88,96 @@ def positive_class(classes) -> object:
 def _find(task_dir: Path, *names: str) -> Path | None:
     """Ищем файл по нескольким возможным именам, без учёта регистра."""
     wanted = {n.lower() for n in names}
-    for p in task_dir.iterdir():
-        if p.is_file() and p.name.lower() in wanted:
-            return p
-    return None
+    matches = [p for p in task_dir.iterdir() if p.is_file() and p.name.lower() in wanted]
+    if len(matches) > 1:
+        raise ValueError(f"Неоднозначные имена CSV в каталоге {task_dir}: {sorted(p.name for p in matches)}")
+    return matches[0] if matches else None
+
+
+def _csv_mentions(task_md: str) -> list[str]:
+    """Extract literal CSV references, preserving spaces inside Markdown paths.
+
+    Markdown is data, not executable configuration. Only the four input
+    basenames are considered later; there is no recursive filesystem search.
+    Mask structured references before scanning bare tokens so a path such as
+    ``data files/train.csv`` is not also interpreted as ``files/train.csv``.
+    """
+    mentions, spans = [], []
+    patterns = (r"`([^`\r\n]+)`", r"\]\(\s*(<[^>\r\n]+>|[^\s)\r\n]+)(?:\s+[^)\r\n]*)?\)")
+    for pattern in patterns:
+        for match in re.finditer(pattern, task_md):
+            value = match.group(1).strip().strip("<>")
+            if ".csv" in value.lower():
+                mentions.append(value)
+                spans.append(match.span())
+    remaining = list(task_md)
+    for start, end in spans:
+        remaining[start:end] = " " * (end - start)
+    mentions.extend(re.findall(r"[^\s`\"'<>()\[\]]+\.csv(?:[?#][^\s`\"'<>()\[\]]*)?",
+                               "".join(remaining), flags=re.IGNORECASE))
+    return list(dict.fromkeys(mentions))
+
+
+def _contained_input(path: Path, root: Path) -> Path:
+    resolved = path.resolve()
+    if not resolved.is_relative_to(root):
+        raise ValueError("Путь входного CSV выходит за каталог задачи, в том числе через symlink")
+    return resolved
+
+
+def resolve_input_paths(task_dir: Path, task_md: str) -> dict[str, Path]:
+    """Select one complete input layout inside the task's directory.
+
+    The participant archive has flat CSVs despite stale nested paths in its
+    Markdown, so a complete flat layout has priority. Otherwise all required
+    files must be explicitly referenced in one directory. Never combine files
+    from different layouts, follow external paths, or search recursively.
+    """
+    root = Path(task_dir).resolve()
+
+    def files_in(directory):
+        return {name: path for name in _INPUT_NAMES if (path := _find(directory, name)) is not None}
+
+    flat = files_in(root)
+    if all(name in flat for name in _REQUIRED_INPUTS):
+        return {name: _contained_input(path, root) for name, path in flat.items()}
+
+    directories: dict[Path, set[str]] = {}
+    for raw in _csv_mentions(task_md):
+        # Backslashes are not separators on the Linux platform. Reject Windows
+        # or escaped paths rather than silently resolving a different file.
+        normalized = raw.replace("\\", "/")
+        try:
+            parsed = urlsplit(normalized)
+        except ValueError as error:
+            raise ValueError("Некорректный путь входного CSV в task.md") from error
+        name = PurePosixPath(parsed.path).name.lower()
+        if name not in _INPUT_NAMES:
+            continue
+        relative = PurePosixPath(normalized)
+        if (parsed.scheme or parsed.netloc or parsed.query or parsed.fragment
+                or relative.is_absolute() or "\\" in raw or ".." in relative.parts
+                or normalized.startswith("~")):
+            raise ValueError("Входные CSV в task.md должны иметь безопасные относительные пути внутри задачи")
+        candidate = _contained_input(root.joinpath(*relative.parts), root)
+        directories.setdefault(candidate.parent, set()).add(name)
+
+    layouts = []
+    for directory, mentioned in directories.items():
+        if not all(name in mentioned for name in _REQUIRED_INPUTS) or not directory.is_dir():
+            continue
+        files = files_in(directory)
+        if all(name in files for name in _REQUIRED_INPUTS):
+            layouts.append({name: _contained_input(path, root) for name, path in files.items()})
+    if len(layouts) > 1:
+        raise ValueError("В task.md указано несколько полных наборов входных CSV; каталог неоднозначен")
+    if layouts:
+        return layouts[0]
+    missing = [name for name in _REQUIRED_INPUTS if name not in flat]
+    raise FileNotFoundError(
+        f"В папке задачи нет обязательных файлов: {missing} ({root}); "
+        "в task.md также не указан полный набор CSV в одном каталоге"
+    )
 
 
 def _read_csv(path: Path) -> pd.DataFrame:
@@ -234,15 +323,9 @@ def discover(task_path: Path) -> TaskData:
     task_md_path = task_path if task_path.is_file() else task_dir / "task.md"
     task_md = task_md_path.read_text(encoding="utf-8") if task_md_path.is_file() else ""
 
-    train_p = _find(task_dir, "train.csv")
-    test_p = _find(task_dir, "test.csv")
-    sample_p = _find(task_dir, "sample_submission.csv")
-    dict_p = _find(task_dir, "data_dictionary.csv")
-
-    missing = [n for n, p in [("train.csv", train_p), ("test.csv", test_p),
-                              ("sample_submission.csv", sample_p)] if p is None]
-    if missing:
-        raise FileNotFoundError(f"В папке задачи нет обязательных файлов: {missing} ({task_dir})")
+    inputs = resolve_input_paths(task_dir, task_md)
+    train_p, test_p, sample_p = (inputs[name] for name in _REQUIRED_INPUTS)
+    dict_p = inputs.get("data_dictionary.csv")
 
     train = _read_csv(train_p)
     test = _read_csv(test_p)

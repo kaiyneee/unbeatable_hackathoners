@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import copy
-import ipaddress
 import json
 import logging
 import os
@@ -82,10 +81,12 @@ SYSTEM_PROMPT = (
 
 
 def _valid_endpoint(value: str) -> bool:
-    """Explicit HTTPS endpoint, or HTTP on a literal loopback host for tests.
+    """Accept the explicit HTTP(S) proxy supplied by the runtime environment.
 
-    No provider default is ever substituted. URL/userinfo values are deliberately
-    excluded from diagnostics because a malformed URL can itself contain a key.
+    The platform may expose its proxy over HTTP on an internal hostname. Do not
+    impose public-host or TLS requirements on that environment-provided route.
+    No provider default is substituted. URL/userinfo values stay out of
+    diagnostics because a malformed URL can itself contain a key.
     """
     if not value or any(character.isspace() for character in value) or "\\" in value:
         return False
@@ -99,12 +100,7 @@ def _valid_endpoint(value: str) -> bool:
         # Accessing .port above also rejects malformed/out-of-range port strings.
         if any(character in host for character in ('%', '"', "'")):
             return False
-        if endpoint.scheme == "https":
-            return True
-        if host.lower().rstrip(".") == "localhost":
-            return True
-        address = ipaddress.ip_address(host)
-        return address.is_loopback or bool(getattr(address, "ipv4_mapped", None) and address.ipv4_mapped.is_loopback)
+        return True
     except (ValueError, TypeError):
         return False
 
