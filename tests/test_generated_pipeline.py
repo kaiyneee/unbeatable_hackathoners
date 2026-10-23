@@ -4,6 +4,7 @@ import time
 
 import numpy as np
 import pandas as pd
+import psutil
 import pytest
 
 from pipeline.generated import (GeneratedPipelineError, _checked_predictions,
@@ -246,6 +247,70 @@ def test_supervisor_hard_timeout_stops_nonreturning_generated_function():
     with pytest.raises(TimeoutError, match="deadline"):
         evaluate_generated(HoldoutEvaluator(task_data(), n_splits=2), source, timeout_seconds=2.5)
     assert time.monotonic() - started < 5
+
+
+def test_candidate_timeout_stops_real_grid_search_workers(monkeypatch):
+    from pipeline import generated
+    # Check permissions before launching any parallel training. Local macOS
+    # sandboxes may deny KERN_PROC_ALL even for this test's own descendants.
+    try:
+        psutil.Process().children(recursive=True)
+    except (psutil.Error, OSError):
+        pytest.skip("Owned process-tree inspection requires host process access")
+    real_terminate = generated._terminate
+    tracked = []
+    worker_pids = []
+    def observe_owned_then_terminate(process):
+        try:
+            if process.poll() is None:
+                children = psutil.Process(process.pid).children(recursive=True)
+                tracked.extend(children)
+                for child in children:
+                    try:
+                        if any("popen_loky_posix" in part for part in child.cmdline()):
+                            worker_pids.append(child.pid)
+                    except psutil.NoSuchProcess:
+                        pass
+        finally:
+            real_terminate(process)
+    monkeypatch.setattr(generated, "_terminate", observe_owned_then_terminate)
+    rng = np.random.default_rng(42)
+    columns = ["x" + str(index) for index in range(16)]
+    frame = pd.DataFrame(rng.normal(size=(16000, 16)), columns=columns)
+    frame["id"] = np.arange(len(frame))
+    train = frame.iloc[:15000].copy()
+    train["target"] = rng.normal(size=len(train))
+    task = SimpleNamespace(train=train, test=frame.iloc[15000:].copy(), feature_cols=columns,
+                           cat_cols=[], num_cols=columns, id_col="id", target_col="target",
+                           task_type="regression", eval_metric="rmse", needs_proba=False)
+    source = '''from sklearn.model_selection import GridSearchCV
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+def fit_predict(X_train, y_train, X_valid, X_test, metadata):
+    model = GridSearchCV(HistGradientBoostingRegressor(max_iter=100000, max_leaf_nodes=63, early_stopping=False),
+                         {"learning_rate": [0.03, 0.05]}, cv=2, n_jobs=2, pre_dispatch=2)
+    model.fit(X_train, y_train)
+    return {"valid": model.predict(X_valid), "test": model.predict(X_test)}
+'''
+    def alive(process):
+        try:
+            return process.is_running() and process.status() != psutil.STATUS_ZOMBIE
+        except psutil.NoSuchProcess:
+            return False
+    try:
+        with pytest.raises(TimeoutError, match="deadline"):
+            evaluate_generated(HoldoutEvaluator(task, n_splits=2), source, timeout_seconds=8)
+        assert len(set(worker_pids)) == 2, "The regression test must exercise real loky model workers"
+        assert not any(alive(process) for process in tracked), "Candidate training descendants survived timeout"
+    finally:
+        # A regression must never leave the test's own training processes alive.
+        for process in tracked:
+            if alive(process):
+                try:
+                    process.kill()
+                except psutil.NoSuchProcess:
+                    pass
+        psutil.wait_procs(tracked, timeout=1)
 
 
 def test_global_deadline_prevents_any_generated_fit():

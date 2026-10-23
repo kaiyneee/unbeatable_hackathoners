@@ -23,6 +23,7 @@ import time
 
 import numpy as np
 import pandas as pd
+import psutil
 
 _MAX_SOURCE_BYTES = 32 * 1024
 _ALLOWED_IMPORTS = {
@@ -202,11 +203,33 @@ def _safe_environment(directory: str, threads: int) -> dict:
 def _terminate(process: subprocess.Popen):
     if process.poll() is not None:
         return
+    # sklearn's parallel search may create joblib/loky descendants. Snapshot
+    # only this candidate's tree before killing its root, because descendants
+    # become reparented immediately afterward. Stop the root first so it cannot
+    # launch replacement workers while the captured descendants are stopped.
+    descendants = []
+    try:
+        descendants = psutil.Process(process.pid).children(recursive=True)
+    except (psutil.Error, OSError):
+        # Some local macOS sandboxes deny reading even an owned process tree.
+        # A failed optional inspection must still stop the direct child; the
+        # outer worker process group remains the final global-deadline guard.
+        pass
     try:
         process.kill()
     except ProcessLookupError:
         pass
+    for child in reversed(descendants):
+        try:
+            child.kill()
+        except (psutil.Error, OSError):
+            pass
     process.wait(timeout=5)
+    if descendants:
+        try:
+            psutil.wait_procs(descendants, timeout=1)
+        except (psutil.Error, OSError):
+            pass
 
 
 def _checked_predictions(raw, rows: int, classification: bool, output_classes, expected_classes, metric: str):
