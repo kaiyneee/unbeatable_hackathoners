@@ -115,8 +115,9 @@ def test_redacted_key_collisions_preserve_all_values():
 
 
 @pytest.mark.parametrize("hypothesis_source,verified", [("live", True), ("fallback", False)])
+@pytest.mark.parametrize("llm_first", [True, False])
 def test_isolated_flat_run_checks_csv_and_live_provenance_independently(tmp_path, monkeypatch,
-                                                                     hypothesis_source, verified):
+                                                                     hypothesis_source, verified, llm_first):
     source = tmp_path / "input"
     source.mkdir()
     (source / "task.md").write_text("Основная метрика: RMSE", encoding="utf-8")
@@ -154,7 +155,8 @@ def test_isolated_flat_run_checks_csv_and_live_provenance_independently(tmp_path
     monkeypatch.setattr(live, "_run_solution", run_process)
     run_dir = tmp_path / "run"
     result = live.run_live_task(source / "task.md", archive, run_dir, Path("python"), settings,
-                                time_budget=30, max_iters=8, token_budget=32000, threads=4)
+                                time_budget=30, max_iters=8, token_budget=32000, threads=4,
+                                llm_first=llm_first)
     assert result["ok"] and result["contract_valid"] and result["quality_ready"]
     assert result["live_verified"] is verified
     assert result["live_run_passed"] is verified
@@ -163,7 +165,8 @@ def test_isolated_flat_run_checks_csv_and_live_provenance_independently(tmp_path
     assert captured["command"] == ["python", "-s", "solution.py", "task.md"]
     assert captured["cwd"] == run_dir / "platform-task"
     assert captured["env"]["LLM_MODE"] == "live"
-    assert captured["env"]["LLM_FIRST"] == "1"
+    assert captured["env"]["LLM_FIRST"] == ("1" if llm_first else "0")
+    assert result["llm_first"] is llm_first
     assert captured["env"]["PYTHONPATH"] == ""
     assert captured["env"]["OPENAI_MODEL"] == "explicit-test-model"
     assert settings["OPENAI_API_KEY"] not in json.dumps(result)

@@ -102,7 +102,7 @@ def test_unsafe_explicit_input_paths_are_rejected(tmp_path, unsafe):
 
 
 @pytest.mark.parametrize("flat", [False, True])
-def test_input_file_symlink_cannot_escape_task(tmp_path, flat):
+def test_provided_input_file_symlink_can_target_external_data_mount(tmp_path, flat):
     root = tmp_path / "task"
     selected = root if flat else root / "nested"
     dataset(selected)
@@ -110,17 +110,51 @@ def test_input_file_symlink_cannot_escape_task(tmp_path, flat):
     outside.write_bytes((selected / "train.csv").read_bytes())
     (selected / "train.csv").unlink()
     (selected / "train.csv").symlink_to(outside)
-    with pytest.raises(ValueError, match="symlink"):
-        resolve_input_paths(root, "" if flat else references("nested"))
+    markdown = "Метрика: RMSE\n" + ("" if flat else references("nested"))
+    (root / "task.md").write_text(markdown)
+    paths = resolve_input_paths(root, markdown)
+    assert paths["train.csv"] == selected / "train.csv"
+    assert paths["train.csv"].is_symlink()
+    assert discover(root / "task.md").train.target.tolist() == [1.5, 2.5, 3.5]
 
 
-def test_input_directory_symlink_cannot_escape_task(tmp_path):
+def test_provided_input_directory_symlink_can_target_external_data_mount(tmp_path, monkeypatch):
+    monkeypatch.delenv("SUBMISSION_PATH", raising=False)
     root = tmp_path / "task"
     root.mkdir()
     dataset(tmp_path / "outside")
     (root / "linked").symlink_to(tmp_path / "outside", target_is_directory=True)
-    with pytest.raises(ValueError, match="symlink"):
-        resolve_input_paths(root, references("linked"))
+    (root / "task.md").write_text("Метрика: RMSE\n" + references("linked"))
+    paths = resolve_input_paths(root, references("linked"))
+    assert all(path.parent == root / "linked" for path in paths.values())
+    task = discover(root / "task.md")
+    write_trivial_submission(task)
+    assert task.output_path == root / "submission.csv"
+    assert pd.read_csv(task.output_path).id.tolist() == [9, 7]
+    assert not (tmp_path / "outside" / "submission.csv").exists()
+
+
+@pytest.mark.parametrize("directory_link", [False, True])
+def test_output_cannot_overwrite_resolved_input_through_data_symlink(tmp_path, monkeypatch, directory_link):
+    root = tmp_path / "task"
+    root.mkdir()
+    provided = tmp_path / "provided"
+    dataset(provided)
+    if directory_link:
+        (root / "linked").symlink_to(provided, target_is_directory=True)
+        markdown = references("linked")
+        output = root / "linked" / "train.csv"
+    else:
+        for name in (*INPUTS, "data_dictionary.csv"):
+            (root / name).symlink_to(provided / name)
+        markdown = ""
+        output = provided / "train.csv"
+    (root / "task.md").write_text("Метрика: RMSE\n" + markdown)
+    before = (provided / "train.csv").read_bytes()
+    monkeypatch.setenv("SUBMISSION_PATH", str(output))
+    with pytest.raises(ValueError, match="перезапись"):
+        discover(root / "task.md")
+    assert (provided / "train.csv").read_bytes() == before
 
 
 def test_dictionary_comes_only_from_selected_layout(tmp_path):

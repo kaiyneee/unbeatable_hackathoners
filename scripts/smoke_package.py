@@ -35,8 +35,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _tiny_task(directory: Path, data_layout: str = "flat") -> Path:
     directory.mkdir(parents=True, exist_ok=True)
-    if data_layout not in {"flat", "nested"}:
-        raise ValueError("data_layout must be flat or nested")
+    if data_layout not in {"flat", "nested", "symlink"}:
+        raise ValueError("data_layout must be flat, nested or symlink")
+    if data_layout == "symlink":
+        provided = directory.parent / (directory.name + "-provided-inputs")
+        _tiny_task(provided)
+        for name in ("train.csv", "test.csv", "sample_submission.csv", "task.md"):
+            (directory / name).symlink_to(provided / name)
+        return directory / "task.md"
     dataset = directory if data_layout == "flat" else directory / "dataset" / "participants"
     dataset.mkdir(parents=True, exist_ok=True)
     rng = random.Random(42)
@@ -115,9 +121,8 @@ def smoke_archive(archive_path: Path, python: Path, budget: float = 10,
                 "OPENAI_BASE_URL": "", "TIME_BUDGET_SECONDS": str(budget), "TIME_BUFFER_SECONDS": "0.1",
                 "MAX_ITERS": "0", "CV_FOLDS": "2", "ML_THREADS": "1", "OMP_NUM_THREADS": "1",
                 "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "NUMEXPR_NUM_THREADS": "1",
-                "RUN_ARTIFACTS_DIR": str(task.parent / "run_artifacts"),
-                "SUBMISSION_PATH": str(task.parent / "submission.csv")})
-    for name in ("PYTHONHOME", "PYTHONSTARTUP"):
+                "RUN_ARTIFACTS_DIR": str(task.parent / "run_artifacts")})
+    for name in ("PYTHONHOME", "PYTHONSTARTUP", "SUBMISSION_PATH"):
         env.pop(name, None)
     provenance = '''
 import json
@@ -164,7 +169,7 @@ print(json.dumps(paths))
         result["report"] = report
     except (OSError, ValueError) as error:
         result["report_error"] = str(error)
-    dataset = task.parent if data_layout == "flat" else task.parent / "dataset" / "participants"
+    dataset = task.parent / "dataset" / "participants" if data_layout == "nested" else task.parent
     result["contract"] = check_submission(task.parent, task.parent / "submission.csv", report,
                                           input_dir=dataset)
     classify_run(result)
@@ -179,7 +184,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--time-budget", type=float, default=10)
-    parser.add_argument("--data-layout", choices=("flat", "nested"), default="flat",
+    parser.add_argument("--data-layout", choices=("flat", "nested", "symlink"), default="flat",
                         help="Place input CSVs beside task.md or in referenced subdirectories")
     default_python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     parser.add_argument("--python", type=Path, default=default_python if default_python.is_file() else Path(sys.executable))
