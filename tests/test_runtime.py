@@ -10,6 +10,9 @@ import subprocess
 import sys
 import time
 
+import psutil
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -122,3 +125,107 @@ time.sleep(30)
     assert report["best"] is None
     assert report["last_recorded_best"]["metric_value"] == 1.25
     assert report["submission_sha256"] != report["output_sha256"]
+
+
+def _alive(process):
+    try:
+        return process.is_running() and process.status() != psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        return False
+
+
+_RESISTANT_CHILD = """
+import json,os,signal,sys,time
+from pathlib import Path
+import psutil
+signal.signal(signal.SIGTERM,signal.SIG_IGN)
+record={'pid':os.getpid(),'created':psutil.Process().create_time()}
+stat=Path('/proc/self/stat')
+if stat.exists(): record['start_ticks']=stat.read_text().rsplit(')',1)[1].split()[19]
+Path(sys.argv[1]).write_text(json.dumps(record))
+time.sleep(30)
+"""
+
+
+def _matches_process(process, record):
+    if "start_ticks" in record:
+        # Unlike create_time(), kernel start ticks do not include a separately
+        # cached wall-clock boot time that can change during VM time sync.
+        try:
+            actual = Path(f"/proc/{process.pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+            return actual == record["start_ticks"]
+        except FileNotFoundError:
+            return False
+    return process.create_time() == record["created"]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX worker process group")
+@pytest.mark.parametrize("exit_code", [0, 7])
+def test_finished_worker_cleans_term_resistant_descendant_and_output_pipes(tmp_path, exit_code):
+    # The orphan inherits the real captured stdout/stderr. Without group cleanup
+    # the supervisor exits, but subprocess.run still waits for these open pipes.
+    marker = tmp_path / "orphan.json"
+    worker = f"""
+import subprocess,sys,time
+from pathlib import Path
+marker=Path({str(marker)!r})
+subprocess.Popen([sys.executable,'-c',{_RESISTANT_CHILD!r},str(marker)])
+while not marker.exists(): time.sleep(.01)
+raise SystemExit({exit_code})
+"""
+    child = None
+    try:
+        output, report, elapsed = _run(tmp_path, 3, worker)
+        record = json.loads(marker.read_text())
+        try:
+            child = psutil.Process(record["pid"])
+            assert _matches_process(child, record)
+        except psutil.NoSuchProcess:
+            child = None
+        assert child is None or not _alive(child)
+        assert [float(row["target"]) for row in output] == [4.0, 4.0]
+        assert elapsed < 5
+        if exit_code:
+            assert report["status"] == "worker_error"
+    finally:
+        if child is None and marker.exists():
+            record = json.loads(marker.read_text())
+            try:
+                observed = psutil.Process(record["pid"])
+                if _matches_process(observed, record):
+                    child = observed
+            except psutil.NoSuchProcess:
+                pass
+        if child is not None and _alive(child):
+            child.kill()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX worker process group")
+def test_term_responsive_root_does_not_leave_term_resistant_descendant(tmp_path):
+    import solution
+    marker = tmp_path / "orphan.json"
+    worker = f"""
+import subprocess,sys,time
+from pathlib import Path
+subprocess.Popen([sys.executable,'-c',{_RESISTANT_CHILD!r},{str(marker)!r}])
+while not Path({str(marker)!r}).exists(): time.sleep(.01)
+time.sleep(30)
+"""
+    root = subprocess.Popen([sys.executable, "-c", worker], start_new_session=True)
+    child = None
+    try:
+        deadline = time.monotonic() + 5
+        while not marker.exists() and time.monotonic() < deadline:
+            time.sleep(.01)
+        assert marker.exists(), "Child did not initialize"
+        record = json.loads(marker.read_text())
+        child = psutil.Process(record["pid"])
+        assert _matches_process(child, record)
+        solution._stop_worker(root)
+        psutil.wait_procs([child], timeout=1)
+        assert root.returncode is not None
+        assert not _alive(child)
+    finally:
+        solution._stop_worker(root)
+        if child is not None and _alive(child):
+            child.kill()

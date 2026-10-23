@@ -27,7 +27,7 @@ import psutil
 
 _MAX_SOURCE_BYTES = 32 * 1024
 _ALLOWED_IMPORTS = {
-    "numpy", "numpy.random", "numpy.linalg", "pandas", "math", "statistics",
+    "numpy", "numpy.random", "numpy.linalg", "pandas", "math", "statistics", "time",
     "scipy", "scipy.sparse", "scipy.special", "scipy.stats",
     "sklearn", "sklearn.pipeline", "sklearn.compose", "sklearn.preprocessing",
     "sklearn.impute", "sklearn.ensemble", "sklearn.linear_model", "sklearn.svm",
@@ -37,6 +37,10 @@ _ALLOWED_IMPORTS = {
     "sklearn.utils.class_weight", "sklearn.utils.multiclass",
     "catboost", "lightgbm", "lightgbm.sklearn", "xgboost", "xgboost.sklearn",
 }
+# ndarray.mean/std/var/sum/min/max use a C-level import hook in the calling
+# frame. These imports are needed by the pinned NumPy itself, but remain
+# unavailable as explicit imports in model-authored AST code.
+_NUMPY_INTERNAL_IMPORTS = {"numpy.core._methods"}
 _FORBIDDEN_NAMES = {
     "open", "exec", "eval", "compile", "input", "breakpoint", "getattr", "setattr",
     "delattr", "vars", "globals", "locals", "dir", "help", "exit", "quit",
@@ -52,11 +56,12 @@ _FORBIDDEN_NAMES = {
     "to_hdf", "to_feather", "to_parquet", "to_excel", "to_clipboard", "to_gbq",
     "to_stata", "to_latex", "to_xml", "to_html", "query", "format", "format_map",
     "set_config", "config_context", "seterrcall", "setbufsize", "fromregex",
+    "clock_settime", "clock_settime_ns",
     "DataSource", "f2py", "ctypeslib", "distutils", "testing", "show_versions",
 }
 _SAFE_BUILTIN_NAMES = {
     "abs", "all", "any", "bool", "bytes", "callable", "chr", "complex", "dict",
-    "enumerate", "filter", "float", "frozenset", "int", "isinstance", "issubclass",
+    "enumerate", "filter", "float", "frozenset", "hasattr", "int", "isinstance", "issubclass",
     "iter", "len", "list", "map", "max", "min", "next", "object", "ord", "pow",
     "range", "repr", "reversed", "round", "set", "slice", "sorted", "str", "sum",
     "tuple", "type", "zip", "ValueError", "TypeError", "RuntimeError", "Exception",
@@ -129,7 +134,7 @@ def validate_source(source: str) -> str:
 
 
 def _guarded_import(name, globals=None, locals=None, fromlist=(), level=0):
-    if level or name not in _ALLOWED_IMPORTS:
+    if level or name not in _ALLOWED_IMPORTS | _NUMPY_INTERNAL_IMPORTS:
         raise ImportError("Generated pipeline import is outside allowed ML libraries")
     if any(item == "*" or _forbidden_name(item) for item in (fromlist or ())):
         raise ImportError("Generated pipeline imported name is forbidden")
@@ -157,6 +162,7 @@ def _worker(input_path: str, output_path: str, status_path: str) -> int:
     try:
         with open(input_path, "rb") as stream:
             payload = pickle.load(stream)  # trusted parent-created input only
+        _limit_address_space(payload["metadata"]["memory_limit_bytes"])
         validate_source(payload["source"])
         safe_builtins = {name: getattr(builtins, name) for name in _SAFE_BUILTIN_NAMES}
         safe_builtins["__import__"] = _guarded_import
@@ -200,28 +206,140 @@ def _safe_environment(directory: str, threads: int) -> dict:
             "VECLIB_MAXIMUM_THREADS": str(threads), "LOKY_MAX_CPU_COUNT": str(threads)}
 
 
-def _terminate(process: subprocess.Popen):
-    if process.poll() is not None:
+def _cgroup_memory_headroom() -> int | None:
+    """Read the container's remaining budget (v2 or v1), never host RAM alone."""
+    candidates = [(Path("/sys/fs/cgroup"), "memory.max", "memory.current"),
+                  (Path("/sys/fs/cgroup/memory"), "memory.limit_in_bytes", "memory.usage_in_bytes")]
+    try:
+        # Nested cgroups can expose ancestors at this mount rather than making
+        # the current container's cgroup the mount root.
+        for line in Path("/proc/self/cgroup").read_text().splitlines():
+            _, controllers, relative = line.split(":", 2)
+            root = Path("/sys/fs/cgroup")
+            if not controllers:
+                names = ("memory.max", "memory.current")
+            elif "memory" in controllers.split(","):
+                root = root / "memory"
+                names = ("memory.limit_in_bytes", "memory.usage_in_bytes")
+            else:
+                continue
+            directory = (root / relative.lstrip("/")).resolve()
+            while directory.is_relative_to(root):
+                candidates.append((directory, *names))
+                if directory == root:
+                    break
+                directory = directory.parent
+    except (OSError, ValueError):
+        pass
+    headrooms = []
+    for directory, limit_name, usage_name in candidates:
+        try:
+            limit = int((directory / limit_name).read_text().strip())
+            used = int((directory / usage_name).read_text().strip())
+            if 0 < limit < 2**60 and used >= 0:
+                headrooms.append(max(0, limit - used))
+        except (OSError, ValueError):
+            pass  # "max" means unlimited, not zero.
+    return min(headrooms) if headrooms else None
+
+
+def _memory_budget() -> int:
+    """Leave headroom for the supervisor and native portfolio in the same cgroup."""
+    try:
+        requested_mb = float(os.environ.get("GENERATED_MEMORY_LIMIT_MB", "8192"))
+    except ValueError:
+        raise GeneratedPipelineError("GENERATED_MEMORY_LIMIT_MB must be a finite number between 128 and 24576") from None
+    if not math.isfinite(requested_mb) or not 128 <= requested_mb <= 24576:
+        raise GeneratedPipelineError("GENERATED_MEMORY_LIMIT_MB must be a finite number between 128 and 24576")
+    limits = [int(requested_mb * 1024**2), int(psutil.virtual_memory().available * .5)]
+    cgroup = _cgroup_memory_headroom()
+    if cgroup is not None:
+        limits.append(int(cgroup * .75))
+    result = min(limits)
+    if result < 128 * 1024**2:
+        raise GeneratedPipelineError("Insufficient free memory for a generated pipeline; retaining the current champion")
+    return result
+
+
+def _limit_address_space(memory_budget: int):
+    """Linux backstop: allow existing NumPy mappings plus a bounded growth.
+
+    Virtual memory is not RSS. Setting RLIMIT_AS to the RSS budget alone breaks
+    ordinary BLAS imports with large virtual reservations. The tree RSS watcher
+    remains the aggregate limit, including joblib workers.
+    """
+    if not sys.platform.startswith("linux"):
         return
+    import resource
+    current = psutil.Process().memory_info().vms
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    limit = current + int(memory_budget)
+    if soft != resource.RLIM_INFINITY:
+        limit = min(limit, soft)
+    if hard != resource.RLIM_INFINITY:
+        limit = min(limit, hard)
+    resource.setrlimit(resource.RLIMIT_AS, (limit, hard))
+
+
+class _ProcessTree:
+    """Retain process identities before they become reparented after a crash."""
+    def __init__(self, process: subprocess.Popen):
+        self.root_pid = process.pid
+        self.members = {}
+        self.peak_rss = 0
+        try:
+            root = psutil.Process(process.pid)
+            root.create_time()  # Force identity caching before the PID can be reused.
+            self.members[root.pid] = root
+        except (psutil.Error, OSError):
+            pass
+
+    def sample(self) -> int:
+        # Query saved members as well as the root: a reparented observed worker
+        # can itself have children. psutil.is_running checks PID reuse.
+        for member in list(self.members.values()):
+            try:
+                if member.is_running():
+                    for child in member.children(recursive=True):
+                        child.create_time()
+                        if child.pid not in self.members or not self.members[child.pid].is_running():
+                            self.members[child.pid] = child
+            except (psutil.Error, OSError):
+                pass
+        rss = 0
+        for member in list(self.members.values()):
+            try:
+                if member.is_running():
+                    rss += member.memory_info().rss
+            except (psutil.Error, OSError):
+                pass
+        self.peak_rss = max(rss, self.peak_rss)
+        return rss
+
+    def check_memory(self, budget: int):
+        if self.sample() > budget:
+            raise GeneratedPipelineError(
+                f"Generated pipeline process tree exceeded its memory limit of {budget / 1024**2:.0f} MiB; "
+                "use a smaller model, sparse features, or fewer parallel jobs")
+
+
+def _terminate(process: subprocess.Popen, tree: _ProcessTree | None = None):
     # sklearn's parallel search may create joblib/loky descendants. Snapshot
     # only this candidate's tree before killing its root, because descendants
     # become reparented immediately afterward. Stop the root first so it cannot
     # launch replacement workers while the captured descendants are stopped.
-    descendants = []
+    tree = tree or _ProcessTree(process)
+    tree.sample()
+    descendants = [member for member in tree.members.values() if member.pid != process.pid]
     try:
-        descendants = psutil.Process(process.pid).children(recursive=True)
-    except (psutil.Error, OSError):
-        # Some local macOS sandboxes deny reading even an owned process tree.
-        # A failed optional inspection must still stop the direct child; the
-        # outer worker process group remains the final global-deadline guard.
-        pass
-    try:
-        process.kill()
+        if process.poll() is None:
+            process.kill()
     except ProcessLookupError:
         pass
     for child in reversed(descendants):
         try:
-            child.kill()
+            if child.is_running():
+                child.kill()
         except (psutil.Error, OSError):
             pass
     process.wait(timeout=5)
@@ -269,6 +387,8 @@ def evaluate_generated(evaluator, source: str, *, timeout_seconds: float | None 
     from .model import (EvalResult, _MAX_PRIOR_CACHE_BYTES, _cached_predictor, _diagnostics, _training_prior,
                         cpu_threads, report_metric, score_higher_better)
     source_hash = validate_source(source)
+    memory_budget = _memory_budget()
+    peak_rss = 0
     started = time.monotonic()
     if timeout_seconds is not None and (not math.isfinite(timeout_seconds) or timeout_seconds <= 0):
         raise TimeoutError("Generated pipeline candidate deadline reached")
@@ -305,7 +425,9 @@ def evaluate_generated(evaluator, source: str, *, timeout_seconds: float | None 
                        "X_valid": evaluator.X.iloc[valid_indices].reset_index(drop=True),
                        "X_test": task.test[task.feature_cols].reset_index(drop=True),
                        "metadata": {**base_metadata, "time_limit_seconds": max(
-                           0.0, remaining() / (len(evaluator.folds) - fold_index))}}
+                           0.0, remaining() / (len(evaluator.folds) - fold_index)),
+                           "memory_limit_bytes": memory_budget,
+                           "memory_limit_mb": memory_budget / 1024**2}}
             with open(input_path, "wb") as stream:
                 pickle.dump(payload, stream, protocol=pickle.HIGHEST_PROTOCOL)
             del payload
@@ -316,17 +438,20 @@ def evaluate_generated(evaluator, source: str, *, timeout_seconds: float | None 
                                        cwd=directory, env=_safe_environment(directory, threads),
                                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                        stderr=subprocess.DEVNULL)
+            tree = _ProcessTree(process)
             try:
                 while process.poll() is None:
+                    tree.check_memory(memory_budget)
                     if remaining() <= 0:
                         raise TimeoutError("Generated pipeline candidate deadline reached")
                     time.sleep(min(0.05, max(0.001, remaining())))
                 if remaining() <= 0:
                     raise TimeoutError("Generated pipeline candidate deadline reached")
             finally:
-                _terminate(process)
+                _terminate(process, tree)
+                peak_rss = max(peak_rss, tree.peak_rss)
             if not Path(status_path).is_file() or Path(status_path).stat().st_size > 8192:
-                raise GeneratedPipelineError("Generated pipeline process exited without a valid result")
+                raise GeneratedPipelineError(f"Generated pipeline process exited without a valid result (exit code {process.returncode})")
             with open(status_path, encoding="utf-8") as stream:
                 status = json.load(stream)
             if not status.get("ok"):
@@ -359,6 +484,7 @@ def evaluate_generated(evaluator, source: str, *, timeout_seconds: float | None 
                        generated_pipeline={"successful_folds": len(fold_scores), "expected_folds": len(evaluator.folds),
                                             "executed": True,
                                             "subprocesses": len(fold_scores), "code_sha256": source_hash,
+                                            "memory_limit_bytes": memory_budget, "observed_peak_tree_rss_bytes": peak_rss,
                                             "validation_labels_exposed": False,
                                             "guard": "AST/import guard, not an OS sandbox"})
     return EvalResult(score=score_higher_better(y_true[mask], oof[mask], name, evaluator.classes),

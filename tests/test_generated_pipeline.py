@@ -1,4 +1,6 @@
 """Contract tests for genuine model-written preprocessing and estimator code."""
+import subprocess
+import sys
 from types import SimpleNamespace
 import time
 
@@ -69,7 +71,11 @@ def test_generated_python_fits_real_preprocessor_and_regressor_and_caches_test_r
     result = evaluate_generated(evaluator, REGRESSION, timeout_seconds=30)
     assert result.metric_value < 1e-10
     assert np.isfinite(result.oof_predictions).all()
-    assert result.diagnostics["generated_pipeline"] == {
+    detail = result.diagnostics["generated_pipeline"]
+    assert detail["memory_limit_bytes"] >= 128 * 1024**2
+    assert detail["observed_peak_tree_rss_bytes"] > 0
+    assert {key: value for key, value in detail.items() if key not in {
+        "memory_limit_bytes", "observed_peak_tree_rss_bytes"}} == {
         "successful_folds": 2, "expected_folds": 2, "subprocesses": 2, "executed": True,
         "code_sha256": validate_source(REGRESSION), "validation_labels_exposed": False,
         "guard": "AST/import guard, not an OS sandbox"}
@@ -260,7 +266,7 @@ def test_candidate_timeout_stops_real_grid_search_workers(monkeypatch):
     real_terminate = generated._terminate
     tracked = []
     worker_pids = []
-    def observe_owned_then_terminate(process):
+    def observe_owned_then_terminate(process, tree=None):
         try:
             if process.poll() is None:
                 children = psutil.Process(process.pid).children(recursive=True)
@@ -272,7 +278,7 @@ def test_candidate_timeout_stops_real_grid_search_workers(monkeypatch):
                     except psutil.NoSuchProcess:
                         pass
         finally:
-            real_terminate(process)
+            real_terminate(process, tree)
     monkeypatch.setattr(generated, "_terminate", observe_owned_then_terminate)
     rng = np.random.default_rng(42)
     columns = ["x" + str(index) for index in range(16)]
@@ -319,6 +325,183 @@ def test_global_deadline_prevents_any_generated_fit():
         evaluate_generated(evaluator, REGRESSION, timeout_seconds=30)
 
 
+@pytest.mark.parametrize("files,expected", [
+    ({"/proc/self/cgroup": "0::/team\n", "/sys/fs/cgroup/team/memory.max": "1000",
+      "/sys/fs/cgroup/team/memory.current": "250"}, 750),
+    ({"/proc/self/cgroup": "5:memory:/team\n", "/sys/fs/cgroup/memory/team/memory.limit_in_bytes": "2000",
+      "/sys/fs/cgroup/memory/team/memory.usage_in_bytes": "1800"}, 200),
+    ({"/proc/self/cgroup": "0::/team/worker\n", "/sys/fs/cgroup/team/worker/memory.max": "max",
+      "/sys/fs/cgroup/team/worker/memory.current": "100", "/sys/fs/cgroup/team/memory.max": "2000",
+      "/sys/fs/cgroup/team/memory.current": "1900"}, 100),
+    ({"/sys/fs/cgroup/memory.max": "max", "/sys/fs/cgroup/memory.current": "500"}, None),
+    ({"/sys/fs/cgroup/memory.max": "100", "/sys/fs/cgroup/memory.current": "120"}, 0),
+])
+def test_container_memory_headroom_supports_v1_v2_and_unlimited(monkeypatch, files, expected):
+    from pipeline import generated
+    def read(path, *args, **kwargs):
+        if str(path) not in files:
+            raise FileNotFoundError(str(path))
+        return files[str(path)]
+    monkeypatch.setattr(generated.Path, "read_text", read)
+    assert generated._cgroup_memory_headroom() == expected
+
+
+def test_candidate_memory_budget_preserves_host_and_container_headroom(monkeypatch):
+    from pipeline import generated
+    mib = 1024**2
+    monkeypatch.setattr(psutil, "virtual_memory", lambda: SimpleNamespace(available=16000 * mib))
+    monkeypatch.setattr(generated, "_cgroup_memory_headroom", lambda: 4000 * mib)
+    monkeypatch.setenv("GENERATED_MEMORY_LIMIT_MB", "8192")
+    assert generated._memory_budget() == 3000 * mib
+    monkeypatch.setenv("GENERATED_MEMORY_LIMIT_MB", "1024")
+    assert generated._memory_budget() == 1024 * mib
+    monkeypatch.setattr(generated, "_cgroup_memory_headroom", lambda: 100 * mib)
+    with pytest.raises(GeneratedPipelineError, match="Insufficient free memory"):
+        generated._memory_budget()
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "0", "127", "24577", "bad"])
+def test_candidate_memory_budget_rejects_invalid_configuration(monkeypatch, value):
+    from pipeline import generated
+    monkeypatch.setenv("GENERATED_MEMORY_LIMIT_MB", value)
+    with pytest.raises(GeneratedPipelineError, match="GENERATED_MEMORY_LIMIT_MB"):
+        generated._memory_budget()
+
+
+def test_linux_address_limit_preserves_existing_virtual_mappings(monkeypatch):
+    import resource
+    from pipeline import generated
+    changes = []
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(psutil, "Process", lambda: SimpleNamespace(memory_info=lambda: SimpleNamespace(vms=4_000_000)))
+    monkeypatch.setattr(resource, "getrlimit", lambda name: (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
+    monkeypatch.setattr(resource, "setrlimit", lambda name, values: changes.append(values))
+    generated._limit_address_space(1_000_000)
+    assert changes == [(5_000_000, resource.RLIM_INFINITY)]
+    monkeypatch.setattr(resource, "getrlimit", lambda name: (4_500_000, 4_700_000))
+    generated._limit_address_space(1_000_000)
+    assert changes[-1] == (4_500_000, 4_700_000)
+
+
+@pytest.mark.parametrize("limit_fails", [False, True])
+def test_trusted_child_applies_address_limit_before_generated_code(monkeypatch, tmp_path, limit_fails):
+    import json
+    import pickle
+    from pipeline import generated
+    source = '''import numpy as np
+def fit_predict(X_train, y_train, X_valid, X_test, metadata):
+    return {"valid": np.full(len(X_valid), 7.0), "test": np.full(len(X_test), 7.0)}
+'''
+    task = task_data()
+    memory_limit = 256 * 1024**2
+    payload = {"source": source, "X_train": task.train[task.feature_cols], "y_train": task.train.target,
+               "X_valid": task.test[task.feature_cols], "X_test": task.test[task.feature_cols],
+               "metadata": {"task_type": "regression", "classes": [], "threads": 1,
+                            "memory_limit_bytes": memory_limit}}
+    input_path, output_path, status_path = (tmp_path / name for name in ("input.pkl", "out.npz", "status.json"))
+    input_path.write_bytes(pickle.dumps(payload))
+    calls = []
+    # Invoke the trusted child wrapper in-process with the OS operation replaced:
+    # this tests actual wiring and order without limiting the pytest parent.
+    def apply_limit(value):
+        assert value == memory_limit
+        calls.append("limit")
+        if limit_fails:
+            raise MemoryError("Synthetic address budget refusal")
+    original_full = np.full
+    def predict_array(*args, **kwargs):
+        assert calls and calls[0] == "limit", "Generated code ran before the child memory backstop"
+        calls.append("prediction")
+        return original_full(*args, **kwargs)
+    monkeypatch.setattr(generated, "_limit_address_space", apply_limit)
+    monkeypatch.setattr(np, "full", predict_array)
+    exit_code = generated._worker(str(input_path), str(output_path), str(status_path))
+    status = json.loads(status_path.read_text())
+    if limit_fails:
+        assert exit_code == 1
+        assert calls == ["limit"]
+        assert status["ok"] is False and status["error_type"] == "MemoryError"
+        assert not output_path.exists()
+    else:
+        assert exit_code == 0
+        assert status == {"ok": True}
+        assert calls == ["limit", "prediction", "prediction"]
+        with np.load(output_path, allow_pickle=False) as result:
+            assert result["valid"].tolist() == [7.0] * len(task.test)
+            assert result["test"].tolist() == [7.0] * len(task.test)
+
+
+def test_retained_descendant_is_stopped_after_its_parent_already_exited():
+    from pipeline import generated
+    try:
+        psutil.Process().children(recursive=True)
+    except (psutil.Error, OSError):
+        pytest.skip("Owned process-tree inspection requires host process access")
+    # Keep the root alive until the watcher observes its child, then make it
+    # exit before cleanup. The descendant remains alive independently.
+    root_code = ('import subprocess,sys; p=subprocess.Popen([sys.executable,"-c",'
+                 '"import time;time.sleep(30)"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);'
+                 'print(p.pid,flush=True);sys.stdin.readline()')
+    process = subprocess.Popen([sys.executable, "-c", root_code], stdin=subprocess.PIPE,
+                               stdout=subprocess.PIPE, text=True)
+    child = None
+    tree = generated._ProcessTree(process)
+    try:
+        child = psutil.Process(int(process.stdout.readline().strip()))
+        tree.sample()
+        assert child.pid in tree.members
+        process.stdin.write("exit\n")
+        process.stdin.flush()
+        process.wait(timeout=5)
+        assert child.is_running()
+        generated._terminate(process, tree)
+        assert not child.is_running() or child.status() == psutil.STATUS_ZOMBIE
+    finally:
+        generated._terminate(process, tree)
+        if child is not None:
+            try:
+                if child.is_running():
+                    child.kill()
+            except psutil.NoSuchProcess:
+                pass
+        process.stdin.close()
+        process.stdout.close()
+
+
+def test_tree_monitor_does_not_kill_a_reused_process_identity():
+    from pipeline import generated
+    class Gone:
+        pid = 222
+        def is_running(self):
+            return False
+        def kill(self):
+            raise AssertionError("A stale process identity must never receive a signal")
+        def wait(self, timeout):
+            return 0
+    process = SimpleNamespace(pid=111, poll=lambda: 0, wait=lambda timeout: None)
+    tree = generated._ProcessTree.__new__(generated._ProcessTree)
+    tree.members = {222: Gone()}
+    tree.peak_rss = 0
+    generated._terminate(process, tree)
+
+
+def test_real_small_allocation_is_stopped_by_aggregate_memory_watchdog(monkeypatch):
+    # Bound this test to a 96 MiB allocation, far below host/container limits.
+    # Existing Python/pandas RSS plus these touched pages exceeds 128 MiB.
+    monkeypatch.setenv("GENERATED_MEMORY_LIMIT_MB", "128")
+    source = '''import numpy as np
+def fit_predict(X_train, y_train, X_valid, X_test, metadata):
+    assert metadata["memory_limit_mb"] <= 128
+    values = np.ones(96 * 1024 * 1024, dtype="uint8")
+    while True:
+        np.sum(values)
+'''
+    started = time.monotonic()
+    with pytest.raises(GeneratedPipelineError, match="memory limit"):
+        evaluate_generated(HoldoutEvaluator(task_data(), n_splits=2), source, timeout_seconds=15)
+    assert time.monotonic() - started < 10
+
+
 @pytest.mark.parametrize("values,classes", [
     ([[1.2, -0.2], [0.5, 0.5]], ["no", "yes"]),
     ([[0.4, 0.4], [0.5, 0.5]], ["no", "yes"]),
@@ -346,3 +529,39 @@ def fit_predict(X_train, y_train, X_valid, X_test, metadata):
 '''
     with pytest.raises(GeneratedPipelineError, match="probabilities"):
         evaluate_generated(HoldoutEvaluator(task_data(True), n_splits=2), source, timeout_seconds=30)
+
+
+def test_ordinary_hasattr_and_readonly_clock_work_in_real_generated_process():
+    source = '''import numpy as np
+import time
+
+def fit_predict(X_train, y_train, X_valid, X_test, metadata):
+    start = time.monotonic()
+    assert hasattr(X_train, 'columns')
+    values = np.asarray(y_train, dtype=float)
+    assert time.monotonic() >= start
+    return {'valid': np.full(len(X_valid), values.mean()),
+            'test': np.full(len(X_test), values.mean())}
+'''
+    result = evaluate_generated(HoldoutEvaluator(task_data(), n_splits=2), source, timeout_seconds=30)
+    assert np.isfinite(result.metric_value)
+
+
+@pytest.mark.parametrize("setter", ["clock_settime", "clock_settime_ns"])
+def test_clock_mutation_is_rejected_before_generated_execution(setter):
+    source = f'''import time
+def fit_predict(X_train, y_train, X_valid, X_test, metadata):
+    time.{setter}(0, 0)
+    return {{}}
+'''
+    with pytest.raises(GeneratedPipelineError, match="Forbidden attribute"):
+        validate_source(source)
+
+
+def test_numpy_internal_compatibility_does_not_allow_explicit_private_import():
+    source = '''import numpy.core._methods
+def fit_predict(X_train, y_train, X_valid, X_test, metadata):
+    return {}
+'''
+    with pytest.raises(GeneratedPipelineError, match="outside allowed"):
+        validate_source(source)
