@@ -66,6 +66,44 @@ def _kind(event: dict) -> str:
     return event.get("kind", event.get("event", ""))
 
 
+def _generated_pipeline_evidence(events: list[dict], evaluated: list[dict]) -> list[dict]:
+    """Match trusted runner completion to its independently scored live proposal.
+
+    A live configuration, a returned source string, or an execution that failed
+    halfway through CV is not proof that Qwen's training program was evaluated.
+    Both events must identify the same source bytes and research iteration.
+    """
+    completed = {}
+    for event in events:
+        digest, iteration = event.get("code_sha256"), event.get("iteration")
+        if (_kind(event) != "pipeline_execution" or event.get("source") != "live"
+                or event.get("status") != "completed"
+                or not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None
+                or type(iteration) is not int or iteration < 1):
+            continue
+        successful, expected = event.get("successful_folds"), event.get("expected_folds")
+        if type(successful) is int and type(expected) is int and successful == expected and expected >= 1:
+            completed[(iteration, digest)] = event
+    results = []
+    seen = set()
+    for hypothesis in evaluated:
+        digest, iteration = hypothesis.get("code_sha256"), hypothesis.get("iteration")
+        if (hypothesis.get("proposal_type") != "python_pipeline"
+                or not isinstance(digest, str) or type(iteration) is not int):
+            continue
+        key = iteration, digest
+        execution = completed.get(key)
+        if execution is None or key in seen:
+            continue
+        seen.add(key)
+        results.append({**{name: hypothesis[name] for name in
+                         ("iteration", "source", "status", "accepted", "metric_name", "metric_value", "seconds")
+                         if name in hypothesis},
+                        "code_sha256": digest, "successful_folds": execution["successful_folds"],
+                        "expected_folds": execution["expected_folds"]})
+    return results
+
+
 def live_evidence(report: dict | None) -> dict:
     report = report or {}
     events = [event for event in report.get("events", []) if isinstance(event, dict)]
@@ -79,8 +117,12 @@ def live_evidence(report: dict | None) -> dict:
                     if isinstance(event.get("detail"), dict)]
     observed = max([value for value in observations if type(value) is int and value >= 0], default=0)
     total = report.get("tokens_used")
+    pipelines = _generated_pipeline_evidence(events, evaluated)
     return {"live_verified": bool(evaluated),
             "live_status": "verified" if evaluated else "no_evaluated_live_hypothesis",
+            "generated_pipeline_verified": bool(pipelines),
+            "generated_pipeline_status": "verified" if pipelines else "no_completed_scored_live_pipeline",
+            "generated_pipeline_experiments": pipelines,
             "live_experiments": [{key: event[key] for key in keep if key in event} for event in evaluated],
             "hypothesis_source_counts": dict(Counter(event.get("source", "unknown") for event in hypotheses)),
             "event_source_counts": dict(Counter(event["source"] for event in events if event.get("source"))),
@@ -151,7 +193,8 @@ def export_public(value: dict, path: Path, secrets: tuple[str, ...] = ()) -> Non
 
 def run_live_task(source: Path, archive: Path, run_dir: Path, python: Path,
                   configuration: dict, time_budget: int = 1200, max_iters: int = 8,
-                  token_budget: int = 32000, threads: int = 4, llm_first: bool = True) -> dict:
+                  token_budget: int = 32000, threads: int = 4, llm_first: bool = True,
+                  require_generated_pipeline: bool = False) -> dict:
     configuration = configured_provider(configuration)
     started = time.monotonic()
     run_dir = run_dir.resolve()
@@ -160,6 +203,7 @@ def run_live_task(source: Path, archive: Path, run_dir: Path, python: Path,
     result = {"source": str(source.resolve()), "archive": str(archive), "workspace": str(task_dir),
               "mode": "live", "time_budget_seconds": time_budget, "max_iters": max_iters,
               "token_budget": token_budget, "threads": threads, "llm_first": bool(llm_first),
+              "require_generated_pipeline": bool(require_generated_pipeline),
               "provider_model": configuration["OPENAI_MODEL"],
               "endpoint_sha256": hashlib.sha256(configuration["OPENAI_BASE_URL"].encode()).hexdigest(),
               "explicit_endpoint": True, "live_verified": False, "ok": False}
@@ -223,7 +267,8 @@ def run_live_task(source: Path, archive: Path, run_dir: Path, python: Path,
     classify_run(result)
     result.update(live_evidence(report))
     result = _redact_credentials(result, key)
-    result["live_run_passed"] = result["ok"] and result["quality_ready"] and result["live_verified"]
+    result["live_run_passed"] = bool(result["ok"] and result["quality_ready"] and result["live_verified"]
+                                      and (not require_generated_pipeline or result["generated_pipeline_verified"]))
     if run_dir.is_dir():
         # Internal JSON preserves exact report/provenance; even it redacts known keys.
         (run_dir / "live-result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n",
@@ -241,7 +286,9 @@ def main() -> int:
     parser.add_argument("--token-budget", type=int, default=32000)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--llm-first", type=int, choices=(0, 1), default=1,
-                        help="1: early API check; 0: use the platform's default portfolio-first order")
+                        help="1: early API check; 0: use the deployed scheduler (pipeline-first in pipeline mode)")
+    parser.add_argument("--require-generated-pipeline", action="store_true",
+                        help="Fail unless live Qwen source completed every CV fold and was independently scored")
     parser.add_argument("--output-dir", type=Path, help="Destination for sanitized summary exports")
     local_python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     parser.add_argument("--python", type=Path, default=local_python if local_python.is_file() else Path(sys.executable))
@@ -263,10 +310,11 @@ def main() -> int:
         print(f"Live task {number}/{len(args.tasks)}: starting isolated platform run", flush=True)
         result = run_live_task(source, args.archive, base / f"task-{number:02d}", python, configuration,
                                args.time_budget, args.max_iters, args.token_budget, args.threads,
-                               bool(args.llm_first))
+                               bool(args.llm_first), args.require_generated_pipeline)
         summary["runs"].append(result)
         print(f"  operational_ok={result['ok']} contract_valid={result['contract_valid']} "
               f"live_verified={result['live_verified']} tokens_used={result['tokens_used']} "
+              f"generated_pipeline_verified={result['generated_pipeline_verified']} "
               f"wall_seconds={result['wall_seconds']}", flush=True)
         export_public(summary, (args.output_dir or base) / "live-benchmark.public.json",
                       (configuration["OPENAI_API_KEY"],))

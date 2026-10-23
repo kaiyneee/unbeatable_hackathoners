@@ -24,6 +24,7 @@ MODULE_SOURCES = {
     "pipeline/model.py": "pipeline.model",
     "pipeline/artifacts.py": "pipeline.artifacts",
     "pipeline/expressions.py": "pipeline.expressions",
+    "pipeline/generated.py": "pipeline.generated",
     "agent/llm.py": "agent.llm",
     "agent/research.py": "agent.research",
 }

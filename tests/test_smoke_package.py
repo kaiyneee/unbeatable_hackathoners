@@ -57,6 +57,7 @@ def test_platform_copy_puts_only_flat_python_next_to_task_inputs(tmp_path):
     task = smoke_package._tiny_task(task_dir)
     assert task.parent == task_dir
     assert (task_dir / "solution.py").is_file()
+    assert (task_dir / "automl_generated.py").is_file()
     assert (task_dir / "train.csv").is_file()
     assert (task_dir / "test.csv").is_file()
     assert not (task_dir / "pipeline").exists()
