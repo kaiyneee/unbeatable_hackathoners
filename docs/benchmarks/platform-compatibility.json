@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "verified_at_utc": "2026-10-23T10:21:40.386049+00:00",
+  "archive_sha256": "f279c2325da1a8cef094115be853d6eeeccc8b418d171266f4ec44cb6546ec2e",
+  "archive_files": [
+    "automl_artifacts.py",
+    "automl_data.py",
+    "automl_expressions.py",
+    "automl_features.py",
+    "automl_llm.py",
+    "automl_model.py",
+    "automl_research.py",
+    "requirements.txt",
+    "solution.py"
+  ],
+  "source_matches_archive": true,
+  "tests": {
+    "command": ".venv/bin/python -m pytest -q",
+    "passed": 275,
+    "skipped": 0
+  },
+  "old_platform_submission": {
+    "uploaded_date_msk": "2026-10-23",
+    "uploaded_time_msk": "00:27",
+    "score": 0,
+    "duration_seconds": 675.5,
+    "status": "Лучшее решение",
+    "archive_sha256": "706b6fd8d05bf4ec996ee4b17fd326dd70eef3a51f48085ebab36760ccca1cf5",
+    "cause": "Not established; no technical error shown; normalized baseline floor also possible"
+  },
+  "live_checks": [
+    {
+      "task": "regression",
+      "archive_sha256": "f279c2325da1a8cef094115be853d6eeeccc8b418d171266f4ec44cb6546ec2e",
+      "runtime_source_hashes_verified": true,
+      "live_verified": true,
+      "contract_valid": true,
+      "exit_code": 0,
+      "max_iters": 1,
+      "time_budget_seconds": 300,
+      "wall_seconds": 32.045,
+      "tokens_used": 5651,
+      "test_rows": 22449,
+      "model": "qwen/qwen3.8-27b",
+      "live_experiments": [
+        {
+          "iteration": 1,
+          "source": "live",
+          "status": "rejected",
+          "accepted": false,
+          "metric_name": "rmse",
+          "metric_value": 48.5219557186037,
+          "seconds": 4.543665500008501
+        }
+      ],
+      "llm_events": [
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 5651,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 5404,
+          "completion_tokens": 247,
+          "total_tokens": 5651,
+          "reasoning_tokens": 0,
+          "request_seconds": 16.374,
+          "content_characters": 846
+        }
+      ]
+    },
+    {
+      "task": "classification",
+      "archive_sha256": "f279c2325da1a8cef094115be853d6eeeccc8b418d171266f4ec44cb6546ec2e",
+      "runtime_source_hashes_verified": true,
+      "live_verified": true,
+      "contract_valid": true,
+      "exit_code": 0,
+      "max_iters": 1,
+      "time_budget_seconds": 480,
+      "wall_seconds": 149.801,
+      "tokens_used": 4926,
+      "test_rows": 41166,
+      "model": "qwen/qwen3.8-27b",
+      "live_experiments": [
+        {
+          "iteration": 1,
+          "source": "live",
+          "status": "accepted",
+          "accepted": true,
+          "metric_name": "macro_f1",
+          "metric_value": 0.638641029688832,
+          "seconds": 77.13279345800402
+        }
+      ],
+      "llm_events": [
+        {
+          "kind": "llm_response",
+          "source": "live",
+          "attempt": 1,
+          "valid_json_object": true,
+          "tokens_used": 4926,
+          "requested_reasoning_effort": "none",
+          "model_returned": "qwen/qwen3.8-27b",
+          "finish_reason": "stop",
+          "prompt_tokens": 4792,
+          "completion_tokens": 134,
+          "total_tokens": 4926,
+          "reasoning_tokens": 0,
+          "request_seconds": 4.992,
+          "content_characters": 495
+        }
+      ]
+    }
+  ],
+  "packaged_smokes": [
+    {
+      "archive_sha256": "f279c2325da1a8cef094115be853d6eeeccc8b418d171266f4ec44cb6546ec2e",
+      "data_layout": "nested",
+      "smoke_passed": true,
+      "contract_valid": true,
+      "quality_ready": true,
+      "exit_code": 0,
+      "wall_seconds": 1.523
+    },
+    {
+      "archive_sha256": "f279c2325da1a8cef094115be853d6eeeccc8b418d171266f4ec44cb6546ec2e",
+      "data_layout": "flat",
+      "smoke_passed": true,
+      "contract_valid": true,
+      "quality_ready": true,
+      "exit_code": 0,
+      "wall_seconds": 1.407
+    }
+  ],
+  "public_layout_equivalence": {
+    "schema_version": 1,
+    "source": "actual participant public CSVs; independently copied task.md and CSVs in temporary directories",
+    "fits": 0,
+    "api_calls": 0,
+    "data_module_sha256": "0092018ae5faa430654602815096eecc4d8431c1e795903eaed74512f2c89da5",
+    "all_checks_passed": true,
+    "cases": [
+      {
+        "case": "regression",
+        "train_rows": 53308,
+        "test_rows": 22449,
+        "task_type": "regression",
+        "metric": "rmse",
+        "id": "id",
+        "target": "site_eui",
+        "dataframes_identical": true,
+        "inference_metadata_identical": true,
+        "trivial_output_bytes_identical": true,
+        "layouts": [
+          {
+            "layout": "flat",
+            "input_paths": {
+              "train.csv": "train.csv",
+              "test.csv": "test.csv",
+              "sample_submission.csv": "sample_submission.csv",
+              "data_dictionary.csv": "data_dictionary.csv"
+            },
+            "task_md_is_copied_file": true,
+            "output_at_task_root": true,
+            "trivial_contract_valid": true,
+            "submission_sha256": "59e5778e7a7b6e31d0e579414c4d8a1c4b94e5e0b1133121fdb2d9f97ce28ee1"
+          },
+          {
+            "layout": "nested",
+            "input_paths": {
+              "train.csv": "regression/participants/train.csv",
+              "test.csv": "regression/participants/test.csv",
+              "sample_submission.csv": "regression/participants/sample_submission.csv",
+              "data_dictionary.csv": "regression/participants/data_dictionary.csv"
+            },
+            "task_md_is_copied_file": true,
+            "output_at_task_root": true,
+            "trivial_contract_valid": true,
+            "submission_sha256": "59e5778e7a7b6e31d0e579414c4d8a1c4b94e5e0b1133121fdb2d9f97ce28ee1"
+          }
+        ]
+      },
+      {
+        "case": "classification",
+        "train_rows": 87670,
+        "test_rows": 41166,
+        "task_type": "multiclass",
+        "metric": "macro_f1",
+        "id": "id",
+        "target": "attack_cat",
+        "dataframes_identical": true,
+        "inference_metadata_identical": true,
+        "trivial_output_bytes_identical": true,
+        "layouts": [
+          {
+            "layout": "flat",
+            "input_paths": {
+              "train.csv": "train.csv",
+              "test.csv": "test.csv",
+              "sample_submission.csv": "sample_submission.csv",
+              "data_dictionary.csv": "data_dictionary.csv"
+            },
+            "task_md_is_copied_file": true,
+            "output_at_task_root": true,
+            "trivial_contract_valid": true,
+            "submission_sha256": "1d48ebbc5487800102fc361274c00a1291890dbd1fba67bae0502afa8be7f3a4"
+          },
+          {
+            "layout": "nested",
+            "input_paths": {
+              "train.csv": "multiclass/participants/train.csv",
+              "test.csv": "multiclass/participants/test.csv",
+              "sample_submission.csv": "multiclass/participants/sample_submission.csv",
+              "data_dictionary.csv": "multiclass/participants/data_dictionary.csv"
+            },
+            "task_md_is_copied_file": true,
+            "output_at_task_root": true,
+            "trivial_contract_valid": true,
+            "submission_sha256": "1d48ebbc5487800102fc361274c00a1291890dbd1fba67bae0502afa8be7f3a4"
+          }
+        ]
+      }
+    ]
+  },
+  "limits": [
+    "Live checks use one research step and are not full portfolio quality measurements or Boosters scores.",
+    "Both API calls completed; earlier sandboxed connection attempts failed and are not counted as live evidence.",
+    "Actual Linux platform filesystem/proxy and reason for old score0 remain unknown."
+  ]
+}

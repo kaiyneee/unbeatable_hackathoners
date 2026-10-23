@@ -54,14 +54,16 @@ def _canonical_label(value: str) -> str | float:
     return float(value) if _finite_number(value) else value
 
 
-def check_submission(task_dir: Path, submission: Path, report: dict | None = None) -> dict:
+def check_submission(task_dir: Path, submission: Path, report: dict | None = None,
+                     *, input_dir: Path | None = None) -> dict:
     """Check schema, test row order, IDs, and finite/allowed predictions."""
     result = {"valid": False, "errors": []}
     errors = result["errors"]
     try:
-        sample_columns, sample = _read_csv(task_dir / "sample_submission.csv")
-        test_columns, test = _read_csv(task_dir / "test.csv")
-        train_columns, train = _read_csv(task_dir / "train.csv")
+        dataset = input_dir if input_dir is not None else task_dir
+        sample_columns, sample = _read_csv(dataset / "sample_submission.csv")
+        test_columns, test = _read_csv(dataset / "test.csv")
+        train_columns, train = _read_csv(dataset / "train.csv")
         output_columns, rows = _read_csv(submission)
         id_candidates = [column for column in sample_columns if column in test_columns]
         if len(id_candidates) != 1:

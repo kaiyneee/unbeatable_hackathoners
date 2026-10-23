@@ -338,10 +338,11 @@ class LLMTest(unittest.TestCase):
             factory.assert_not_called()
             self.assertEqual(client.last_events[0]["missing_fields"], [missing])
 
-    def test_invalid_or_cleartext_remote_endpoint_never_constructs_sdk(self):
+    def test_invalid_endpoint_never_constructs_sdk(self):
         invalid = ["https://", "//qwen.test.invalid/v1", "ftp://qwen.test.invalid/v1",
-                   "http://qwen.test.invalid/v1", "http://127.0.0.1.evil.invalid/v1",
                    "https://test-secret-marker@qwen.test.invalid/v1", "https://qwen.test.invalid:99999/v1",
+                   "http://user:test-secret-marker@llm-proxy:8080/v1", "http://llm-proxy:invalid/v1",
+                   "http://llm-proxy:-1/v1", "http://llm-proxy:65536/v1",
                    "https://qwen.test.invalid:0/v1", "https://qwen.test.invalid/v1#fragment",
                    "https://qwen.test.invalid/with space", "https://qwen.test.invalid\n/v1",
                    "https://qwen.test.invalid\\v1"]
@@ -417,14 +418,37 @@ class LLMTest(unittest.TestCase):
         self.assertEqual(len(client.last_events),2)
         self.assertTrue(all(event["finish_reason"]=="length" and not event["valid_json_object"] for event in client.last_events))
 
-    def test_http_is_allowed_only_for_explicit_loopback_test_endpoints(self):
-        for endpoint in ("http://localhost:8000/v1", "http://127.0.0.1:1234/v1", "http://127.0.0.9/v1", "http://[::1]:8080/v1"):
+    def test_explicit_http_proxy_configuration_supports_internal_and_public_hosts(self):
+        for endpoint in ("http://localhost:8000/v1", "http://127.0.0.1:1234/v1",
+                         "http://127.0.0.9/v1", "http://[::1]:8080/v1",
+                         "http://llm-proxy:8080/v1", "http://qwen-proxy.namespace.svc.cluster.local/v1",
+                         "http://10.42.0.7:8000/v1", "http://qwen.test.invalid/v1"):
             factory = Mock()
             environment = {"OPENAI_API_KEY": "local-test-placeholder", "OPENAI_MODEL": "qwen-test", "OPENAI_BASE_URL": endpoint}
             with self.subTest(endpoint=endpoint), patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
                 client = LLMClient(TokenBudget(10000), mode="live")
             self.assertEqual(client.mode, "live")
             self.assertEqual(factory.call_args.kwargs["base_url"], endpoint)
+
+    def test_internal_http_proxy_can_produce_live_evidence_without_logging_its_configuration(self):
+        endpoint = "http://qwen-proxy.namespace.svc.cluster.local:8080/v1"
+        secret = "test-secret-marker"
+        response = SimpleNamespace(model="qwen-test", usage=None,
+            choices=[SimpleNamespace(finish_reason="stop",
+                message=SimpleNamespace(content='{"changes":{"model":{"depth":7}}}'))])
+        sdk = Mock()
+        sdk.chat.completions.create.return_value = response
+        factory = Mock(return_value=sdk)
+        environment = {"OPENAI_API_KEY": secret, "OPENAI_BASE_URL": endpoint}
+        with patch.dict(os.environ, environment, clear=True), patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=factory)}):
+            client = LLMClient(TokenBudget(10000))
+            hypothesis = client.propose("context", seconds_left=1)
+        self.assertEqual(hypothesis["source"], "live")
+        self.assertEqual(factory.call_args.kwargs["base_url"], endpoint)
+        sdk.chat.completions.create.assert_called_once()
+        diagnostics = json.dumps(client.last_events)
+        self.assertNotIn(endpoint, diagnostics)
+        self.assertNotIn(secret, diagnostics)
 
     def test_constructor_exception_diagnostics_never_include_secret_or_url(self):
         factory = Mock(side_effect=ValueError("test-secret-marker https://qwen.test.invalid/v1"))

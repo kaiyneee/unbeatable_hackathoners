@@ -33,8 +33,12 @@ except ImportError:  # Direct invocation: python scripts/smoke_package.py
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _tiny_task(directory: Path) -> Path:
+def _tiny_task(directory: Path, data_layout: str = "flat") -> Path:
     directory.mkdir(parents=True, exist_ok=True)
+    if data_layout not in {"flat", "nested"}:
+        raise ValueError("data_layout must be flat or nested")
+    dataset = directory if data_layout == "flat" else directory / "dataset" / "participants"
+    dataset.mkdir(parents=True, exist_ok=True)
     rng = random.Random(42)
     train = []
     test = []
@@ -48,13 +52,17 @@ def _tiny_task(directory: Path) -> Path:
             test.append(row)
     for name, rows in (("train.csv", train), ("test.csv", test),
                        ("sample_submission.csv", [{"id": row["id"], "target": 0} for row in test])):
-        with (directory / name).open("w", encoding="utf-8", newline="") as stream:
+        with (dataset / name).open("w", encoding="utf-8", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)
     task = directory / "task.md"
+    prefix = "" if data_layout == "flat" else "dataset/participants/"
+    references = "\n".join(f"- `{prefix}{name}`" for name in
+                           ("train.csv", "test.csv", "sample_submission.csv"))
     task.write_text("# Packaged runtime smoke\nОсновная метрика: RMSE.\n"
-                    "Предскажите target из test.csv. Ответ submission.csv: id,target; порядок test.\n",
+                    f"Входные файлы:\n{references}\n"
+                    "Предскажите target. Ответ submission.csv: id,target; порядок test.\n",
                     encoding="utf-8")
     return task
 
@@ -93,14 +101,15 @@ def _copy_platform_files(archive_path: Path, task_dir: Path) -> list[str]:
     return copied
 
 
-def smoke_archive(archive_path: Path, python: Path, budget: float = 10) -> dict:
+def smoke_archive(archive_path: Path, python: Path, budget: float = 10,
+                  data_layout: str = "flat") -> dict:
     archive_path = archive_path.resolve()
     validate_archive(archive_path)
     run_id = datetime.now(timezone.utc).strftime("run-%Y%m%dT%H%M%S-%fZ")
     run_dir = ROOT / "tasks" / "packaged-smoke" / run_id
     package_dir = run_dir / "platform-task"
     copied = _copy_platform_files(archive_path, package_dir)
-    task = _tiny_task(package_dir)
+    task = _tiny_task(package_dir, data_layout)
     env = dict(os.environ)
     env.update({"PYTHONPATH": "", "LLM_MODE": "mock", "OPENAI_API_KEY": "", "OPENAI_MODEL": "",
                 "OPENAI_BASE_URL": "", "TIME_BUDGET_SECONDS": str(budget), "TIME_BUFFER_SECONDS": "0.1",
@@ -142,6 +151,7 @@ print(json.dumps(paths))
     result = {"archive": str(archive_path), "archive_sha256": hashlib.sha256(archive_path.read_bytes()).hexdigest(),
               "workspace": str(run_dir), "cwd": str(package_dir), "imports": imports,
               "platform_copied_files": copied, "platform_copy_emulated": True,
+              "data_layout": data_layout,
               "command": command, "exit_code": exit_code, "timed_out": timed_out,
               "report_path": str(report_path), "log_path": str(log_path),
               "wall_seconds": round(time.monotonic() - started, 3)}
@@ -154,7 +164,9 @@ print(json.dumps(paths))
         result["report"] = report
     except (OSError, ValueError) as error:
         result["report_error"] = str(error)
-    result["contract"] = check_submission(task.parent, task.parent / "submission.csv", report)
+    dataset = task.parent if data_layout == "flat" else task.parent / "dataset" / "participants"
+    result["contract"] = check_submission(task.parent, task.parent / "submission.csv", report,
+                                          input_dir=dataset)
     classify_run(result)
     result["smoke_passed"] = result["ok"] and result["quality_ready"]
     summary = run_dir / "smoke-summary.json"
@@ -167,13 +179,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--time-budget", type=float, default=10)
+    parser.add_argument("--data-layout", choices=("flat", "nested"), default="flat",
+                        help="Place input CSVs beside task.md or in referenced subdirectories")
     default_python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     parser.add_argument("--python", type=Path, default=default_python if default_python.is_file() else Path(sys.executable))
     args = parser.parse_args()
     if not 1 <= args.time_budget <= 10800:
         parser.error("--time-budget must be between 1 and 10800 seconds")
     try:
-        result = smoke_archive(args.archive, args.python.expanduser().absolute(), args.time_budget)
+        result = smoke_archive(args.archive, args.python.expanduser().absolute(), args.time_budget,
+                               args.data_layout)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"Packaged smoke failed: {type(error).__name__}: {error}\n")
     print(f"Packaged smoke: {'PASS' if result['smoke_passed'] else 'FAIL'}\n"
