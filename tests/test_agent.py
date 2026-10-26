@@ -782,6 +782,30 @@ class ResearchTest(unittest.TestCase):
         model=strong[0]["changes"]["model"]
         self.assertEqual((model["num_leaves"],model["reg_lambda"],model["min_child_samples"],model["n_estimators"],model["learning_rate"]),(63,5.,20,900,.04))
 
+    def test_joint_robust_temporal_candidate_is_early_optional_and_domain_safe(self):
+        dataset = task()
+        dataset.task_type, dataset.eval_metric = "regression", "rmse"
+        dataset.train["target"] = [1., 2., 3., 4., 5., 100.]
+        def joint(candidates):
+            return [h for h in candidates if h["changes"].get("model", {}).get("objective") == "l1"
+                    and h["changes"]["model"].get("target_transform") == "log1p"]
+        with patch("agent.research._temporal_combinations", return_value=([["cat", "x"]], {})):
+            candidates = _portfolio(dataset)
+            self.assertEqual(joint(candidates), candidates[:1])
+            base_f, base_m = default_configs("regression", "rmse")
+            feat, model = _apply_hypothesis(candidates[0], base_f, base_m, dataset.num_cols, dataset.feature_cols)
+            self.assertEqual(feat["categorical_combinations"], [["cat", "x"]])
+            self.assertEqual(feat["cat_encoding"], "target")
+            self.assertEqual(base_m["objective"], "regression")  # The core remains an independent model.
+            self.assertTrue(any(h["changes"].get("model", {}).get("objective") == "tweedie" for h in candidates))
+            for values in ([1., 2., 3., 4., 5., -1.], [1., 2., 3., 4., 5., float("inf")], [0.] * 6):
+                dataset.train["target"] = values
+                self.assertEqual(joint(_portfolio(dataset)), [])
+            self.assertEqual(joint(_portfolio(task())), [])
+        dataset.train["target"] = [1., 2., 3., 4., 5., 100.]
+        with patch("agent.research._temporal_combinations", return_value=([], {})):
+            self.assertEqual(joint(_portfolio(dataset)), [])
+
     def test_imbalanced_f1_portfolio_contains_mild_weight_power_point_three(self):
         candidates=_portfolio(task())
         strong=[h for h in candidates if h["changes"].get("model",{}).get("class_weight_power")==.3]

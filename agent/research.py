@@ -604,6 +604,17 @@ def _portfolio(task, validation=None) -> list[dict]:
     groups, fingerprint_stats = _temporal_combinations(task, validation or {})
     y = pd.to_numeric(task.train[task.target_col], errors="coerce") if task.task_type == "regression" else None
     skewed_nonnegative = y is not None and y.min() >= 0 and y.skew() > 1
+    if (skewed_nonnegative and groups and task.eval_metric in ("rmse", "mse")
+            and y.notna().all() and y.map(math.isfinite).all()
+            and default_configs(task.task_type, task.eval_metric)[1]["backend"] == "lgbm"):
+        # Loss and target transform interact with the encoder. Test the joint
+        # candidate early, rather than relying on an LLM to discover all three.
+        fast.append({"rationale": "Скошенный неотрицательный таргет и повторяющиеся временные сочетания: проверить cross-fitted target encoding + log1p + L1 по исходной RMSE",
+                     "changes": {"features": {"cat_encoding": "target", "categorical_combinations": groups,
+                                               "target_smoothing": 0.1},
+                                 "model": {"backend": "lgbm", "objective": "l1", "target_transform": "log1p",
+                                           "n_estimators": 600, "num_leaves": 31,
+                                           "min_child_samples": 30, "reg_lambda": 5.0}}})
     # A cheap, general transform must not depend on a particular LLM response.
     if skewed_nonnegative:
         fast.append({"rationale": "Скошенный неотрицательный таргет: рано проверить log1p независимо от ответа Qwen",
@@ -649,7 +660,7 @@ def _portfolio(task, validation=None) -> list[dict]:
     return fast + slow
 
 
-def _pipeline_context(task, llm, best_eval, seconds_left, history, previous_code) -> str | None:
+def _pipeline_context(task, llm, best_eval, seconds_left, history, previous_code, single_eval=None) -> str | None:
     """A complete execution contract, exact schema, and bounded repair feedback."""
     from agent.llm import SYSTEM_PIPELINE_PROMPT, _MAX_PIPELINE_COMPLETION_TOKENS
     from importlib.metadata import version, PackageNotFoundError
@@ -668,6 +679,21 @@ def _pipeline_context(task, llm, best_eval, seconds_left, history, previous_code
                 "metric_name", "metric_value") if key in latest_pipeline}
     if latest_pipeline.get("error"):
         feedback["error"] = str(latest_pipeline["error"])[:350]
+    # Repair the latest failed program; after a scored attempt, branch from the
+    # best single model instead of repeatedly rewriting a weaker last program.
+    # A blended champion is an output, not an executable parent configuration.
+    parent = single_eval if single_eval is not None else best_eval
+    parent_model = getattr(parent, "model_config", {}) or {}
+    parent_features = getattr(parent, "feature_config", {}) or {}
+    repairing = latest_pipeline.get("status") in {"invalid", "error", "experiment_timeout"}
+    parent_source = (previous_code if repairing else parent_model.get("python_source", ""))
+    parent_evidence = ""
+    if parent_model.get("backend") != "blend":
+        parent_evidence = "Best single-model evidence (reimplement or improve in your own complete pipeline): " + _context_json({
+            "metric_name": parent.metric_name, "metric_value": parent.metric_value,
+            "features": parent_features,
+            "model": {key: value for key, value in parent_model.items() if key != "python_source"},
+        })
     required = "\n\n".join([
         "Write a complete original Python ML pipeline, not a configuration patch or a call to our AutoML runtime.",
         "Function: fit_predict(X_train, y_train, X_valid, X_test, metadata). X_* contain ONLY features; "
@@ -710,8 +736,10 @@ def _pipeline_context(task, llm, best_eval, seconds_left, history, previous_code
         return None
     parts = [required]
     for optional in (
-        "Previous generated source (revise it when feedback reports an error):\n<untrusted_python>\n"
-        + html.escape(previous_code, quote=False) + "\n</untrusted_python>" if previous_code else "",
+        parent_evidence,
+        ("Previous generated source (repair the reported error):\n<untrusted_python>\n" if repairing else
+         "Best single generated source (improve this scored parent):\n<untrusted_python>\n")
+        + html.escape(parent_source, quote=False) + "\n</untrusted_python>" if parent_source else "",
         _data_summary(task, getattr(best_eval, "diagnostics", {})),
         "Current diagnostic summary: " + _context_json(getattr(best_eval, "diagnostics", {})),
     ):
@@ -890,9 +918,24 @@ class AutoResearch:
                 # The deployed agent writes a complete Python pipeline before
                 # the optional portfolio, and revises it after runtime errors.
                 latest = state.history[-1] if state.history else {}
+                failed_pipeline_statuses = {"invalid", "error", "experiment_timeout", "repeated"}
                 repair = (latest.get("proposal_type") == "python_pipeline"
-                          and latest.get("status") in {"invalid", "error", "experiment_timeout"})
+                          and latest.get("status") in failed_pipeline_statuses)
                 llm_slot = iteration == 1 or repair or iteration % 3 == 0 or not queue
+                # A cheap stream of broken/repeated programs can otherwise use
+                # every iteration while the token ledger still has room. Keep
+                # one immediate repair, then give a queued model a real turn.
+                consecutive_failures = 0
+                for previous in reversed(state.history):
+                    if (previous.get("proposal_type") != "python_pipeline"
+                            or previous.get("status") not in failed_pipeline_statuses):
+                        break
+                    consecutive_failures += 1
+                if queue and consecutive_failures >= 2:
+                    llm_slot = False
+                    self._emit(state, "portfolio_after_pipeline_failures", iteration=iteration,
+                               source="scheduler", consecutive_pipeline_failures=consecutive_failures,
+                               maximum_immediate_repairs=1)
             if slow_slot:
                 llm_before_slow = True
                 self._emit(state, "llm_before_slow_portfolio", iteration=iteration, source="scheduler")
@@ -903,7 +946,7 @@ class AutoResearch:
                 origin_feat, origin_model = feat0, model0
             else:
                 context = (_pipeline_context(self.task, self.llm, state.best_eval, self.seconds_left(),
-                                             state.history, self._last_pipeline_code) if self.pipeline_mode else
+                                             state.history, self._last_pipeline_code, single_eval=single_eval) if self.pipeline_mode else
                            _research_context(self.task, self.llm, single_feat, single_model, single_eval,
                                              state.best_eval, base_eval.seconds, self.seconds_left(), state.history, space))
                 if context is None:

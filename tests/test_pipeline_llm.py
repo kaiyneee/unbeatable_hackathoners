@@ -76,6 +76,31 @@ def test_pipeline_prompt_carries_train_only_probability_and_resource_contract():
         assert required in SYSTEM_PIPELINE_PROMPT
 
 
+@pytest.mark.parametrize("class_weight", [None, "balanced"])
+def test_live_pipeline_weight_guidance_reaches_provider_without_rewriting_optional_weights(class_weight):
+    # Weighting is an experiment for Qwen to choose, not a source transformation
+    # or a policy that rejects an otherwise valid unweighted classifier.
+    code = f'''from lightgbm import LGBMClassifier
+
+def fit_predict(X_train, y_train, X_valid, X_test, metadata):
+    model = LGBMClassifier(n_estimators=20, class_weight={class_weight!r},
+                           n_jobs=metadata["threads"], random_state=metadata["seed"])
+    model.fit(X_train, y_train)
+    return {{"valid": model.predict_proba(X_valid), "test": model.predict_proba(X_test),
+             "classes": model.classes_}}
+'''.strip()
+    client, calls = live_client([{"rationale": "Compare a train-only weighting choice", "code": code}])
+    proposal = client.propose_pipeline("Classification, imbalanced labels, metric MacroF1")
+    assert proposal["source"] == "live" and proposal["code"] == code
+    system = calls[0]["messages"][0]["content"]
+    for required in ("binary/multiclassova", "а не objective='multiclass'",
+                     "LGBMClassifier(class_weight=...)", "Dataset(..., weight=sample_weights)",
+                     "class_weight в params lgb.train не задаёт веса", "inner train",
+                     "заново по полному train", "без validation/test labels", "** 0.5",
+                     "без весов", "не применяй веса всегда"):
+        assert required in system
+
+
 def test_legacy_config_and_pipeline_use_one_ledger_without_changing_legacy_limit():
     client, calls = live_client([
         {"rationale": "config", "changes": {"model": {"depth": 7}}},

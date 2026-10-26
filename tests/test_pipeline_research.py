@@ -99,3 +99,41 @@ def test_pipeline_repair_keeps_budget_after_long_rationales_and_portfolio_turns(
     assert "Очень длинное объяснение" not in context
     assert len(context.encode())+len(SYSTEM_PIPELINE_PROMPT.encode())+256+2048<=llm.budget.left
     assert "Classification labels may be STRINGS" in context
+
+
+def test_scored_weak_program_branches_from_best_single_model_and_compacts_source():
+    import json
+    dataset = task()
+    feat, model = default_configs("regression", "rmse")
+    model.update(objective="l1", target_transform="log1p")
+    single = EvalResult(-39., "rmse", 39., lambda frame: np.zeros(len(frame)),
+                        feature_config=feat, model_config=model)
+    ensemble = EvalResult(-38., "rmse", 38., lambda frame: np.zeros(len(frame)),
+                          model_config={"backend": "blend"})
+    history = [{"proposal_type": "python_pipeline", "status": "rejected", "metric_value": 52.}]
+    llm = SimpleNamespace(mode="live", budget=TokenBudget(32_000))
+    context = _pipeline_context(dataset, llm, ensemble, 1000, history,
+                                "# WEAK_PROGRAM_MARKER\n" + "x = 1\n" * 1000, single_eval=single)
+    prefix = "Best single-model evidence (reimplement or improve in your own complete pipeline): "
+    evidence = json.loads(next(line[len(prefix):] for line in context.splitlines() if line.startswith(prefix)))
+    assert evidence["model"] == model and evidence["features"] == feat
+    assert evidence["metric_value"] == 39.
+    assert "WEAK_PROGRAM_MARKER" not in context
+    assert "Current best fixed-CV rmse=38" in context
+
+
+def test_pipeline_parent_source_uses_best_program_but_failed_repair_uses_latest():
+    dataset = task()
+    single = EvalResult(-1., "rmse", 1., lambda frame: np.zeros(len(frame)),
+                        model_config={"backend": "generated", "python_source": "# BEST_PARENT_MARKER"})
+    llm = SimpleNamespace(mode="live", budget=TokenBudget(32_000))
+    for status, expected, absent in (("rejected", "BEST_PARENT_MARKER", "LATEST_PROGRAM_MARKER"),
+                                     ("error", "LATEST_PROGRAM_MARKER", "BEST_PARENT_MARKER")):
+        history = [{"proposal_type": "python_pipeline", "status": status}]
+        # Portfolio turns must not hide feedback for the last failed program.
+        history.append({"source": "portfolio", "status": "rejected"})
+        context = _pipeline_context(dataset, llm, single, 1000, history,
+                                    "# LATEST_PROGRAM_MARKER", single_eval=single)
+        assert expected in context and absent not in context
+        assert context.count("<untrusted_python>") == context.count("</untrusted_python>") == 1
+        assert '"python_source"' not in context

@@ -1,0 +1,1160 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-25",
+  "official_result_changed": false,
+  "portal_public_score": 20.2003,
+  "portal_rank": 97,
+  "portal_participants": 203,
+  "portal_history_score": 2020.032,
+  "regression": {
+    "schema_version": 1,
+    "scope": "generic loss/transform candidate; training only public labels, no API, no source edits",
+    "threads": 2,
+    "full_refit": false,
+    "validation": {
+      "strategy": "expanding_time",
+      "column": "Year_Factor",
+      "folds": 3,
+      "validation_periods": [
+        "3",
+        "4",
+        "5"
+      ],
+      "reason": "All test periods are strictly later than training periods"
+    },
+    "group_selection": {
+      "columns": [
+        "building_class",
+        "State_Factor",
+        "facility_type",
+        "floor_area"
+      ],
+      "test_coverage": 0.8002,
+      "recurring_train_fraction": 0.867,
+      "within_period_collision_fraction": 0.1372,
+      "groups": 19801,
+      "interpretation": "feature fingerprint; entity identity is unverified",
+      "refinement_column": "year_built",
+      "refined_test_coverage": 0.791
+    },
+    "groups": [
+      [
+        "building_class",
+        "State_Factor",
+        "facility_type",
+        "floor_area"
+      ],
+      [
+        "building_class",
+        "State_Factor",
+        "facility_type",
+        "floor_area",
+        "year_built"
+      ]
+    ],
+    "source_sha256": {
+      "pipeline/model.py": "1edfba3baa894e7e430720b01cc5235b36bb54dd2cd20ed6392942bd25a400e6",
+      "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+      "agent/research.py": "ab3d02233d7eaafed6a76c9b019393697a72d232d95d216e37e7329ec8b149a3"
+    },
+    "runs": [
+      {
+        "label": "TE0.1_L2",
+        "rmse": 42.27420006162214,
+        "fold_rmse": [
+          51.1834060460436,
+          33.09069598434278,
+          42.21077067687534
+        ],
+        "seconds": 5.008165750012267,
+        "best_iterations": [
+          28,
+          55,
+          32
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "target_hierarchy": false,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5,
+          "objective": "regression",
+          "target_transform": "none"
+        },
+        "fold_index_sha256": [
+          "9581c2ba048a6d195122237bc248c247ae44e184e61d857882682f022dc9bf54",
+          "7de8258fb8eb556ad4f3f840f02886e264a22ae178d63852510b2bf4867dcc4f",
+          "b204bbfdde7a65085b492a92bebf91a72e9225aa046f1082fc27c1e3aafa35d0"
+        ],
+        "paired_gate_vs_baseline": null
+      },
+      {
+        "label": "TE0.1_log1p_L1",
+        "rmse": 38.99458406849358,
+        "fold_rmse": [
+          47.828675641878995,
+          33.31804767153452,
+          36.811284403457876
+        ],
+        "seconds": 7.095110874972306,
+        "best_iterations": [
+          287,
+          110,
+          116
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "target_hierarchy": false,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5,
+          "objective": "l1",
+          "target_transform": "log1p"
+        },
+        "fold_index_sha256": [
+          "9581c2ba048a6d195122237bc248c247ae44e184e61d857882682f022dc9bf54",
+          "7de8258fb8eb556ad4f3f840f02886e264a22ae178d63852510b2bf4867dcc4f",
+          "b204bbfdde7a65085b492a92bebf91a72e9225aa046f1082fc27c1e3aafa35d0"
+        ],
+        "paired_gate_vs_baseline": true
+      },
+      {
+        "label": "early_TE0.1_L2",
+        "rmse": 48.99583355253082,
+        "fold_rmse": [
+          48.99583355253082
+        ],
+        "seconds": 0.5099552909960039,
+        "best_iterations": [
+          28
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "target_hierarchy": false,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5,
+          "objective": "regression",
+          "target_transform": "none"
+        },
+        "fold_index_sha256": [
+          "2db77bb2d56f004e90c3754d8856f1cabb811bdd1713452c4ca1066c3b6525eb"
+        ],
+        "paired_gate_vs_baseline": null
+      },
+      {
+        "label": "early_TE0.1_log1p_L1",
+        "rmse": 48.04491858879034,
+        "fold_rmse": [
+          48.04491858879034
+        ],
+        "seconds": 0.7290142910205759,
+        "best_iterations": [
+          101
+        ],
+        "features": {
+          "numeric_impute": "median",
+          "missing_indicators": true,
+          "cat_encoding": "target",
+          "rare_threshold": 0.0,
+          "log_skew": false,
+          "clip_quantile": 0.0,
+          "onehot_max_card": 15,
+          "target_smoothing": 0.1,
+          "target_hierarchy": false,
+          "generated_features": [],
+          "categorical_combinations": [
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area"
+            ],
+            [
+              "building_class",
+              "State_Factor",
+              "facility_type",
+              "floor_area",
+              "year_built"
+            ]
+          ]
+        },
+        "model": {
+          "backend": "lgbm",
+          "n_estimators": 600,
+          "learning_rate": 0.05,
+          "depth": 6,
+          "num_leaves": 31,
+          "subsample": 0.9,
+          "colsample_bytree": 0.9,
+          "min_child_samples": 30,
+          "reg_lambda": 5,
+          "objective": "l1",
+          "target_transform": "log1p"
+        },
+        "fold_index_sha256": [
+          "2db77bb2d56f004e90c3754d8856f1cabb811bdd1713452c4ca1066c3b6525eb"
+        ],
+        "paired_gate_vs_baseline": true
+      }
+    ],
+    "limitations": [
+      "Uses repeatedly examined public CV; early period2 check is additional temporal robustness, not hidden-test proof.",
+      "No full-data refit in pilot; OOF scores unaffected.",
+      "No sample IDs, dataset-specific feature expression, new dependency, or test targets used."
+    ],
+    "elapsed_seconds": 15.27606012497563,
+    "input_sha256": {
+      "task.md": "33f743ead4840336856cb9db8e25867f44512231beebff927326e8580e14d9d0",
+      "train.csv": "096dac951cf44fade5417ddd0465c41beee3009663dbea34e8d464a4d3c7f775",
+      "test.csv": "a7c64db92a07e1a5b1e7f637bdd434da7a5e98a1676c854ec6a645c9e5827095",
+      "sample_submission.csv": "0016b18d58c47bbbe842556b4957ba215b3ad50121c9923260537d936a09eae1",
+      "data_dictionary.csv": "ffd7a8574fa4b203c43915e26a53e4072637c0dce8f1e6e7bcf93374a89a26a3"
+    },
+    "train_rows": 53308,
+    "test_rows": 22449,
+    "primary_fold_sizes": [
+      {
+        "train": 11175,
+        "valid": 10879
+      },
+      {
+        "train": 22054,
+        "valid": 12946
+      },
+      {
+        "train": 35000,
+        "valid": 18308
+      }
+    ]
+  },
+  "classification": {
+    "schema_version": 1,
+    "purpose": "Controlled class-weight semantic audit of successful historical Qwen pipeline, not new public score",
+    "maximum_seconds": 420,
+    "threads": 2,
+    "api_requests": 0,
+    "training_power": 0.5,
+    "models_per_holdout": 2,
+    "protocol": "One predeclared fold0 from grouped3fold seed42 and one fold0 from seed2026. Same fixed source/params/features/inner split. No tuning on either. NOT full cross-validation and not independent datasets.",
+    "historical_short_run": {
+      "max_iters": 4,
+      "best_macro_f1": 0.628203512715654,
+      "observed_sources": [
+        [
+          1,
+          "live",
+          "error"
+        ],
+        [
+          2,
+          "live",
+          "rejected"
+        ],
+        [
+          3,
+          "live",
+          "rejected"
+        ],
+        [
+          4,
+          "portfolio",
+          "accepted"
+        ]
+      ]
+    },
+    "synthetic_multiclass_noop_proof": {
+      "is_unbalance_true_vs_false_max_abs_difference": 0.0,
+      "explicit_weights_vs_original_max_abs_difference": 0.41091164578282824,
+      "predictions_identical_with_only_flag": true
+    },
+    "sources": [
+      {
+        "title": "LightGBM4.6.0 is_unbalance parameters",
+        "url": "https://lightgbm.readthedocs.io/en/v4.6.0/Parameters.html#is_unbalance",
+        "claim": "Flag applies only to binary and multiclassova, not multiclass softmax."
+      },
+      {
+        "title": "LightGBM4.6.0 Dataset weight API",
+        "url": "https://lightgbm.readthedocs.io/en/v4.6.0/pythonapi/lightgbm.Dataset.html",
+        "claim": "Native low-level API accepts per-row weight on Dataset."
+      },
+      {
+        "title": "LightGBM4.6.0 LGBMClassifier class_weight",
+        "url": "https://lightgbm.readthedocs.io/en/v4.6.0/pythonapi/lightgbm.LGBMClassifier.html",
+        "claim": "Sklearn wrapper supports multiclass class_weight dict/balanced."
+      },
+      {
+        "title": "StratifiedGroupKFold1.5",
+        "url": "https://scikit-learn.org/1.5/modules/generated/sklearn.model_selection.StratifiedGroupKFold.html",
+        "claim": "Keeps groups separate while approximately maintaining class proportions."
+      }
+    ],
+    "source_sha256": {
+      "docs/benchmarks/boosters-recovery.json": "e502d2b5d38cc9f1e34c77dd1420936c014db610461b0fc32575b39d359af85b",
+      "tasks/quality-round4/classification/class_weights_pilot.py": "1dace27f01028474b57be9a01fb5367eb4e06bf3808cbf3f314e453433ecec53",
+      "tasks/quality-round4/classification/historical_qwen_unbalance.py": "fccd9391803217b3e292f4eebca01e084a7c652777953330d7be80d2f85af49c",
+      "tasks/quality-round4/classification/historical_qwen_explicit_weights.py": "8393f4d6f3849f7123aa7137e439cd55b535ad03f17cff4a1a075cf1f23bfd61",
+      "pipeline/model.py": "1edfba3baa894e7e430720b01cc5235b36bb54dd2cd20ed6392942bd25a400e6",
+      "pipeline/data.py": "c5413d18fd8d077fc3994ae21bfbf05afbdcf3b795180cd9ef15cd57a1585b16"
+    },
+    "holdouts": [
+      {
+        "split_seed": 42,
+        "model_seed": 42,
+        "fold_index": 0,
+        "validation": {
+          "strategy": "grouped_duplicates",
+          "folds": 3,
+          "seed": 42,
+          "duplicate_row_fraction": 0.4477928595870879,
+          "groups": 54228
+        },
+        "train_rows": 58427,
+        "validation_rows": 29243,
+        "fold_sha256": "3ed65968f05667798f82d35a8af91439639fd769f85c9fce0d8b4c57b1a7901f",
+        "results": {
+          "historical_unbalance_flag_only": {
+            "raw_macro_f1": 0.5593780425349147,
+            "fixed_prior_beta02_macro_f1": 0.5774392219612918,
+            "seconds": 16.86089275003178,
+            "per_class_raw": [
+              {
+                "class": "Analysis",
+                "f1": 0.18461538461538463,
+                "validation_support": 333
+              },
+              {
+                "class": "Backdoor",
+                "f1": 0.1952662721893491,
+                "validation_support": 284
+              },
+              {
+                "class": "DoS",
+                "f1": 0.21929824561403508,
+                "validation_support": 1888
+              },
+              {
+                "class": "Exploits",
+                "f1": 0.7464648780860659,
+                "validation_support": 5428
+              },
+              {
+                "class": "Fuzzers",
+                "f1": 0.7242126312281286,
+                "validation_support": 3009
+              },
+              {
+                "class": "Generic",
+                "f1": 0.98984329657574,
+                "validation_support": 6948
+              },
+              {
+                "class": "Normal",
+                "f1": 0.9210328133405057,
+                "validation_support": 9370
+              },
+              {
+                "class": "Reconnaissance",
+                "f1": 0.8352395672333849,
+                "validation_support": 1776
+              },
+              {
+                "class": "Shellcode",
+                "f1": 0.6772486772486772,
+                "validation_support": 193
+              },
+              {
+                "class": "Worms",
+                "f1": 0.1005586592178771,
+                "validation_support": 14
+              }
+            ]
+          },
+          "explicit_training_weights_power05": {
+            "raw_macro_f1": 0.6380929795001913,
+            "fixed_prior_beta02_macro_f1": 0.6271274435087196,
+            "seconds": 15.194887207995635,
+            "per_class_raw": [
+              {
+                "class": "Analysis",
+                "f1": 0.2383838383838384,
+                "validation_support": 333
+              },
+              {
+                "class": "Backdoor",
+                "f1": 0.17735849056603772,
+                "validation_support": 284
+              },
+              {
+                "class": "DoS",
+                "f1": 0.4515410323059785,
+                "validation_support": 1888
+              },
+              {
+                "class": "Exploits",
+                "f1": 0.7033033639761592,
+                "validation_support": 5428
+              },
+              {
+                "class": "Fuzzers",
+                "f1": 0.7380062770886265,
+                "validation_support": 3009
+              },
+              {
+                "class": "Generic",
+                "f1": 0.9902095873522373,
+                "validation_support": 6948
+              },
+              {
+                "class": "Normal",
+                "f1": 0.9144744206873391,
+                "validation_support": 9370
+              },
+              {
+                "class": "Reconnaissance",
+                "f1": 0.8401309913664781,
+                "validation_support": 1776
+              },
+              {
+                "class": "Shellcode",
+                "f1": 0.7214611872146118,
+                "validation_support": 193
+              },
+              {
+                "class": "Worms",
+                "f1": 0.6060606060606061,
+                "validation_support": 14
+              }
+            ]
+          }
+        },
+        "raw_delta": 0.07871493696527654,
+        "fixed_beta02_delta": 0.0496882215474278
+      },
+      {
+        "split_seed": 2026,
+        "model_seed": 42,
+        "fold_index": 0,
+        "validation": {
+          "strategy": "grouped_duplicates",
+          "folds": 3,
+          "seed": 2026,
+          "duplicate_row_fraction": 0.4477928595870879,
+          "groups": 54228
+        },
+        "train_rows": 58345,
+        "validation_rows": 29325,
+        "fold_sha256": "e01614c289309f499be164eb19aeff76f2ca4d8be3fd37f569bcbfc764104d21",
+        "results": {
+          "historical_unbalance_flag_only": {
+            "raw_macro_f1": 0.5948798717253496,
+            "fixed_prior_beta02_macro_f1": 0.6177962589883543,
+            "seconds": 15.42271954100579,
+            "per_class_raw": [
+              {
+                "class": "Analysis",
+                "f1": 0.18227848101265823,
+                "validation_support": 331
+              },
+              {
+                "class": "Backdoor",
+                "f1": 0.23772609819121446,
+                "validation_support": 285
+              },
+              {
+                "class": "DoS",
+                "f1": 0.20093626215340296,
+                "validation_support": 2079
+              },
+              {
+                "class": "Exploits",
+                "f1": 0.7415436095148032,
+                "validation_support": 5665
+              },
+              {
+                "class": "Fuzzers",
+                "f1": 0.735269981946496,
+                "validation_support": 3043
+              },
+              {
+                "class": "Generic",
+                "f1": 0.9878111841619266,
+                "validation_support": 6837
+              },
+              {
+                "class": "Normal",
+                "f1": 0.9256027053561688,
+                "validation_support": 9243
+              },
+              {
+                "class": "Reconnaissance",
+                "f1": 0.8107202680067002,
+                "validation_support": 1636
+              },
+              {
+                "class": "Shellcode",
+                "f1": 0.6723646723646723,
+                "validation_support": 190
+              },
+              {
+                "class": "Worms",
+                "f1": 0.45454545454545453,
+                "validation_support": 16
+              }
+            ]
+          },
+          "explicit_training_weights_power05": {
+            "raw_macro_f1": 0.6395784615788462,
+            "fixed_prior_beta02_macro_f1": 0.6239167899118646,
+            "seconds": 16.54691387497587,
+            "per_class_raw": [
+              {
+                "class": "Analysis",
+                "f1": 0.21305841924398625,
+                "validation_support": 331
+              },
+              {
+                "class": "Backdoor",
+                "f1": 0.18772563176895307,
+                "validation_support": 285
+              },
+              {
+                "class": "DoS",
+                "f1": 0.462724074384319,
+                "validation_support": 2079
+              },
+              {
+                "class": "Exploits",
+                "f1": 0.684226102397159,
+                "validation_support": 5665
+              },
+              {
+                "class": "Fuzzers",
+                "f1": 0.7410061203164652,
+                "validation_support": 3043
+              },
+              {
+                "class": "Generic",
+                "f1": 0.9879589273842062,
+                "validation_support": 6837
+              },
+              {
+                "class": "Normal",
+                "f1": 0.9166572173715841,
+                "validation_support": 9243
+              },
+              {
+                "class": "Reconnaissance",
+                "f1": 0.8119519324455993,
+                "validation_support": 1636
+              },
+              {
+                "class": "Shellcode",
+                "f1": 0.7047619047619048,
+                "validation_support": 190
+              },
+              {
+                "class": "Worms",
+                "f1": 0.6857142857142857,
+                "validation_support": 16
+              }
+            ]
+          }
+        },
+        "raw_delta": 0.04469858985349662,
+        "fixed_beta02_delta": 0.006120530923510281
+      }
+    ],
+    "errors": [],
+    "elapsed_seconds": 71.95107062498573,
+    "verdict": "both_predeclared_holdouts_improved"
+  },
+  "scheduler": {
+    "before": {
+      "schema_version": 1,
+      "source_sha256": "ab3d02233d7eaafed6a76c9b019393697a72d232d95d216e37e7329ec8b149a3",
+      "note": "Real production scheduler, fake model scores and explicit stipulated tokens per response. This is admission/coverage evidence, not quality/live-LLM evidence. Cheap-invalid case models short bad programs consuming few tokens; this is a controlled failure scenario, not observed provider usage.",
+      "portfolio_count": 12,
+      "cases": [
+        {
+          "case": "healthy",
+          "stipulated_token_budget": 32000,
+          "stipulated_tokens_per_response": 4000,
+          "iterations_limit": 16,
+          "actual_llm_calls": 6,
+          "simulated_tokens": 24000,
+          "portfolio_attempts": 10,
+          "scored_generated": 6,
+          "invalid_generated": 0,
+          "missing_portfolio": [
+            {
+              "index": 11,
+              "tier": "slow",
+              "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+            },
+            {
+              "index": 12,
+              "tier": "slow",
+              "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+            }
+          ],
+          "stop_reason": "max_iters"
+        },
+        {
+          "case": "all_invalid",
+          "stipulated_token_budget": 32000,
+          "stipulated_tokens_per_response": 4000,
+          "iterations_limit": 16,
+          "actual_llm_calls": 6,
+          "simulated_tokens": 24000,
+          "portfolio_attempts": 10,
+          "scored_generated": 0,
+          "invalid_generated": 6,
+          "missing_portfolio": [
+            {
+              "index": 11,
+              "tier": "slow",
+              "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+            },
+            {
+              "index": 12,
+              "tier": "slow",
+              "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+            }
+          ],
+          "stop_reason": "max_iters"
+        },
+        {
+          "case": "all_invalid",
+          "stipulated_token_budget": 32000,
+          "stipulated_tokens_per_response": 1000,
+          "iterations_limit": 16,
+          "actual_llm_calls": 16,
+          "simulated_tokens": 16000,
+          "portfolio_attempts": 0,
+          "scored_generated": 0,
+          "invalid_generated": 16,
+          "missing_portfolio": [
+            {
+              "index": 1,
+              "tier": "fast",
+              "rationale": "Скошенный неотрицательный таргет: рано проверить log1p независимо от ответа Qwen"
+            },
+            {
+              "index": 2,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=2.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 3,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=0.1, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 4,
+              "tier": "fast",
+              "rationale": "Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 5,
+              "tier": "fast",
+              "rationale": "Tweedie likelihood как дополнение квадратичной модели для скошенного неотрицательного таргета; проверять RMSE и кешированные смеси"
+            },
+            {
+              "index": 6,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 7,
+              "tier": "fast",
+              "rationale": "LightGBM с меньшим шагом и умеренной регуляризацией"
+            },
+            {
+              "index": 8,
+              "tier": "fast",
+              "rationale": "Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией"
+            },
+            {
+              "index": 9,
+              "tier": "slow",
+              "rationale": "Те же временные feature fingerprints как нативные категории CatBoost; идентичность объектов не доказана"
+            },
+            {
+              "index": 10,
+              "tier": "slow",
+              "rationale": "Другой алгоритм: ограниченный CatBoost400 с нативными категориями"
+            },
+            {
+              "index": 11,
+              "tier": "slow",
+              "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+            },
+            {
+              "index": 12,
+              "tier": "slow",
+              "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+            }
+          ],
+          "stop_reason": "max_iters"
+        },
+        {
+          "case": "503_after_two",
+          "stipulated_token_budget": 32000,
+          "stipulated_tokens_per_response": 4000,
+          "iterations_limit": 4,
+          "actual_llm_calls": 3,
+          "simulated_tokens": 31436,
+          "portfolio_attempts": 2,
+          "scored_generated": 1,
+          "invalid_generated": 1,
+          "missing_portfolio": [
+            {
+              "index": 3,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=0.1, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 4,
+              "tier": "fast",
+              "rationale": "Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 5,
+              "tier": "fast",
+              "rationale": "Tweedie likelihood как дополнение квадратичной модели для скошенного неотрицательного таргета; проверять RMSE и кешированные смеси"
+            },
+            {
+              "index": 6,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 7,
+              "tier": "fast",
+              "rationale": "LightGBM с меньшим шагом и умеренной регуляризацией"
+            },
+            {
+              "index": 8,
+              "tier": "fast",
+              "rationale": "Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией"
+            },
+            {
+              "index": 9,
+              "tier": "slow",
+              "rationale": "Те же временные feature fingerprints как нативные категории CatBoost; идентичность объектов не доказана"
+            },
+            {
+              "index": 10,
+              "tier": "slow",
+              "rationale": "Другой алгоритм: ограниченный CatBoost400 с нативными категориями"
+            },
+            {
+              "index": 11,
+              "tier": "slow",
+              "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+            },
+            {
+              "index": 12,
+              "tier": "slow",
+              "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+            }
+          ],
+          "stop_reason": "max_iters"
+        }
+      ]
+    },
+    "after": {
+      "schema_version": 1,
+      "source_sha256": "b854c7d1ddfb9ae1a128d5a4c11426af8634e5a7692e5481a5671ce3ef8657d5",
+      "note": "Real production scheduler, fake model scores and explicit stipulated tokens per response. This is admission/coverage evidence, not quality/live-LLM evidence. Cheap-invalid case models short bad programs consuming few tokens; this is a controlled failure scenario, not observed provider usage.",
+      "portfolio_count": 13,
+      "cases": [
+        {
+          "case": "healthy",
+          "stipulated_token_budget": 32000,
+          "stipulated_tokens_per_response": 4000,
+          "iterations_limit": 16,
+          "actual_llm_calls": 6,
+          "simulated_tokens": 24000,
+          "portfolio_attempts": 10,
+          "scored_generated": 6,
+          "invalid_generated": 0,
+          "missing_portfolio": [
+            {
+              "index": 11,
+              "tier": "slow",
+              "rationale": "Другой алгоритм: ограниченный CatBoost400 с нативными категориями"
+            },
+            {
+              "index": 12,
+              "tier": "slow",
+              "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+            },
+            {
+              "index": 13,
+              "tier": "slow",
+              "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+            }
+          ],
+          "stop_reason": "max_iters"
+        },
+        {
+          "case": "all_invalid",
+          "stipulated_token_budget": 32000,
+          "stipulated_tokens_per_response": 4000,
+          "iterations_limit": 16,
+          "actual_llm_calls": 6,
+          "simulated_tokens": 24000,
+          "portfolio_attempts": 10,
+          "scored_generated": 0,
+          "invalid_generated": 6,
+          "missing_portfolio": [
+            {
+              "index": 11,
+              "tier": "slow",
+              "rationale": "Другой алгоритм: ограниченный CatBoost400 с нативными категориями"
+            },
+            {
+              "index": 12,
+              "tier": "slow",
+              "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+            },
+            {
+              "index": 13,
+              "tier": "slow",
+              "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+            }
+          ],
+          "stop_reason": "max_iters"
+        },
+        {
+          "case": "all_invalid",
+          "stipulated_token_budget": 32000,
+          "stipulated_tokens_per_response": 1000,
+          "iterations_limit": 16,
+          "actual_llm_calls": 10,
+          "simulated_tokens": 10000,
+          "portfolio_attempts": 6,
+          "scored_generated": 0,
+          "invalid_generated": 10,
+          "missing_portfolio": [
+            {
+              "index": 7,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 8,
+              "tier": "fast",
+              "rationale": "LightGBM с меньшим шагом и умеренной регуляризацией"
+            },
+            {
+              "index": 9,
+              "tier": "fast",
+              "rationale": "Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией"
+            },
+            {
+              "index": 10,
+              "tier": "slow",
+              "rationale": "Те же временные feature fingerprints как нативные категории CatBoost; идентичность объектов не доказана"
+            },
+            {
+              "index": 11,
+              "tier": "slow",
+              "rationale": "Другой алгоритм: ограниченный CatBoost400 с нативными категориями"
+            },
+            {
+              "index": 12,
+              "tier": "slow",
+              "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+            },
+            {
+              "index": 13,
+              "tier": "slow",
+              "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+            }
+          ],
+          "stop_reason": "max_iters"
+        },
+        {
+          "case": "503_after_two",
+          "stipulated_token_budget": 32000,
+          "stipulated_tokens_per_response": 4000,
+          "iterations_limit": 4,
+          "actual_llm_calls": 3,
+          "simulated_tokens": 31436,
+          "portfolio_attempts": 2,
+          "scored_generated": 1,
+          "invalid_generated": 1,
+          "missing_portfolio": [
+            {
+              "index": 3,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=2.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 4,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=0.1, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 5,
+              "tier": "fast",
+              "rationale": "Иерархический train-only target encoding: сглаживание к родительским префиксам и backoff для новых сочетаний; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 6,
+              "tier": "fast",
+              "rationale": "Tweedie likelihood как дополнение квадратичной модели для скошенного неотрицательного таргета; проверять RMSE и кешированные смеси"
+            },
+            {
+              "index": 7,
+              "tier": "fast",
+              "rationale": "Повторяющиеся сочетания во времени: cross-fitted target encoding smoothing=10.0, без меток valid/test; {\"columns\": [\"building_class\", \"State_Factor\", \"facility_type\", \"floor_area\"], \"test_coverage\": 0.8002, \"recurring_train_fraction\": 0.867, \"within_period_collision_fraction\": 0.1372, \"groups\": 19801, \"interpretation\": \"feature fingerprint; entity identity is unverified\", \"refinement_column\": \"year_built\", \"refined_test_coverage\": 0.791}"
+            },
+            {
+              "index": 8,
+              "tier": "fast",
+              "rationale": "LightGBM с меньшим шагом и умеренной регуляризацией"
+            },
+            {
+              "index": 9,
+              "tier": "fast",
+              "rationale": "Разнообразие: LightGBM с count-кодированием и более сильной регуляризацией"
+            },
+            {
+              "index": 10,
+              "tier": "slow",
+              "rationale": "Те же временные feature fingerprints как нативные категории CatBoost; идентичность объектов не доказана"
+            },
+            {
+              "index": 11,
+              "tier": "slow",
+              "rationale": "Другой алгоритм: ограниченный CatBoost400 с нативными категориями"
+            },
+            {
+              "index": 12,
+              "tier": "slow",
+              "rationale": "Более глубокие взаимодействия: CatBoost depth8, не более300 деревьев"
+            },
+            {
+              "index": 13,
+              "tier": "slow",
+              "rationale": "Дорогой сильный кандидат при достаточном резерве: CatBoost900, depth6"
+            }
+          ],
+          "stop_reason": "max_iters"
+        }
+      ]
+    }
+  },
+  "regression_full_refit": {
+    "schema_version": 1,
+    "scope": "New actual portfolio candidate with full-data refit; copied task, CPU2, noAPI.",
+    "threads": 2,
+    "full_refit_requested": true,
+    "full_refit_performed": true,
+    "rmse": 38.99458406849358,
+    "fold_rmse": [
+      47.828675641878995,
+      33.31804767153452,
+      36.811284403457876
+    ],
+    "best_iterations": [
+      287,
+      110,
+      116
+    ],
+    "validation": {
+      "strategy": "expanding_time",
+      "column": "Year_Factor",
+      "folds": 3,
+      "validation_periods": [
+        "3",
+        "4",
+        "5"
+      ],
+      "reason": "All test periods are strictly later than training periods"
+    },
+    "fold_indices_sha256": [
+      "9581c2ba048a6d195122237bc248c247ae44e184e61d857882682f022dc9bf54",
+      "7de8258fb8eb556ad4f3f840f02886e264a22ae178d63852510b2bf4867dcc4f",
+      "b204bbfdde7a65085b492a92bebf91a72e9225aa046f1082fc27c1e3aafa35d0"
+    ],
+    "feature_config": {
+      "numeric_impute": "median",
+      "missing_indicators": true,
+      "cat_encoding": "target",
+      "rare_threshold": 0.0,
+      "log_skew": false,
+      "clip_quantile": 0.0,
+      "onehot_max_card": 15,
+      "target_smoothing": 0.1,
+      "target_hierarchy": false,
+      "generated_features": [],
+      "categorical_combinations": [
+        [
+          "building_class",
+          "State_Factor",
+          "facility_type",
+          "floor_area"
+        ],
+        [
+          "building_class",
+          "State_Factor",
+          "facility_type",
+          "floor_area",
+          "year_built"
+        ]
+      ]
+    },
+    "model_config": {
+      "backend": "lgbm",
+      "n_estimators": 600,
+      "learning_rate": 0.05,
+      "depth": 6,
+      "num_leaves": 31,
+      "subsample": 0.9,
+      "colsample_bytree": 0.9,
+      "min_child_samples": 30,
+      "reg_lambda": 5.0,
+      "objective": "l1",
+      "target_transform": "log1p"
+    },
+    "train_rows": 53308,
+    "test_rows": 22449,
+    "submission_sha256": "c67e6d1246d5e97e545e9baa27ff9e943357c1c769c39141cbbe4931c59f72ab",
+    "submission_contract": {
+      "valid": true,
+      "errors": [],
+      "expected_columns": [
+        "id",
+        "site_eui"
+      ],
+      "actual_columns": [
+        "id",
+        "site_eui"
+      ],
+      "expected_rows": 22449,
+      "actual_rows": 22449,
+      "id_column": "id"
+    },
+    "input_sha256": {
+      "test.csv": "a7c64db92a07e1a5b1e7f637bdd434da7a5e98a1676c854ec6a645c9e5827095",
+      "task.md": "33f743ead4840336856cb9db8e25867f44512231beebff927326e8580e14d9d0",
+      "train.csv": "096dac951cf44fade5417ddd0465c41beee3009663dbea34e8d464a4d3c7f775",
+      "data_dictionary.csv": "ffd7a8574fa4b203c43915e26a53e4072637c0dce8f1e6e7bcf93374a89a26a3",
+      "sample_submission.csv": "0016b18d58c47bbbe842556b4957ba215b3ad50121c9923260537d936a09eae1"
+    },
+    "source_sha256": {
+      "agent/research.py": "b854c7d1ddfb9ae1a128d5a4c11426af8634e5a7692e5481a5671ce3ef8657d5",
+      "pipeline/model.py": "1edfba3baa894e7e430720b01cc5235b36bb54dd2cd20ed6392942bd25a400e6",
+      "pipeline/features.py": "261db934e0b93bc5369327bc5bd55fa5139da0259abd0e2c4b970639834a2afc",
+      "pipeline/data.py": "c5413d18fd8d077fc3994ae21bfbf05afbdcf3b795180cd9ef15cd57a1585b16"
+    },
+    "elapsed_seconds": 14.781547833001241,
+    "comparison_to_prior_no_refit_pilot": {
+      "rmse": 38.99458406849358,
+      "same_oof": true
+    },
+    "limitations": [
+      "Local public CV and additional earlier check do not establish Boosters score improvement.",
+      "Direct evaluator/portfolio candidate integration; not a fresh full live agent/API run."
+    ]
+  }
+}
